@@ -1,0 +1,236 @@
+// CRM REŽIMAS (2026-11-26, V1.68). Konfigūratorius atidaromas HOUMY CRM lange (rėmelyje) adresu ?crm=1&kilme=<CRM adresas>.
+// Įsijungia TIK kai: yra ?crm=1, puslapis yra rėmelyje ir kilme — leidžiamas CRM adresas. Kitaip šis failas nieko nedaro — svetainė
+// houmy.lt ir konfiguratorius.houmy.lt veikia kaip anksčiau.
+//
+// CRM režime: paslepiami komercinio pasiūlymo, gamybos brėžinio, archyvo ir nustatymų mygtukai (kliento duomenys, nuolaidos ir kainų
+// keitimas — tik CRM). Dešinėje — „Audinys", „Atidaryti anksčiau paruoštą pasiūlymą" ir „Perkelti į užsakymą".
+// Žinutės siunčiamos TIK nurodytai CRM kilmei; priimamos TIK iš jos (tėvinio lango). Kliento kontaktai čia nekeliauja.
+(function () {
+    'use strict';
+    const LEIDZIAMOS_KILMES = [
+        /^https:\/\/houmy-crm\.vercel\.app$/,
+        /^https:\/\/houmy-crm-[a-z0-9-]+\.vercel\.app$/,   // CRM bandomosios versijos (Vercel peržiūros)
+        /^http:\/\/(localhost|127\.0\.0\.1):(3000|3107)$/  // vietinis CRM kūrimas ir bandymai
+    ];
+    const p = new URLSearchParams(location.search);
+    const kilme = p.get('kilme') || '';
+    if (p.get('crm') !== '1' || window.parent === window || !LEIDZIAMOS_KILMES.some(r => r.test(kilme))) return;
+
+    const TIPAS = 'houmy-konfiguratorius';
+    const KOMERCINIU_PASIULYMU_RIBA = 1790746310186; // kaip firebase-init.js yraKomercinis
+    let atidarytas = null; // anksčiau paruoštas pasiūlymas: { id, parasas, kainos }
+    let siunciama = false;
+
+    document.documentElement.classList.add('houmy-crm');
+    const siusti = (veiksmas, duomenys) => window.parent.postMessage({ tipas: TIPAS, veiksmas, duomenys: duomenys || null }, kilme);
+
+    const stilius = document.createElement('style');
+    stilius.textContent = `
+      html.houmy-crm #sidebar-right .action-btn, html.houmy-crm #share-btn, html.houmy-crm #mobile-btn-wrap,
+      html.houmy-crm .tool-btn[onclick="openArchive()"],
+      html.houmy-crm .tool-btn[onclick="openAdmin()"],
+      html.houmy-crm #discount-display { display: none !important; }
+      #crm-skydelis { border-top: 1px solid #ddd; margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+      #crm-skydelis label { display: flex; flex-direction: column; gap: 3px; font-weight: bold; }
+      #crm-skydelis input { padding: 7px; border: 1px solid #ccc; border-radius: 4px; font: inherit; font-weight: normal; }
+      #crm-skydelis .crm-perkelti { background: #1f4d3d; color: #fff; border: 0; border-radius: 6px; padding: 11px; font-weight: bold; cursor: pointer; font-size: 14px; }
+      #crm-skydelis .crm-perkelti:disabled { opacity: .6; cursor: wait; }
+      #crm-skydelis .crm-antrinis { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 8px; cursor: pointer; }
+      #crm-skydelis details { border: 1px solid #e3e3e3; border-radius: 6px; padding: 6px 8px; }
+      #crm-skydelis summary { cursor: pointer; font-weight: bold; }
+      #crm-pasiulymo-info { background: #eef5f1; border-radius: 6px; padding: 8px; line-height: 1.45; }
+      #crm-pasiulymo-info:empty { display: none; }
+      #crm-klaida { color: #b42318; }
+      #crm-klaida:empty { display: none; }`;
+    document.head.appendChild(stilius);
+
+    const pinigai = v => (Math.round(Number(v || 0) * 100) / 100).toLocaleString('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    const moduliuElementai = () => Array.from(document.querySelectorAll('.canvas-module'));
+    // Moduliai — tas pats formatas kaip saveState() / pasiūlymuose (l, t — centimetrais).
+    const moduliai = () => moduliuElementai().map(m => ({
+        id: m.dataset.id, n: m.dataset.name, c: m.dataset.collection,
+        w: parseFloat(m.dataset.w), h: parseFloat(m.dataset.h),
+        l: Math.round((parseFloat(m.style.left) || 0) / scale * 10) / 10,
+        t: Math.round((parseFloat(m.style.top) || 0) / scale * 10) / 10,
+        a: parseInt(m.dataset.angle) || 0, exp: m.dataset.isExpanded === 'true', j: m.dataset.jungtys || ''
+    }));
+    const grupe = () => parseInt(document.getElementById('fabric-group-select').value) || 1;
+    // Išdėstymo parašas — ar po pasiūlymo atidarymo kas nors pakeista (tada sutarta suma nebegalioja).
+    const parasas = () => JSON.stringify([grupe(), moduliai().map(m => [m.c, m.id, Math.round(m.l), Math.round(m.t), m.a, m.exp]).sort()]);
+    const moduliuSuma = () => moduliuElementai().reduce((s, m) => s + getModulePrice(m.dataset.collection, m.dataset.id), 0);
+
+    function atnaujintiInfo() {
+        const info = document.getElementById('crm-pasiulymo-info');
+        if (!info) return;
+        if (!atidarytas) { info.innerHTML = ''; return; }
+        const k = atidarytas.kainos;
+        if (atidarytas.komercinis && parasas() === atidarytas.parasas) {
+            info.innerHTML = '<b>Pasiūlymas ' + escapeHtml(atidarytas.id) + '</b><br>Moduliai: ' + pinigai(k.moduliu)
+                + (k.nuolaida_proc ? '<br>Nuolaida: ' + k.nuolaida_proc + ' %' : '')
+                + (k.rankine ? '<br>Sutarta kaina: ' + pinigai(k.rankine) : '')
+                + '<br><b>Klientui pasiūlyta: ' + pinigai(k.galutine) + '</b><br><small>Perkeliant išlaikoma ši suma.</small>';
+        } else if (atidarytas.komercinis) {
+            info.innerHTML = '<b>Pasiūlymas ' + escapeHtml(atidarytas.id) + ' pakeistas</b><br>Klientui buvo pasiūlyta ' + pinigai(k.galutine)
+                + '.<br>Išdėstymas ar audinio grupė pakeisti — bus perkelta nauja kaina ' + pinigai(moduliuSuma()) + '.';
+        } else {
+            info.innerHTML = '<b>Kliento sudėliotas variantas ' + escapeHtml(atidarytas.id) + '</b><br>Kaina skaičiuojama pagal dabartines kainas.';
+        }
+    }
+
+    function baldoMatmenys() {
+        const r = baldoRibosCm();
+        const eil = (document.getElementById('dimension-display').innerText || '').split('\n').map(x => x.trim())
+            .filter(x => x && !/^(Kambarys|Iki sienų|Dėmesio|Įdėkite)/.test(x));
+        return { plotis: r ? Math.round(r.maxX - r.minX) : null, gylis: r ? Math.round(r.maxY - r.minY) : null, tekstas: eil.join('; ').slice(0, 400) };
+    }
+
+    async function brezinys() {
+        if (typeof html2canvas !== 'function') return null;
+        // Brėžinyje — tik baldas (kambarys laikinai išjungiamas), matmenų rodyklės lieka.
+        const buvesKambarys = kambarys;
+        kambarys = null; piestiKambari();
+        try {
+            const v = await _captureCanvasSofaImage();
+            if (!v) return null;
+            // Mažinama iki ~1600 px pločio — CRM užtenka, failas nedidelis.
+            const img = new Image();
+            await new Promise((ok, ne) => { img.onload = ok; img.onerror = ne; img.src = v.imgData; });
+            const k = Math.min(1, 1600 / img.width);
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+            const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+            return c.toDataURL('image/jpeg', 0.88);
+        } finally {
+            kambarys = buvesKambarys; piestiKambari(); updateDimensions();
+        }
+    }
+
+    async function perkelti() {
+        const klaida = document.getElementById('crm-klaida');
+        klaida.textContent = '';
+        if (siunciama) return;
+        const els = moduliuElementai();
+        if (!els.length) { klaida.textContent = 'Sudėliokite baldą — nėra modulių.'; return; }
+        if (!validateWorkspace()) return;
+        const mygtukas = document.getElementById('crm-perkelti');
+        siunciama = true; mygtukas.disabled = true; mygtukas.textContent = 'Ruošiamas brėžinys…';
+        try {
+            const isMixed = new Set(els.map(m => m.dataset.collection)).size > 1;
+            const suma = moduliuSuma();
+            const sutarta = !!(atidarytas && atidarytas.komercinis && parasas() === atidarytas.parasas);
+            const duomenys = {
+                moduliai: moduliai(),
+                seka: generateModuleChainText(els, isMixed),
+                grupe: grupe(),
+                audinys: document.getElementById('crm-audinys').value.trim(),
+                matmenys: baldoMatmenys(),
+                kainos: sutarta
+                    ? { moduliu: atidarytas.kainos.moduliu, nuolaida_proc: atidarytas.kainos.nuolaida_proc, rankine: atidarytas.kainos.rankine, galutine: atidarytas.kainos.galutine, sutarta: true }
+                    : { moduliu: suma, nuolaida_proc: 0, rankine: 0, galutine: suma, sutarta: false },
+                pasiulymo_id: atidarytas ? atidarytas.id : null,
+                brezinys: await brezinys(),
+                versija: typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''
+            };
+            mygtukas.textContent = 'Perkeliama…';
+            siusti('perkelti', duomenys);
+        } catch (e) {
+            klaida.textContent = 'Nepavyko paruošti: ' + (e && e.message ? e.message : e);
+            siunciama = false; mygtukas.disabled = false; mygtukas.textContent = 'Perkelti į užsakymą';
+        }
+    }
+
+    function nustatytiGrupe(g) {
+        const sel = document.getElementById('fabric-group-select');
+        if (sel && g && Array.from(sel.options).some(o => o.value === String(g))) { sel.value = String(g); loadModel(modelSelect.value); updateOrderSummary(); updateLabels(); }
+    }
+    function ikeltiModulius(m) {
+        restoreState((m || []).map(x => ({ ...x, exp: x.exp === true || x.exp === 'true' ? 'true' : 'false' })), true);
+        saveState();
+    }
+
+    async function atidarytiPasiulyma() {
+        const klaida = document.getElementById('crm-klaida');
+        klaida.textContent = '';
+        const t = document.getElementById('crm-pasiulymo-id').value.trim();
+        const id = (/[?&]proposal=([A-Za-z0-9_-]+)/.exec(t) || [])[1] || (/^[A-Za-z0-9_-]{1,40}$/.test(t) ? t : null);
+        if (!id) { klaida.textContent = 'Įklijuokite pasiūlymo nuorodą arba jo ID.'; return; }
+        if (!window.houmyCloud || !window.houmyCloud.gautiPasiulyma) { klaida.textContent = 'Nėra ryšio su debesimi — bandykite po akimirkos.'; return; }
+        try {
+            const pas = await window.houmyCloud.gautiPasiulyma(id);
+            if (!pas || !Array.isArray(pas.modules)) { klaida.textContent = 'Pasiūlymas nerastas arba nebegalioja.'; return; }
+            nustatytiGrupe(pas.fabricGroup);
+            if (pas.fabricName) document.getElementById('crm-audinys').value = String(pas.fabricName).slice(0, 120);
+            ikeltiModulius(pas.modules);
+            await new Promise(r => setTimeout(r, 120)); // restoreState atnaujina matmenis po 50 ms
+            const komercinis = pas.admin === true || (typeof pas.createdAt === 'number' && pas.createdAt < KOMERCINIU_PASIULYMU_RIBA);
+            atidarytas = { id, komercinis, parasas: parasas(), kainos: {
+                moduliu: Number(pas.total) || 0, nuolaida_proc: Number(pas.discountVal) || 0,
+                rankine: Number(pas.manualPriceVal) || 0, galutine: Number(pas.finalTotal) || Number(pas.total) || 0 } };
+            atnaujintiInfo();
+        } catch (e) {
+            klaida.textContent = 'Nepavyko atidaryti pasiūlymo: ' + (e && e.message ? e.message : e);
+        }
+    }
+
+    function skydelis() {
+        const d = document.createElement('div');
+        d.id = 'crm-skydelis';
+        d.innerHTML = `
+          <label>Audinys <input id="crm-audinys" maxlength="120" placeholder="pvz. Loop 12"></label>
+          <div id="crm-pasiulymo-info"></div>
+          <div id="crm-klaida" role="alert"></div>
+          <button type="button" id="crm-perkelti" class="crm-perkelti">Perkelti į užsakymą</button>
+          <details id="crm-pasiulymas">
+            <summary>Atidaryti anksčiau paruoštą pasiūlymą</summary>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <input id="crm-pasiulymo-id" placeholder="Nuoroda arba ID" style="flex:1; min-width:0;">
+              <button type="button" class="crm-antrinis" id="crm-atidaryti">Atidaryti</button>
+            </div>
+          </details>
+          <button type="button" class="crm-antrinis" id="crm-atsaukti">Atšaukti</button>`;
+        document.getElementById('sidebar-right').appendChild(d);
+        document.getElementById('crm-perkelti').onclick = perkelti;
+        document.getElementById('crm-atidaryti').onclick = atidarytiPasiulyma;
+        document.getElementById('crm-pasiulymo-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); atidarytiPasiulyma(); } });
+        document.getElementById('crm-atsaukti').onclick = () => siusti('atsaukti');
+    }
+
+    window.addEventListener('message', ev => {
+        if (ev.origin !== kilme || ev.source !== window.parent) return;
+        const d = ev.data;
+        if (!d || d.tipas !== 'houmy-crm') return;
+        if (d.veiksmas === 'ikelti' && d.duomenys && Array.isArray(d.duomenys.moduliai)) {
+            // „Keisti išdėstymą": išsaugota CRM konfigūracija.
+            nustatytiGrupe(d.duomenys.grupe);
+            document.getElementById('crm-audinys').value = String(d.duomenys.audinys || '').slice(0, 120);
+            ikeltiModulius(d.duomenys.moduliai);
+            atidarytas = null;
+            const k = d.duomenys.kainos;
+            if (k && k.sutarta && d.duomenys.pasiulymo_id) {
+                setTimeout(() => {
+                    atidarytas = { id: String(d.duomenys.pasiulymo_id), komercinis: true, parasas: parasas(), kainos: {
+                        moduliu: Number(k.moduliu) || 0, nuolaida_proc: Number(k.nuolaida_proc) || 0, rankine: Number(k.rankine) || 0, galutine: Number(k.galutine) || 0 } };
+                    atnaujintiInfo();
+                }, 120);
+            }
+            atnaujintiInfo();
+        } else if (d.veiksmas === 'klaida') {
+            siunciama = false;
+            const m = document.getElementById('crm-perkelti');
+            if (m) { m.disabled = false; m.textContent = 'Perkelti į užsakymą'; }
+        }
+    });
+
+    function pradeti() {
+        skydelis();
+        // Kiekvienas CRM langas pradedamas tuščias (anksčiau šiame rėmelyje dėliota sofa neperkeliama į kitą užsakymą).
+        kambarys = null;
+        restoreState([], false);
+        // Pakeitus išdėstymą ar grupę — atnaujinama pasiūlymo informacija.
+        new MutationObserver(() => atnaujintiInfo()).observe(document.getElementById('order-list'), { childList: true, subtree: true, characterData: true });
+        document.getElementById('fabric-group-select').addEventListener('change', atnaujintiInfo);
+        ['mouseup', 'touchend'].forEach(t => document.addEventListener(t, () => setTimeout(atnaujintiInfo, 0)));
+        siusti('paruostas');
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pradeti); else pradeti();
+})();

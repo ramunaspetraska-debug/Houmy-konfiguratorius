@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.67 (CORE pagal gamintojo brėžinius)";
+const APP_VERSION = "V1.68 (CRM režimas)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
