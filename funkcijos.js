@@ -2010,12 +2010,19 @@ function openClientModal() {
 // Galutinė kaina pagal nuolaidą arba sutartą kainą (vienoda visur: PDF,
 // nuoroda klientui). Nuolaida ribojama 0–100 %; sutarta kaina, jei įvesta,
 // taikoma visada (ir tada, kai ji didesnė už kainininko).
+// V1.69 (2026-11-26, ta pati taisyklė kaip HOUMY CRM): galutinė kaina apvalinama VIENĄ kartą iki euro, lygiai 0,50 € — aukštyn
+// (2 395 € − 10 % = 2 155,50 → 2 156 €). Iki V1.68 buvo apvalinama nuolaida (→ 2 155 €). Jau išsaugoti pasiūlymai turi savo finalTotal —
+// klientui ir CRM rodoma ta, kuri buvo pažadėta; nauja taisyklė taikoma tik naujai skaičiuojamai kainai.
+function poNuolaidos(total, nuolaida) {
+    const c = Math.round(Number(total || 0) * 100) * (100 - nuolaida); // centai × šimtosios dalys
+    return Math.floor((c + 5000) / 10000);
+}
 function galutineKaina(total, nuolaidosLaukas, sutartosLaukas) {
     const nuolaida = Math.min(100, Math.max(0, parseInt(nuolaidosLaukas) || 0));
     const sutarta = Math.max(0, parseInt(sutartosLaukas) || 0);
     if (sutarta > 0) return { finalTotal: sutarta, nuolaida: 0, sutarta: sutarta };
-    if (nuolaida > 0) return { finalTotal: total - Math.round(total * (nuolaida / 100)), nuolaida: nuolaida, sutarta: 0 };
-    return { finalTotal: total, nuolaida: 0, sutarta: 0 };
+    if (nuolaida > 0) return { finalTotal: poNuolaidos(total, nuolaida), nuolaida: nuolaida, sutarta: 0 };
+    return { finalTotal: poNuolaidos(total, 0), nuolaida: 0, sutarta: 0 };
 }
 
 function surinktiPasiulymoDuomenis() {
@@ -3365,7 +3372,7 @@ async function generateMultiVariantPDF() {
             let finalTotal = total;
             let discountInfoText = '';
             if (v.discount > 0) {
-                finalTotal = total - Math.round(total * (v.discount / 100));
+                finalTotal = poNuolaidos(total, v.discount);
                 document.getElementById('pdf-discount-text').style.display = 'block';
                 document.getElementById('pdf-discount-text').innerText = `Pradinė kaina: ${total} €`;
                 discountInfoText = `• <b style="color:#d9534f;">Pritaikyta ${v.discount}% nuolaida</b>`;
