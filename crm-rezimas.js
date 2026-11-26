@@ -30,7 +30,11 @@
       html.houmy-crm .tool-btn[onclick="openArchive()"],
       html.houmy-crm .tool-btn[onclick="openAdmin()"],
       html.houmy-crm #discount-display { display: none !important; }
-      #crm-skydelis { border-top: 1px solid #ddd; margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+      /* Dešinė juosta slenka, o CRM skydelis su „Perkelti į užsakymą" visada matomas jos apačioje (ir žemame lange). */
+      html.houmy-crm #sidebar-right { overflow-y: auto; min-height: 0; }
+      @media (min-width: 769px) { html.houmy-crm #sidebar-right { max-height: 100vh; } }
+      #crm-skydelis { border-top: 1px solid #ddd; margin-top: auto; padding: 10px 0 6px; display: flex; flex-direction: column; gap: 8px; font-size: 13px;
+        position: sticky; bottom: 0; background: #fff; z-index: 2; }
       #crm-skydelis label { display: flex; flex-direction: column; gap: 3px; font-weight: bold; }
       #crm-skydelis input { padding: 7px; border: 1px solid #ccc; border-radius: 4px; font: inherit; font-weight: normal; }
       #crm-skydelis .crm-perkelti { background: #1f4d3d; color: #fff; border: 0; border-radius: 6px; padding: 11px; font-weight: bold; cursor: pointer; font-size: 14px; }
