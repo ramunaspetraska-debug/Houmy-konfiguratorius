@@ -152,6 +152,12 @@
         saveState();
     }
 
+    function pasiulymoGalutine(pas) {
+        const g = pas ? pas.finalTotal : null;
+        if (g !== null && g !== undefined && g !== '' && Number.isFinite(Number(g))) return Number(g);
+        return Number(pas && pas.total) || 0;
+    }
+
     async function atidarytiPasiulyma() {
         const klaida = document.getElementById('crm-klaida');
         klaida.textContent = '';
@@ -169,7 +175,9 @@
             const komercinis = pas.admin === true || (typeof pas.createdAt === 'number' && pas.createdAt < KOMERCINIU_PASIULYMU_RIBA);
             atidarytas = { id, komercinis, parasas: parasas(), kainos: {
                 moduliu: Number(pas.total) || 0, nuolaida_proc: Number(pas.discountVal) || 0,
-                rankine: Number(pas.manualPriceVal) || 0, galutine: Number(pas.finalTotal) || Number(pas.total) || 0 } };
+                rankine: Number(pas.manualPriceVal) || 0,
+                // V1.69: išsaugota 0 € (pvz. 100 % nuolaida) — galiojanti kaina; pradinė suma tik kai galutinės NĖRA.
+                galutine: pasiulymoGalutine(pas) } };
             atnaujintiInfo();
         } catch (e) {
             klaida.textContent = 'Nepavyko atidaryti pasiūlymo: ' + (e && e.message ? e.message : e);
