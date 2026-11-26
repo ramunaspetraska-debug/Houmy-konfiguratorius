@@ -22,6 +22,7 @@ Teisinis projekto savininkas: **MB „Praktiški baldai"** (įm. k. 303372464).
 | Serverio funkcijos | 4 funkcijos, europe-west1 (žr. žemiau) | kartu su Firebase | kartu | — | — |
 | Administratoriai | sąrašas duomenų bazėje `houmy_admins` (4 Google paskyros) | keičia Firebase savininkas | — | kiekvieno paskyroje | — |
 | houmy.lt parduotuvė (PrestaShop) | įterpia konfigūratorių (iframe) | ? | ? | ? | **Užpildyti** |
+| HOUMY CRM (houmy-crm.vercel.app) | nuo V1.68 atveria konfigūratorių savo lange (`?crm=1`, crm-rezimas.js) ir perkelia sofą į užsakymą; CRM priklauso nuo adreso konfiguratorius.houmy.lt (ne nuo paskyros) | — | — | — | Perkeliant į įmonės paskyrą adresą išlaikyti |
 | Slaptažodžių seifas | ? | ? | ? | ? | **Užpildyti** |
 
 ## Kas veikia automatiškai
