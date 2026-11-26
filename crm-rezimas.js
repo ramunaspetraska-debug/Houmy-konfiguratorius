@@ -9,7 +9,7 @@
     'use strict';
     const LEIDZIAMOS_KILMES = [
         /^https:\/\/houmy-crm\.vercel\.app$/,
-        /^https:\/\/houmy-crm-[a-z0-9-]+\.vercel\.app$/,   // CRM bandomosios versijos (Vercel peržiūros)
+        /^https:\/\/houmy-[a-z0-9-]+-ramunas-projects-68ee6e6b\.vercel\.app$/,   // CRM bandomosios versijos (Vercel peržiūros)
         /^http:\/\/(localhost|127\.0\.0\.1):(3000|3107)$/  // vietinis CRM kūrimas ir bandymai
     ];
     const p = new URLSearchParams(location.search);
