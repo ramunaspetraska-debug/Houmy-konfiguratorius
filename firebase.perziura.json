@@ -1,0 +1,6 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": ["firebase.json", "firebase.perziura.json", ".firebaserc", "**/.*", "**/node_modules/**", "functions/**", "testai/**", "*.md", "database.rules.json", "LICENSE", "_config.yml", "CNAME"]
+  }
+}
