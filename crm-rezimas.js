@@ -2,15 +2,19 @@
 // Įsijungia TIK kai: yra ?crm=1, puslapis yra rėmelyje ir kilme — leidžiamas CRM adresas. Kitaip šis failas nieko nedaro — svetainė
 // houmy.lt ir konfiguratorius.houmy.lt veikia kaip anksčiau.
 //
-// CRM režime: paslepiami komercinio pasiūlymo, gamybos brėžinio, archyvo ir nustatymų mygtukai (kliento duomenys, nuolaidos ir kainų
-// keitimas — tik CRM). Dešinėje — „Audinys", „Atidaryti anksčiau paruoštą pasiūlymą" ir „Perkelti į užsakymą".
-// Žinutės siunčiamos TIK nurodytai CRM kilmei; priimamos TIK iš jos (tėvinio lango). Kliento kontaktai čia nekeliauja.
+// V1.70 (2026-11-28, Ramūno sprendimas pagal ChatGPT): CRM atidaro konfigūratorių PER VISĄ EKRANĄ ir jis atrodo bei veikia kaip įprastas —
+// „Dalintis nuoroda", „Komercinis pasiūlymas", „Gamybos brėžinys" lieka savo vietose (paslepiami tik nustatymai ⚙️). Papildomai:
+//   įrankių juostos pradžioje — „← Grįžti į užsakymą" (neperkėlus pakeitimų — klausiama, ar juos atmesti);
+//   aplanko mygtukas 📂 — „Atidaryti pasiūlymą" (nuoroda arba ID; vietinis archyvas CRM rėmelyje nenaudojamas);
+//   dešinės apačioje (prilipęs) — „Audinys" ir „Perkelti į užsakymą" (?veiksmas=keisti — „Taikyti pakeitimus").
+// Čia sukūrus komercinio pasiūlymo nuorodą, perkeliama BŪTENT klientui pasiūlyta suma (kaip atidarius anksčiau paruoštą pasiūlymą).
+// Žinutės siunčiamos TIK nurodytai CRM kilmei; priimamos TIK iš jos (tėvinio lango). Kliento kontaktai į CRM nekeliauja.
 (function () {
     'use strict';
     const LEIDZIAMOS_KILMES = [
         /^https:\/\/houmy-crm\.vercel\.app$/,
         /^https:\/\/houmy-[a-z0-9-]+-ramunas-projects-68ee6e6b\.vercel\.app$/,   // CRM bandomosios versijos (Vercel peržiūros)
-        /^http:\/\/(localhost|127\.0\.0\.1):(3000|3107)$/  // vietinis CRM kūrimas ir bandymai
+        /^http:\/\/(localhost|127\.0\.0\.1):(3000|3002|3107)$/  // vietinis CRM kūrimas ir bandymai
     ];
     const p = new URLSearchParams(location.search);
     const kilme = p.get('kilme') || '';
@@ -20,16 +24,17 @@
     const KOMERCINIU_PASIULYMU_RIBA = 1790746310186; // kaip firebase-init.js yraKomercinis
     let atidarytas = null; // anksčiau paruoštas pasiūlymas: { id, parasas, kainos }
     let siunciama = false;
+    let pradinisParasas = null; // išdėstymas atidarius / įkėlus — „Grįžti" klausia tik kai yra neperkeltų pakeitimų
+    const keisti = p.get('veiksmas') === 'keisti';
+    const PERKELTI = keisti ? 'Taikyti pakeitimus' : 'Perkelti į užsakymą';
 
     document.documentElement.classList.add('houmy-crm');
     const siusti = (veiksmas, duomenys) => window.parent.postMessage({ tipas: TIPAS, veiksmas, duomenys: duomenys || null }, kilme);
 
     const stilius = document.createElement('style');
     stilius.textContent = `
-      html.houmy-crm #sidebar-right .action-btn, html.houmy-crm #share-btn, html.houmy-crm #mobile-btn-wrap,
-      html.houmy-crm .tool-btn[onclick="openArchive()"],
-      html.houmy-crm .tool-btn[onclick="openAdmin()"],
-      html.houmy-crm #discount-display { display: none !important; }
+      html.houmy-crm .tool-btn[onclick="openAdmin()"] { display: none !important; }
+      #crm-grizti { width: auto; padding: 0 12px; font-weight: bold; white-space: nowrap; margin-right: 6px; }
       /* Dešinė juosta slenka, o CRM skydelis su „Perkelti į užsakymą" visada matomas jos apačioje (ir žemame lange). */
       html.houmy-crm #sidebar-right { overflow-y: auto; min-height: 0; }
       @media (min-width: 769px) { html.houmy-crm #sidebar-right { max-height: 100vh; } }
@@ -40,8 +45,9 @@
       #crm-skydelis .crm-perkelti { background: #1f4d3d; color: #fff; border: 0; border-radius: 6px; padding: 11px; font-weight: bold; cursor: pointer; font-size: 14px; }
       #crm-skydelis .crm-perkelti:disabled { opacity: .6; cursor: wait; }
       #crm-skydelis .crm-antrinis { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 8px; cursor: pointer; }
-      #crm-skydelis details { border: 1px solid #e3e3e3; border-radius: 6px; padding: 6px 8px; }
-      #crm-skydelis summary { cursor: pointer; font-weight: bold; }
+      #crm-pasiulymas { border: 1px solid #e3e3e3; border-radius: 6px; padding: 6px 8px; }
+      #crm-pasiulymas[hidden] { display: none; }
+      #crm-pasiulymas b { display: block; margin-bottom: 6px; }
       #crm-pasiulymo-info { background: #eef5f1; border-radius: 6px; padding: 8px; line-height: 1.45; }
       #crm-pasiulymo-info:empty { display: none; }
       #crm-klaida { color: #b42318; }
@@ -139,7 +145,7 @@
             siusti('perkelti', duomenys);
         } catch (e) {
             klaida.textContent = 'Nepavyko paruošti: ' + (e && e.message ? e.message : e);
-            siunciama = false; mygtukas.disabled = false; mygtukas.textContent = 'Perkelti į užsakymą';
+            siunciama = false; mygtukas.disabled = false; mygtukas.textContent = PERKELTI;
         }
     }
 
@@ -191,20 +197,65 @@
           <label>Audinys <input id="crm-audinys" maxlength="120" placeholder="pvz. Loop 12"></label>
           <div id="crm-pasiulymo-info"></div>
           <div id="crm-klaida" role="alert"></div>
-          <button type="button" id="crm-perkelti" class="crm-perkelti">Perkelti į užsakymą</button>
-          <details id="crm-pasiulymas">
-            <summary>Atidaryti anksčiau paruoštą pasiūlymą</summary>
-            <div style="display:flex; gap:6px; margin-top:6px;">
+          <div id="crm-pasiulymas" hidden>
+            <b>Atidaryti pasiūlymą</b>
+            <div style="display:flex; gap:6px;">
               <input id="crm-pasiulymo-id" placeholder="Nuoroda arba ID" style="flex:1; min-width:0;">
               <button type="button" class="crm-antrinis" id="crm-atidaryti">Atidaryti</button>
             </div>
-          </details>
-          <button type="button" class="crm-antrinis" id="crm-atsaukti">Atšaukti</button>`;
+          </div>
+          <button type="button" id="crm-perkelti" class="crm-perkelti">${PERKELTI}</button>`;
         document.getElementById('sidebar-right').appendChild(d);
         document.getElementById('crm-perkelti').onclick = perkelti;
         document.getElementById('crm-atidaryti').onclick = atidarytiPasiulyma;
         document.getElementById('crm-pasiulymo-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); atidarytiPasiulyma(); } });
-        document.getElementById('crm-atsaukti').onclick = () => siusti('atsaukti');
+
+        // Įrankių juosta: „← Grįžti į užsakymą" pradžioje; 📂 — „Atidaryti pasiūlymą" (vietoj vietinio archyvo).
+        const juosta = document.getElementById('toolbar');
+        const grizti = document.createElement('button');
+        grizti.type = 'button'; grizti.id = 'crm-grizti'; grizti.className = 'tool-btn'; grizti.textContent = '← Grįžti į užsakymą';
+        grizti.title = 'Grįžti į užsakymą (neperkelti pakeitimai bus atmesti)';
+        grizti.onclick = griztiIUzsakyma;
+        juosta.insertBefore(grizti, juosta.firstChild);
+        const aplankas = juosta.querySelector('.tool-btn[onclick="openArchive()"]');
+        if (aplankas) {
+            aplankas.removeAttribute('onclick');
+            aplankas.title = 'Atidaryti pasiūlymą (nuoroda arba ID)';
+            aplankas.onclick = () => {
+                const b = document.getElementById('crm-pasiulymas');
+                b.hidden = !b.hidden;
+                if (!b.hidden) document.getElementById('crm-pasiulymo-id').focus();
+            };
+        }
+    }
+
+    // „Grįžti": neperkėlus pakeitimų — patvirtinimas (užsakymo forma CRM lieka nepakeista).
+    function griztiIUzsakyma() {
+        if (siunciama) return;
+        const pakeista = pradinisParasas !== null && parasas() !== pradinisParasas;
+        if (pakeista && !confirm('Sofos pakeitimai neperkelti į užsakymą. Grįžti ir juos atmesti?')) return;
+        siusti('atsaukti');
+    }
+    const prisimintiPradzia = () => setTimeout(() => { pradinisParasas = parasas(); }, 150);
+
+    // Čia sukurtas komercinio pasiūlymo nuoroda — perkeliama klientui pasiūlyta suma (kaip atidarius paruoštą pasiūlymą).
+    function stebetiPasiulymoKurima() {
+        const originalus = window.createClientProposalLink;
+        if (typeof originalus !== 'function') return;
+        window.createClientProposalLink = async function (btn) {
+            const pries = (document.getElementById('proposal-link-input') || {}).value || '';
+            await originalus.apply(this, arguments);
+            const po = (document.getElementById('proposal-link-input') || {}).value || '';
+            const id = (/[?&]proposal=([A-Za-z0-9_-]+)/.exec(po) || [])[1];
+            if (!id || po === pries || typeof surinktiPasiulymoDuomenis !== 'function') return;
+            const pas = surinktiPasiulymoDuomenis();
+            const audinys = document.getElementById('crm-audinys');
+            if (audinys && !audinys.value.trim() && pas.fabricName) audinys.value = String(pas.fabricName).slice(0, 120);
+            atidarytas = { id, komercinis: true, parasas: parasas(), kainos: {
+                moduliu: Number(pas.total) || 0, nuolaida_proc: Number(pas.discountVal) || 0, rankine: Number(pas.manualPriceVal) || 0,
+                galutine: Number(pas.finalTotal) || 0 } };
+            atnaujintiInfo();
+        };
     }
 
     window.addEventListener('message', ev => {
@@ -226,10 +277,11 @@
                 }, 120);
             }
             atnaujintiInfo();
+            prisimintiPradzia();
         } else if (d.veiksmas === 'klaida') {
             siunciama = false;
             const m = document.getElementById('crm-perkelti');
-            if (m) { m.disabled = false; m.textContent = 'Perkelti į užsakymą'; }
+            if (m) { m.disabled = false; m.textContent = PERKELTI; }
         }
     });
 
@@ -242,6 +294,8 @@
         new MutationObserver(() => atnaujintiInfo()).observe(document.getElementById('order-list'), { childList: true, subtree: true, characterData: true });
         document.getElementById('fabric-group-select').addEventListener('change', atnaujintiInfo);
         ['mouseup', 'touchend'].forEach(t => document.addEventListener(t, () => setTimeout(atnaujintiInfo, 0)));
+        stebetiPasiulymoKurima();
+        prisimintiPradzia();
         siusti('paruostas');
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pradeti); else pradeti();
