@@ -26,7 +26,9 @@
     let siunciama = false;
     let pradinisParasas = null; // išdėstymas atidarius / įkėlus — „Grįžti" klausia tik kai yra neperkeltų pakeitimų
     const keisti = p.get('veiksmas') === 'keisti';
-    const PERKELTI = keisti ? 'Taikyti pakeitimus' : 'Perkelti į užsakymą';
+    // V1.71 (2026-11-30): atidarius iš CRM pasiūlymo (?tikslas=pasiulymas) — „Perkelti į pasiūlymą" ir „← Grįžti į pasiūlymą".
+    const KUR = p.get('tikslas') === 'pasiulymas' ? 'pasiūlymą' : 'užsakymą';
+    const PERKELTI = keisti ? 'Taikyti pakeitimus' : `Perkelti į ${KUR}`;
 
     document.documentElement.classList.add('houmy-crm');
     const siusti = (veiksmas, duomenys) => window.parent.postMessage({ tipas: TIPAS, veiksmas, duomenys: duomenys || null }, kilme);
@@ -213,8 +215,8 @@
         // Įrankių juosta: „← Grįžti į užsakymą" pradžioje; 📂 — „Atidaryti pasiūlymą" (vietoj vietinio archyvo).
         const juosta = document.getElementById('toolbar');
         const grizti = document.createElement('button');
-        grizti.type = 'button'; grizti.id = 'crm-grizti'; grizti.className = 'tool-btn'; grizti.textContent = '← Grįžti į užsakymą';
-        grizti.title = 'Grįžti į užsakymą (neperkelti pakeitimai bus atmesti)';
+        grizti.type = 'button'; grizti.id = 'crm-grizti'; grizti.className = 'tool-btn'; grizti.textContent = `← Grįžti į ${KUR}`;
+        grizti.title = `Grįžti į ${KUR} (neperkelti pakeitimai bus atmesti)`;
         grizti.onclick = griztiIUzsakyma;
         juosta.insertBefore(grizti, juosta.firstChild);
         const aplankas = juosta.querySelector('.tool-btn[onclick="openArchive()"]');
@@ -233,7 +235,7 @@
     function griztiIUzsakyma() {
         if (siunciama) return;
         const pakeista = pradinisParasas !== null && parasas() !== pradinisParasas;
-        if (pakeista && !confirm('Sofos pakeitimai neperkelti į užsakymą. Grįžti ir juos atmesti?')) return;
+        if (pakeista && !confirm(`Sofos pakeitimai neperkelti į ${KUR}. Grįžti ir juos atmesti?`)) return;
         siusti('atsaukti');
     }
     const prisimintiPradzia = () => setTimeout(() => { pradinisParasas = parasas(); }, 150);
