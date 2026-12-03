@@ -123,6 +123,11 @@
         if (siunciama) return;
         const els = moduliuElementai();
         if (!els.length) { klaida.textContent = 'Sudėliokite baldą — nėra modulių.'; return; }
+        // V1.73: CRM kiekvienas baldas — atskira prekė (seka, kolekcija ir matmenys — vienam baldui), todėl perkeliama po vieną.
+        if (grupuotiBaldus(els).length > 1) {
+            klaida.textContent = `CRM ${KUR === 'pasiūlymą' ? 'pasiūlyme' : 'užsakyme'} kiekvienas baldas — atskira prekė. Palikite lauke vieną baldą ir perkelkite juos po vieną.`;
+            return;
+        }
         if (!validateWorkspace()) return;
         const mygtukas = document.getElementById('crm-perkelti');
         siunciama = true; mygtukas.disabled = true; mygtukas.textContent = 'Ruošiamas brėžinys…';
