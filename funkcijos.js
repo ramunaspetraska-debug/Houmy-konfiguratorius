@@ -2148,6 +2148,56 @@ function copyProposalLink(btn) {
     }).catch(() => { try { document.execCommand('copy'); } catch(e) {} });
 }
 
+// ---- Sofos nuotrauka komerciniam pasiūlymui, gamybos brėžiniui ir CRM (V1.76) ----
+// Anksčiau nuotraukos dydis priklausė nuo to, kiek vartotojas buvo priartinęs darbo lauką:
+// sumažinus — atspausdinta neryški, 100 % — modulių pavadinimai lape vos įžiūrimi.
+// Dabar nuotrauka visada daroma tuo pačiu mastu (kaip 100 % darbo lauke) ir 4x raiška,
+// o pavadinimai jos metu šiek tiek padidinami (porankiams ir mažoms pagalvėms — ne).
+const NUOTRAUKOS_MASTELIS = 1.5; // = 100 % darbo lauke
+const NUOTRAUKOS_RAISKA = 4;     // anksčiau buvo 2
+
+// Laikinai nustato nuotraukos mastelį ir didesnius pavadinimus.
+// Grąžina funkciją, kuri modulius, kambarį ir mastelį atstato TIKSLIAI kaip buvo.
+function laikinaiNuotraukosMastelis() {
+    const moduliai = Array.from(document.querySelectorAll('.canvas-module'));
+    const buvesMastelis = scale;
+    const buveStiliai = moduliai.map(m => [m, m.style.width, m.style.height, m.style.left, m.style.top]);
+    const k = NUOTRAUKOS_MASTELIS / scale;
+    if (k !== 1) {
+        moduliai.forEach(m => {
+            m.style.width = (parseFloat(m.style.width) * k) + 'px';
+            m.style.height = (parseFloat(m.style.height) * k) + 'px';
+            m.style.left = (parseFloat(m.style.left) * k) + 'px';
+            m.style.top = (parseFloat(m.style.top) * k) + 'px';
+        });
+        scale = NUOTRAUKOS_MASTELIS;
+        piestiKambari();
+    }
+    // Didesnis pavadinimas — tik ten, kur yra vietos (abi kraštinės ≥ 60 cm, ne porankis / staliukas)
+    moduliai.forEach(m => {
+        if (Math.min(parseFloat(m.dataset.w), parseFloat(m.dataset.h)) >= 60 && !yraPriedas(m)) {
+            m.classList.add('nuotraukai-didesnis-pavadinimas');
+        }
+    });
+    return () => {
+        moduliai.forEach(m => m.classList.remove('nuotraukai-didesnis-pavadinimas'));
+        if (k !== 1) {
+            buveStiliai.forEach(([m, w, h, l, t]) => { m.style.width = w; m.style.height = h; m.style.left = l; m.style.top = t; });
+            scale = buvesMastelis;
+            piestiKambari();
+        }
+    };
+}
+
+// Nuotraukos raiška: 4x, bet didelėms sofoms / kambariams mažinama, kad neviršytų naršyklių
+// (ypač iPhone / iPad) ribų — kraštinė iki 12 000 taškų, plotas iki ~15 mln. taškų.
+function nuotraukosRaiska(plotisPx, aukstisPx) {
+    const r = Math.min(NUOTRAUKOS_RAISKA,
+        12000 / Math.max(plotisPx, aukstisPx, 1),
+        Math.sqrt(15000000 / Math.max(plotisPx * aukstisPx, 1)));
+    return Math.max(1, r);
+}
+
 async function generatePDFWithDetails() {
     appSettings.prodTerm = document.getElementById('client-term').value.trim();
     appSettings.deliveryNote = document.getElementById('client-delivery').value.trim();
@@ -2181,12 +2231,15 @@ async function generatePDFWithDetails() {
         if(groupText !== "I Grupė (Bazinė)") cInfoHtml += `<b>Audinio grupė:</b> ${escapeHtml(groupText)}<br>`; 
     } 
     document.getElementById('pdf-client-info').innerHTML = cInfoHtml; 
-    document.getElementById('pdf-main-title').innerText = pName ? pName : "Komercinis Pasiūlymas"; 
-    
-    document.querySelectorAll('.dynamic-bb').forEach(e => e.style.display = 'none'); 
-    document.getElementById('zoom-controls').style.display = 'none'; 
-    document.getElementById('dimension-display').style.display = 'none'; 
-    
+    document.getElementById('pdf-main-title').innerText = pName ? pName : "Komercinis Pasiūlymas";
+
+    document.querySelectorAll('.dynamic-bb').forEach(e => e.style.display = 'none');
+    document.getElementById('zoom-controls').style.display = 'none';
+    document.getElementById('dimension-display').style.display = 'none';
+
+    // Nuotrauka visada 100 % mastu (nepriklausomai nuo darbo lauko priartinimo)
+    const _atstatytiMastelPdf = laikinaiNuotraukosMastelis();
+
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity; 
     modules.forEach(m => { 
         let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180, 
@@ -2235,12 +2288,11 @@ async function generatePDFWithDetails() {
     tmpWrapper.style.width = ((maxX - minX) + padding * 2) + 'px'; 
     tmpWrapper.style.height = ((maxY - minY) + padding * 2) + 'px'; 
     
-    // Saugiklis nuo „Maximum canvas size exceeded": labai dideliems brėžiniams
-    // sumažiname html2canvas mastelį, kad neviršytume naršyklės canvas ribų.
+    // Raiška 4x, o labai dideliems brėžiniams mažesnė (saugiklis nuo „Maximum canvas size exceeded").
     let _wrapW = parseFloat(tmpWrapper.style.width) || 0;
     let _wrapH = parseFloat(tmpWrapper.style.height) || 0;
-    let _h2cScale = (_wrapW * 2 > 12000 || _wrapH * 2 > 12000) ? 1 : 2;
-    
+    let _h2cScale = nuotraukosRaiska(_wrapW, _wrapH);
+
     // Nuotrauka daroma su apsauga: kad ir kas nutiktų (pvz. neįsikėlė html2canvas),
     // moduliai ir kambarys grąžinami į vietą — kitaip liktų pastumti ir būtų išsaugoti.
     let canvas = null;
@@ -2265,6 +2317,7 @@ async function generatePDFWithDetails() {
             m.style.top = orig.top;
         });
         if (_atstatytiKambariPdf) _atstatytiKambariPdf();
+        _atstatytiMastelPdf(); // grąžinamas vartotojo priartinimas
         updateDimensions();
 
         document.getElementById('zoom-controls').style.display = 'flex';
@@ -2352,8 +2405,9 @@ async function generatePDFWithDetails() {
     // vaizdas turi tilpti į turimą plotą IŠLAIKANT tikslų kraštinių santykį.
     // PDF_PX_PER_CM: didesnis = moduliai arčiau/didesni; mažesnis = toliau/mažesni.
     const PDF_PX_PER_CM = 1.65;
-    const imgCmW = (maxX - minX + padding * 2) / scale; // viso vaizdo plotis cm (su tarpais)
-    const imgCmH = (maxY - minY + padding * 2) / scale; // viso vaizdo aukštis cm (su tarpais)
+    // maxX/minX skaičiuoti nuotraukos mastu (NUOTRAUKOS_MASTELIS), ne dabartiniu darbo lauko
+    const imgCmW = (maxX - minX + padding * 2) / NUOTRAUKOS_MASTELIS; // viso vaizdo plotis cm (su tarpais)
+    const imgCmH = (maxY - minY + padding * 2) / NUOTRAUKOS_MASTELIS; // viso vaizdo aukštis cm (su tarpais)
     const pdfImgBox = document.querySelector('.pdf-image-box');
     pdfSofaImg.style.width = '';
     pdfSofaImg.style.height = '';
@@ -2482,12 +2536,15 @@ async function executeExportBlueprint() {
     document.getElementById('blueprint-modal').style.display = 'none';
     selectModule(null); 
     const modules = Array.from(document.querySelectorAll('.canvas-module')); 
-    if(modules.length === 0) return alert("Nėra modulių brėžiniui!"); 
-    
-    document.querySelectorAll('.dynamic-bb').forEach(e => e.style.display = 'none'); 
-    document.getElementById('zoom-controls').style.display = 'none'; 
-    document.getElementById('dimension-display').style.display = 'none'; 
-    
+    if(modules.length === 0) return alert("Nėra modulių brėžiniui!");
+
+    document.querySelectorAll('.dynamic-bb').forEach(e => e.style.display = 'none');
+    document.getElementById('zoom-controls').style.display = 'none';
+    document.getElementById('dimension-display').style.display = 'none';
+
+    // Nuotrauka visada 100 % mastu (nepriklausomai nuo darbo lauko priartinimo)
+    const _atstatytiMastelBp = laikinaiNuotraukosMastelis();
+
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity; 
     modules.forEach(m => { 
         let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180, 
@@ -2538,7 +2595,7 @@ async function executeExportBlueprint() {
     
     let _wrapW = parseFloat(tmpWrapper.style.width) || 0;
     let _wrapH = parseFloat(tmpWrapper.style.height) || 0;
-    let _h2cScale = (_wrapW * 2 > 12000 || _wrapH * 2 > 12000) ? 1 : 2;
+    let _h2cScale = nuotraukosRaiska(_wrapW, _wrapH);
 
     // Nuotrauka su apsauga — moduliai ir kambarys visada grąžinami į vietą
     let canvas = null;
@@ -2563,6 +2620,7 @@ async function executeExportBlueprint() {
             m.style.top = orig.top;
         });
         if (_atstatytiKambariBp) _atstatytiKambariBp();
+        _atstatytiMastelBp(); // grąžinamas vartotojo priartinimas
         updateDimensions();
 
         document.getElementById('zoom-controls').style.display = 'flex';
@@ -2575,10 +2633,11 @@ async function executeExportBlueprint() {
 
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
-    // Paveikslėlis įdedamas be fiksuoto dydžio — tikslus dydis nustatomas žemiau,
-    // kai šablonas matomas ir žinomas turimas plotis (kad nebūtų iškraipymo).
+    // Rodomas dydis — kaip anksčiau esant 100 % (2 ekrano taškai nuotraukos taškui), nors
+    // pati nuotrauka dabar tankesnė (4x). Platesnė už lapą sumažinama (max-width), o
+    // object-fit neleidžia iškraipyti, jei spausdinant suveikia ir max-height.
     document.getElementById('bp-img-container').innerHTML =
-        `<img id="bp-sofa-img" src="${imgData}" style="max-width:100%; height:auto; display:block; margin:0 auto;">`; 
+        `<img id="bp-sofa-img" src="${imgData}" style="width:${Math.round(_wrapW * 2)}px; max-width:100%; height:auto; object-fit:contain; display:block; margin:0 auto;">`;
     
     const isMixed = new Set(modules.map(m => m.dataset.collection)).size > 1; 
     const uniqueCollections = Array.from(new Set(modules.map(m => m.dataset.collection.toUpperCase())));
@@ -2617,7 +2676,7 @@ async function executeExportBlueprint() {
     
     // Piešinys užpildo turimą plotį (kaip komerciniame pasiūlyme). Dydį lemia CSS:
     // max-width:100% + height:auto, o spausdinant – dar max-height, kad aukštos sofos tilptų.
-    // html2canvas nuotrauka daroma 2x raiška, todėl sumažinus iki lapo pločio lieka aiški.
+    // html2canvas nuotrauka daroma 4x raiška, todėl sumažinus iki lapo pločio lieka aiški.
     const bpSofaImg = document.getElementById('bp-sofa-img');
     
     // Palaukiame, kol naujasis paveikslėlis užsikraus (kad nenufotografuotų seno).
@@ -3149,6 +3208,9 @@ async function _captureCanvasSofaImage() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
     if (modules.length === 0) return null;
 
+    // Nuotrauka visada 100 % mastu (nepriklausomai nuo darbo lauko priartinimo)
+    const _atstatytiMastelMv = laikinaiNuotraukosMastelis();
+
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     modules.forEach(m => {
         let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180,
@@ -3194,25 +3256,31 @@ async function _captureCanvasSofaImage() {
 
     let _wrapW = parseFloat(tmpWrapper.style.width) || 0;
     let _wrapH = parseFloat(tmpWrapper.style.height) || 0;
-    let _h2cScale = (_wrapW * 2 > 12000 || _wrapH * 2 > 12000) ? 1 : 2;
-    await new Promise(r => setTimeout(r, 500));
-    const canvas = await html2canvas(tmpWrapper, { scale: _h2cScale, backgroundColor: "#ffffff", useCORS: true });
-
-    tmpWrapper.style.transform = oTransform;
-    tmpWrapper.style.width = oW;
-    tmpWrapper.style.height = oH;
-    document.getElementById('workspace').style.backgroundPosition = `${currentPanX}px ${currentPanY}px`;
-    modules.forEach(m => { let o = originalPositions.get(m); m.style.left = o.left; m.style.top = o.top; });
-    if (_atstatytiKambariMv) _atstatytiKambariMv();
-    updateDimensions();
+    let _h2cScale = nuotraukosRaiska(_wrapW, _wrapH);
+    let canvas;
+    // Su apsauga: net jei nuotrauka nepavyktų, moduliai, kambarys ir priartinimas grąžinami į vietą
+    try {
+        await new Promise(r => setTimeout(r, 500));
+        canvas = await html2canvas(tmpWrapper, { scale: _h2cScale, backgroundColor: "#ffffff", useCORS: true });
+    } finally {
+        tmpWrapper.style.transform = oTransform;
+        tmpWrapper.style.width = oW;
+        tmpWrapper.style.height = oH;
+        document.getElementById('workspace').style.backgroundPosition = `${currentPanX}px ${currentPanY}px`;
+        modules.forEach(m => { let o = originalPositions.get(m); m.style.left = o.left; m.style.top = o.top; });
+        if (_atstatytiKambariMv) _atstatytiKambariMv();
+        _atstatytiMastelMv(); // grąžinamas vartotojo priartinimas
+        updateDimensions();
+    }
 
     let dimsHtml = '';
     if (dimState > 0) dimsHtml = document.getElementById('dimension-display').innerHTML.replace(/<br><span[^>]*id="ui-plotas"[^>]*>.*?<\/span>/g, "");
 
     return {
         imgData: canvas.toDataURL('image/jpeg', 0.95),
-        imgCmW: (maxX - minX + padding * 2) / scale,
-        imgCmH: (maxY - minY + padding * 2) / scale,
+        // maxX/minX skaičiuoti nuotraukos mastu (NUOTRAUKOS_MASTELIS), ne dabartiniu darbo lauko
+        imgCmW: (maxX - minX + padding * 2) / NUOTRAUKOS_MASTELIS,
+        imgCmH: (maxY - minY + padding * 2) / NUOTRAUKOS_MASTELIS,
         dimsHtml: dimsHtml
     };
 }

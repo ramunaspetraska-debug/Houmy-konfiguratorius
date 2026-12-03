@@ -48,6 +48,10 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 
 .canvas-module span.label { position: relative; z-index: 5; background: rgba(255,255,255,0.9); padding: 1.5px 3px; border: 1px solid #ccc; border-radius: 3px; text-align: center; font-weight: bold; font-size: 6.5px; line-height: 1.1; pointer-events: none; }
 .dim-text { font-size: 5.5px; font-weight: normal; color: #666; display: block; margin-top: 1px;}
+/* Tik PDF / gamybos brėžinio / CRM nuotraukos metu (V1.76): pavadinimai vos didesni (~15 %),
+   ir tik moduliuose, kur vietos pakanka (porankiams ir mažoms pagalvėms — ne). Ekrane nesikeičia. */
+.canvas-module.nuotraukai-didesnis-pavadinimas span.label { font-size: 7.5px; padding: 1.5px 3.5px; }
+.canvas-module.nuotraukai-didesnis-pavadinimas .dim-text { font-size: 6.3px; }
 
 #dimension-display { position: absolute; bottom: 15px; left: 15px; background: rgba(255,255,255,0.95); padding: 8px 12px; border: 2px solid #333; border-radius: 4px; font-size: 13px; z-index: 200; pointer-events: none; line-height: 1.4; }
 #zoom-controls { position: absolute; top: 15px; right: 15px; background: #fff; border: 2px solid #333; border-radius: 6px; display: flex; align-items: center; z-index: 200; overflow: hidden; }
