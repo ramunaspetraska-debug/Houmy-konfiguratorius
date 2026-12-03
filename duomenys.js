@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.72 (DIZY pagal 2026 brėžinius)";
+const APP_VERSION = "V1.73 (specifikacija pagal baldus)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
