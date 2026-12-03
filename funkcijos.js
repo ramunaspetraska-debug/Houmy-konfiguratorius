@@ -200,6 +200,73 @@ function generateModuleChainText(modules, isMixed) {
     }
 }
 
+// Baldai darbo lauke: susiliečiantys moduliai (iki 2 px tarpo) sudaro vieną baldą.
+// Tvarka — pagal viršutinį kairįjį kampą, kaip „Baldo N išmatavimai" (tie patys numeriai).
+function grupuotiBaldus(modules) {
+    let groups = [], unvisited = new Set(modules);
+    while (unvisited.size > 0) {
+        let startMod = unvisited.values().next().value, group = new Set([startMod]), added = true;
+        while (added) {
+            added = false;
+            for (let other of unvisited) {
+                if (!group.has(other)) {
+                    for (let m of group) {
+                        let r1 = m.getBoundingClientRect(), r2 = other.getBoundingClientRect();
+                        if (!(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2)) {
+                            group.add(other); added = true; break;
+                        }
+                    }
+                }
+            }
+        }
+        groups.push(Array.from(group));
+        group.forEach(m => unvisited.delete(m));
+    }
+    groups.sort((a, b) => {
+        let aX = Math.min(...a.map(m => parseFloat(m.style.left))), aY = Math.min(...a.map(m => parseFloat(m.style.top)));
+        let bX = Math.min(...b.map(m => parseFloat(m.style.left))), bY = Math.min(...b.map(m => parseFloat(m.style.top)));
+        return (aY + aX) - (bY + bX);
+    });
+    return groups;
+}
+
+// Specifikacija pagal baldus: [{ nr, kolekcijos, w, h, seka }]. Matmenys skaičiuojami kaip „Baldo N išmatavimai".
+// Jei viename balde kelių kolekcijų moduliai — prie jų rašoma kolekcija.
+function specifikacijaPagalBaldus(modules) {
+    if (!modules || !modules.length) return [];
+    return grupuotiBaldus(modules).map((g, i) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        g.forEach(m => {
+            let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
+            let dx = parseFloat(m.dataset.w)*scale/2, dy = parseFloat(m.dataset.h)*scale/2;
+            let cx = parseFloat(m.style.left) + parseFloat(m.style.width)/2, cy = parseFloat(m.style.top) + parseFloat(m.style.height)/2;
+            [ {x:-dx,y:-dy}, {x:dx,y:-dy}, {x:dx,y:dy}, {x:-dx,y:dy} ].forEach(c => {
+                let rx = cx + c.x * Math.cos(angle) - c.y * Math.sin(angle);
+                let ry = cy + c.x * Math.sin(angle) + c.y * Math.cos(angle);
+                minX = Math.min(minX, rx); maxX = Math.max(maxX, rx); minY = Math.min(minY, ry); maxY = Math.max(maxY, ry);
+            });
+        });
+        const kolekcijos = Array.from(new Set(g.map(m => m.dataset.collection.toUpperCase())));
+        const misrus = kolekcijos.length > 1;
+        const seka = orderModulesReadingOrder(g).map(m => (misrus ? m.dataset.collection.toUpperCase() + ' ' : '') + m.dataset.name).join(' + ');
+        return { nr: i + 1, kolekcijos, w: Math.round((maxX - minX) / scale), h: Math.round((maxY - minY) / scale), seka };
+    });
+}
+
+// Specifikacijos tekstas: šoninei juostai ir komerciniam pasiūlymui (lietuviškai),
+// gamybos brėžiniui (angliškai — šablone jau yra „Specification (L➔R):", kolekcija ir matmenys).
+function specifikacijosTekstas(modules, angliskai) {
+    const b = specifikacijaPagalBaldus(modules);
+    if (!b.length) return '';
+    const antraste = x => `${x.kolekcijos.join(' + ')} · ${x.w} × ${x.h} cm`;
+    if (angliskai) {
+        if (b.length === 1) return b[0].seka;
+        return '\n' + b.map(x => `Item ${x.nr} · ${antraste(x)}\n${x.seka}`).join('\n\n');
+    }
+    if (b.length === 1) return `Specifikacija · ${antraste(b[0])}\n${b[0].seka}`;
+    return 'Specifikacija:\n\n' + b.map(x => `${x.nr} baldas · ${antraste(x)}\n${x.seka}`).join('\n\n');
+}
+
 function updateLabels() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
     const isMixed = new Set(modules.map(m => m.dataset.collection)).size > 1;
@@ -380,29 +447,7 @@ function validateWorkspace() {
         }
     }
 
-    let groups = [];
-    let unvisited = new Set(modules);
-    while(unvisited.size > 0) {
-        let startMod = unvisited.values().next().value;
-        let group = new Set([startMod]);
-        let added = true;
-        while(added) {
-            added = false;
-            for(let other of unvisited) {
-                if(!group.has(other)) { 
-                    for(let m of group) { 
-                        let r1 = m.getBoundingClientRect();
-                        let r2 = other.getBoundingClientRect();
-                        if(!(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2)) { 
-                            group.add(other); added = true; break; 
-                        } 
-                    } 
-                }
-            }
-        }
-        groups.push(Array.from(group)); 
-        group.forEach(m => unvisited.delete(m));
-    }
+    let groups = grupuotiBaldus(modules);
 
     if (groups.length > 1) {
         if (!confirm("Dėmesio: Darbo lauke yra atsiskyrusių modulių (galbūt netyčia paliktų nematomoje vietoje). Ar tikrai norite tęsti?")) {
@@ -732,11 +777,10 @@ function updateOrderSummary() {
     });
     orderList.innerHTML = Object.keys(counts).length ? Object.keys(counts).map(n => `<div class="order-item"><span><b>${counts[n].qty}x</b> ${escapeHtml(n)}</span><span>${counts[n].price * counts[n].qty} €</span></div>`).join('') : '<div style="color:#888; text-align:center; padding: 20px 0;">Sofa tuščia</div>'; 
     
-    const chain = generateModuleChainText(modules, isMixed);
     // Pasiūlymo peržiūroje (?proposal=) šio elemento nėra — be patikros pasukus
     // telefoną nulūždavo perpiešimas ir dingdavo modulių užrašai.
     const chainEl = document.getElementById('module-chain-display');
-    if (chainEl) chainEl.innerText = chain ? "Specifikacija: " + chain : "";
+    if (chainEl) chainEl.innerText = specifikacijosTekstas(modules); // pagal baldus: „1 baldas · DIZY · 342 × 326 cm"
     
     totalPriceEl.innerText = total;
 }
@@ -839,31 +883,7 @@ function updateDimensions() {
         return;
     }
     
-    let groups = [], unvisited = new Set(modules);
-    while(unvisited.size > 0) {
-        let startMod = unvisited.values().next().value, group = new Set([startMod]), added = true;
-        while(added) {
-            added = false;
-            for(let other of unvisited) {
-                if(!group.has(other)) { 
-                    for(let m of group) { 
-                        let r1 = m.getBoundingClientRect(), r2 = other.getBoundingClientRect();
-                        if(!(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2)) { 
-                            group.add(other); added = true; break; 
-                        } 
-                    } 
-                }
-            }
-        }
-        groups.push(Array.from(group)); 
-        group.forEach(m => unvisited.delete(m));
-    }
-
-    groups.sort((a, b) => {
-        let aX = Math.min(...a.map(m => parseFloat(m.style.left))), aY = Math.min(...a.map(m => parseFloat(m.style.top)));
-        let bX = Math.min(...b.map(m => parseFloat(m.style.left))), bY = Math.min(...b.map(m => parseFloat(m.style.top)));
-        return (aY + aX) - (bY + bX);
-    });
+    let groups = grupuotiBaldus(modules); // tie patys baldai ir numeriai kaip specifikacijoje
 
     let GMinX = Infinity, GMinY = Infinity, GMaxX = -Infinity, GMaxY = -Infinity;
     groups.forEach(g => {
@@ -2321,11 +2341,8 @@ async function generatePDFWithDetails() {
     const today = new Date(); 
     document.getElementById('pdf-date').innerText = `Data: ${today.getFullYear()}-${String(today.getMonth()+1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; 
     
-    const uniqueCollections = Array.from(new Set(modules.map(m => m.dataset.collection.toUpperCase())));
-    const colText = uniqueCollections.join(' + ');
-    const chainText = generateModuleChainText(modules, isMixed); 
-    
-    document.getElementById('pdf-module-chain').innerText = "Kolekcija: " + colText + " | Specifikacija: " + chainText; 
+    // Specifikacija pagal baldus (kolekcija ir matmenys — kiekvieno baldo antraštėje)
+    document.getElementById('pdf-module-chain').innerText = specifikacijosTekstas(modules);
     
     const pdfTemplate = document.getElementById('pdf-template'); 
     pdfTemplate.style.display = 'flex'; 
@@ -2589,7 +2606,8 @@ async function executeExportBlueprint() {
         document.getElementById('bp-dims-container').style.display = 'none';
     }
     
-    document.getElementById('bp-chain').innerText = generateModuleChainText(modules, isMixed); 
+    // Keli baldai — „Item N · KOLEKCIJA · plotis × gylis cm" ir modulių grandinė (numeriai kaip „Dimensions" skiltyje)
+    document.getElementById('bp-chain').innerText = specifikacijosTekstas(modules, true);
     
     let bNotes = document.getElementById('blueprint-notes').value.trim();
     document.getElementById('bp-notes').innerText = bNotes ? "Notes: " + bNotes : ""; 
@@ -3340,8 +3358,7 @@ async function generateMultiVariantPDF() {
 
             groupSelect.value = _prevGroup; // grąžinam pagrindinio lango pasirinkimą
 
-            const uniqueCollections = Array.from(new Set(modules.map(m => m.dataset.collection.toUpperCase())));
-            const chainText = generateModuleChainText(modules, isMixed);
+            const chainText = specifikacijosTekstas(modules); // pagal baldus, kaip pagrindiniame pasiūlyme
 
             let cInfoHtml = "";
             if (sharedClient.name) cInfoHtml += `<b>Klientas:</b> ${escapeHtml(sharedClient.name)}<br>`;
@@ -3389,7 +3406,7 @@ async function generateMultiVariantPDF() {
             let addInfoHtml = additional ? `• ${escapeHtml(additional)}<br>` : '';
             document.getElementById('pdf-terms').innerHTML = `<b style="color:#111;">Pasiūlymo sąlygos:</b><br>• Preliminarus gamybos terminas: <b>${escapeHtml(term)}</b><br>• Pristatymas: <b>${escapeHtml(delivery)}</b><br>${addInfoHtml}${discountInfoText}`;
 
-            document.getElementById('pdf-module-chain').innerText = "Kolekcija: " + uniqueCollections.join(' + ') + " | Specifikacija: " + chainText;
+            document.getElementById('pdf-module-chain').innerText = chainText;
 
             pdfTemplate.style.display = 'flex';
             pdfSofaImg.src = cap.imgData;
