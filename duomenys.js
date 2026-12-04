@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.76 (ryskesnis PDF ir brezinys)";
+const APP_VERSION = "V1.77 (vienas baldas, moduliu kainos)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
