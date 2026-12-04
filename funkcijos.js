@@ -200,56 +200,149 @@ function generateModuleChainText(modules, isMixed) {
     }
 }
 
-// Baldai darbo lauke: susiliečiantys moduliai (iki 2 px tarpo) sudaro vieną baldą.
-// Tvarka — pagal viršutinį kairįjį kampą, kaip „Baldo N išmatavimai" (tie patys numeriai).
-function grupuotiBaldus(modules) {
-    let groups = [], unvisited = new Set(modules);
-    while (unvisited.size > 0) {
-        let startMod = unvisited.values().next().value, group = new Set([startMod]), added = true;
-        while (added) {
-            added = false;
-            for (let other of unvisited) {
-                if (!group.has(other)) {
-                    for (let m of group) {
-                        let r1 = m.getBoundingClientRect(), r2 = other.getBoundingClientRect();
-                        if (!(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2)) {
-                            group.add(other); added = true; break;
-                        }
-                    }
-                }
-            }
-        }
-        groups.push(Array.from(group));
-        group.forEach(m => unvisited.delete(m));
-    }
-    groups.sort((a, b) => {
-        let aX = Math.min(...a.map(m => parseFloat(m.style.left))), aY = Math.min(...a.map(m => parseFloat(m.style.top)));
-        let bX = Math.min(...b.map(m => parseFloat(m.style.left))), bY = Math.min(...b.map(m => parseFloat(m.style.top)));
-        return (aY + aX) - (bY + bX);
-    });
-    return groups;
+// ===== BALDŲ TAISYKLĖ — PRADŽIA (V1.77, 2026-12-04) =====
+// TIKSLI houmy-crm lib/baldu-taisykle.js kopija (be „export", be jokių pakeitimų) — PLANAS-2D-VIENAS-BALDAS.md 3a.
+// Ta pati taisyklė CRM ir konfigūratoriuje, kad abi programos baldus suskaičiuotų vienodai, nepriklausomai nuo ekrano dydžio.
+// Keičiant — keisti abiejose vietose (testai/baldai.test.js tikrina, kad kopija sutampa).
+const BALDU_TARPAS_CM = 2;
+const BALDU_KONTAKTAS_CM = 10;
+const BALDU_PERSIDENGIMAS_CM = 2;
+const BALDU_PAKLAIDA_CM = 0.15;
+
+const RAD = Math.PI / 180;
+
+// Suskleista modulio padėtis { l, t }. isskl — [išskleistas plotis, išskleistas gylis] arba null (nežinomi).
+// nepatikrinta — išskleistas pasuktas modulis, kurio išskleistų matmenų nežinome (nepasuktam kampas = l, t ir be jų).
+function suskleistaPadetis(m, isskl) {
+  if (!m.exp) return { l: m.l, t: m.t, nepatikrinta: false };
+  const a = (((Number(m.a) || 0) % 360) + 360) % 360;
+  if (!isskl) return { l: m.l, t: m.t, nepatikrinta: a !== 0 };
+  const [W, H] = isskl;
+  const dw = m.w - W; const dh = m.h - H; const r = a * RAD;
+  const rx = (dw / 2) * Math.cos(r) - (dh / 2) * Math.sin(r);
+  const ry = (dw / 2) * Math.sin(r) + (dh / 2) * Math.cos(r);
+  return { l: m.l - dw / 2 + rx, t: m.t - dh / 2 + ry, nepatikrinta: false };
 }
 
-// Specifikacija pagal baldus: [{ nr, kolekcijos, w, h, seka }]. Matmenys skaičiuojami kaip „Baldo N išmatavimai".
+// Suskleisto pasukto modulio 4 kampai (cm).
+function modulioKampai(m, isskl) {
+  const p = suskleistaPadetis(m, isskl);
+  const r = (Number(m.a) || 0) * RAD; const c = Math.cos(r); const s = Math.sin(r);
+  const cx = p.l + m.w / 2; const cy = p.t + m.h / 2;
+  const kampai = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
+    const dx = (x * m.w) / 2; const dy = (y * m.h) / 2;
+    return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
+  });
+  return { kampai, nepatikrinta: p.nepatikrinta };
+}
+
+const projekcija = (kampai, ax) => {
+  let min = Infinity; let max = -Infinity;
+  for (const k of kampai) { const v = k.x * ax.x + k.y * ax.y; if (v < min) min = v; if (v > max) max = v; }
+  return { min, max };
+};
+const asys = (kampai) => [0, 1].map((i) => {
+  const dx = kampai[i + 1].x - kampai[i].x; const dy = kampai[i + 1].y - kampai[i].y; const ilgis = Math.hypot(dx, dy) || 1;
+  return { x: -dy / ilgis, y: dx / ilgis };
+});
+
+// Ar du moduliai (jų kampai) priklauso vienam baldui.
+function moduliaiSujungti(A, B) {
+  // Atskyrimo ašys (abiejų stačiakampių kraštų normalės). Tarpas išilgai ašies: teigiamas — tarpas, neigiamas — persidengimas.
+  let geriausia = null;
+  for (const ax of [...asys(A), ...asys(B)]) {
+    const a = projekcija(A, ax); const b = projekcija(B, ax);
+    const tarpas = Math.max(b.min - a.max, a.min - b.max);
+    if (!geriausia || tarpas > geriausia.tarpas + 1e-9) geriausia = { tarpas, ax, a, b };
+  }
+  if (geriausia.tarpas > BALDU_TARPAS_CM + BALDU_PAKLAIDA_CM) return false;
+  if (geriausia.tarpas < -(BALDU_PERSIDENGIMAS_CM + BALDU_PAKLAIDA_CM)) return true;
+  // Suglausti (ar vos persidengę): bendro krašto ilgis išilgai krašto. Imami kiekvieno modulio kampai prie kito modulio pusės —
+  // kraštu atsisukusiam — du kampai (visas kraštas), kampu — vienas (ilgis 0).
+  const { ax, a, b } = geriausia;
+  const Akraste = b.min - a.max >= a.min - b.max ? a.max : a.min;
+  const Bkraste = b.min - a.max >= a.min - b.max ? b.min : b.max;
+  const liest = { x: -ax.y, y: ax.x };
+  const intervalas = (kampai, kraste) => {
+    const v = kampai.filter((k) => Math.abs(k.x * ax.x + k.y * ax.y - kraste) <= BALDU_TARPAS_CM + BALDU_PAKLAIDA_CM).map((k) => k.x * liest.x + k.y * liest.y);
+    return { min: Math.min(...v), max: Math.max(...v) };
+  };
+  const ia = intervalas(A, Akraste); const ib = intervalas(B, Bkraste);
+  return Math.min(ia.max, ib.max) - Math.max(ia.min, ib.min) >= BALDU_KONTAKTAS_CM - BALDU_PAKLAIDA_CM;
+}
+
+// moduliai: [{ w, h, l, t, a, exp, ... }]; isskleisti(m) → [išskleistas plotis, gylis] arba null.
+// Grąžina { grupes: [[modulių indeksai]], nepatikrinta: [modulių indeksai], matmenys: [{ plotis, gylis }] — kiekvieno baldo, suskleisto }.
+// Grupės — pagal viršutinį kairįjį kampą (kaip konfigūratoriaus „Baldo N išmatavimai").
+function baldai(moduliai, isskleisti = () => null) {
+  const sar = Array.isArray(moduliai) ? moduliai : [];
+  const kampai = sar.map((m) => modulioKampai(m, isskleisti(m)));
+  const aplankyta = new Set(); const grupes = [];
+  for (let i = 0; i < sar.length; i++) {
+    if (aplankyta.has(i)) continue;
+    const g = [i]; aplankyta.add(i);
+    for (let j = 0; j < g.length; j++) {
+      for (let k = 0; k < sar.length; k++) {
+        if (!aplankyta.has(k) && moduliaiSujungti(kampai[g[j]].kampai, kampai[k].kampai)) { aplankyta.add(k); g.push(k); }
+      }
+    }
+    grupes.push(g.sort((x, y) => x - y));
+  }
+  const ribos = (g) => {
+    const visi = g.flatMap((i) => kampai[i].kampai);
+    const xs = visi.map((k) => k.x); const ys = visi.map((k) => k.y);
+    return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+  };
+  const su = grupes.map((g) => ({ g, r: ribos(g) })).sort((p, q) => (p.r.minX + p.r.minY) - (q.r.minX + q.r.minY));
+  return {
+    grupes: su.map((x) => x.g),
+    nepatikrinta: sar.map((_, i) => i).filter((i) => kampai[i].nepatikrinta),
+    matmenys: su.map(({ r }) => ({ plotis: Math.round(r.maxX - r.minX), gylis: Math.round(r.maxY - r.minY) })),
+  };
+}
+// ===== BALDŲ TAISYKLĖ — PABAIGA =====
+
+// V1.77: darbo lauko moduliai centimetrais — TIE PATYS objektai, kurie siunčiami į CRM (crm-rezimas.js „moduliai"):
+// l, t — nepasukto modulio kairysis viršutinis kampas, suapvalintas iki 0,1 cm; w, h — suskleisti matmenys; a — 0–359°.
+// Iš jų skaičiuojami baldai (be ekrano taškų), todėl rezultatas nepriklauso nuo ekrano dydžio ir sutampa su CRM.
+function moduliuDuomenysCm(modules) {
+    return modules.map(m => ({
+        id: m.dataset.id, n: m.dataset.name, c: m.dataset.collection,
+        w: parseFloat(m.dataset.w), h: parseFloat(m.dataset.h),
+        l: Math.round((parseFloat(m.style.left) || 0) / scale * 10) / 10,
+        t: Math.round((parseFloat(m.style.top) || 0) / scale * 10) / 10,
+        a: (((parseInt(m.dataset.angle) || 0) % 360) + 360) % 360,
+        exp: m.dataset.isExpanded === 'true', j: m.dataset.jungtys || ''
+    }));
+}
+
+// Išskleisto modulio (sofa-lova) išskleisti matmenys [plotis, gylis] iš duomenys.js; neišskleidžiamam — null.
+function isskleistiMatmenys(m) {
+    const d = (rawModels[m.c] || []).find(x => x.id === m.id);
+    return d && d.expandable && d.expW && d.expH ? [d.expW, d.expH] : null;
+}
+
+// Baldai darbo lauke pagal bendrą taisyklę (žr. aukščiau). Grąžina:
+//   grupes — modulių elementai pagal baldus; indeksai — tų pačių modulių numeriai „moduliai" sąraše;
+//   matmenys — kiekvieno baldo suskleisti matmenys cm; moduliai — moduliuDuomenysCm.
+// Tvarka — pagal viršutinį kairįjį kampą, kaip „Baldo N išmatavimai" (tie patys numeriai).
+function balduSkaiciavimas(modules) {
+    const moduliai = moduliuDuomenysCm(modules);
+    const b = baldai(moduliai, isskleistiMatmenys);
+    return { grupes: b.grupes.map(g => g.map(i => modules[i])), indeksai: b.grupes, matmenys: b.matmenys, moduliai };
+}
+function grupuotiBaldus(modules) { return balduSkaiciavimas(modules).grupes; }
+
+// Specifikacija pagal baldus: [{ nr, kolekcijos, w, h, seka }]. Matmenys — kaip „Baldo N išmatavimai" (suskleisti).
 // Jei viename balde kelių kolekcijų moduliai — prie jų rašoma kolekcija.
 function specifikacijaPagalBaldus(modules) {
     if (!modules || !modules.length) return [];
-    return grupuotiBaldus(modules).map((g, i) => {
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        g.forEach(m => {
-            let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
-            let dx = parseFloat(m.dataset.w)*scale/2, dy = parseFloat(m.dataset.h)*scale/2;
-            let cx = parseFloat(m.style.left) + parseFloat(m.style.width)/2, cy = parseFloat(m.style.top) + parseFloat(m.style.height)/2;
-            [ {x:-dx,y:-dy}, {x:dx,y:-dy}, {x:dx,y:dy}, {x:-dx,y:dy} ].forEach(c => {
-                let rx = cx + c.x * Math.cos(angle) - c.y * Math.sin(angle);
-                let ry = cy + c.x * Math.sin(angle) + c.y * Math.cos(angle);
-                minX = Math.min(minX, rx); maxX = Math.max(maxX, rx); minY = Math.min(minY, ry); maxY = Math.max(maxY, ry);
-            });
-        });
+    const b = balduSkaiciavimas(modules);
+    return b.grupes.map((g, i) => {
         const kolekcijos = Array.from(new Set(g.map(m => m.dataset.collection.toUpperCase())));
         const misrus = kolekcijos.length > 1;
         const seka = orderModulesReadingOrder(g).map(m => (misrus ? m.dataset.collection.toUpperCase() + ' ' : '') + m.dataset.name).join(' + ');
-        return { nr: i + 1, kolekcijos, w: Math.round((maxX - minX) / scale), h: Math.round((maxY - minY) / scale), seka };
+        return { nr: i + 1, kolekcijos, w: b.matmenys[i].plotis, h: b.matmenys[i].gylis, seka };
     });
 }
 
@@ -414,7 +507,7 @@ function rastiDarboProblemas() {
             }
         }
     }
-    rezultatas.atsiskyre = getConnectedGroup(modules[0]).length < modules.length;
+    rezultatas.atsiskyre = grupuotiBaldus(modules).length > 1; // V1.77: ta pati baldų taisyklė kaip CRM
     return rezultatas;
 }
 
@@ -883,21 +976,20 @@ function updateDimensions() {
         return;
     }
     
-    let groups = grupuotiBaldus(modules); // tie patys baldai ir numeriai kaip specifikacijoje
+    // V1.77: baldai ir jų matmenys — bendra taisyklė (balduSkaiciavimas), tie patys baldai ir numeriai kaip specifikacijoje ir CRM.
+    // Matmenų linijos — pagal SUSKLEISTŲ modulių kampus (išskleista sofa-lova baldo matmenų nekeičia; lova rodoma atskirai).
+    const bald = balduSkaiciavimas(modules);
+    let groups = bald.grupes;
+    const modRibos = bald.moduliai.map(md => {
+        const k = modulioKampai(md, isskleistiMatmenys(md)).kampai.map(p => ({ x: p.x * scale, y: p.y * scale }));
+        const xs = k.map(p => p.x), ys = k.map(p => p.y);
+        return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+    });
 
     let GMinX = Infinity, GMinY = Infinity, GMaxX = -Infinity, GMaxY = -Infinity;
-    groups.forEach(g => {
-        g.forEach(m => {
-            let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
-            let dx = parseFloat(m.dataset.w)*scale/2, dy = parseFloat(m.dataset.h)*scale/2;
-            let cx = parseFloat(m.style.left) + parseFloat(m.style.width)/2, cy = parseFloat(m.style.top) + parseFloat(m.style.height)/2;
-            [ {x:-dx,y:-dy}, {x:dx,y:-dy}, {x:dx,y:dy}, {x:-dx,y:dy} ].forEach(c => {
-                let rx = cx + c.x * Math.cos(angle) - c.y * Math.sin(angle);
-                let ry = cy + c.x * Math.sin(angle) + c.y * Math.cos(angle);
-                GMinX = Math.min(GMinX, rx); GMaxX = Math.max(GMaxX, rx);
-                GMinY = Math.min(GMinY, ry); GMaxY = Math.max(GMaxY, ry);
-            });
-        });
+    modRibos.forEach(r => {
+        GMinX = Math.min(GMinX, r.minX); GMaxX = Math.max(GMaxX, r.maxX);
+        GMinY = Math.min(GMinY, r.minY); GMaxY = Math.max(GMaxY, r.maxY);
     });
     let GCX = (GMinX + GMaxX) / 2, GCY = (GMinY + GMaxY) / 2;
 
@@ -910,20 +1002,14 @@ function updateDimensions() {
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         let sleepContributors = [];
         
-        g.forEach(m => {
-            let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
-            let dx = parseFloat(m.dataset.w)*scale/2, dy = parseFloat(m.dataset.h)*scale/2;
-            let cx = parseFloat(m.style.left) + parseFloat(m.style.width)/2, cy = parseFloat(m.style.top) + parseFloat(m.style.height)/2;
-            [ {x:-dx,y:-dy}, {x:dx,y:-dy}, {x:dx,y:dy}, {x:-dx,y:dy} ].forEach(c => {
-                let rx = cx + c.x * Math.cos(angle) - c.y * Math.sin(angle);
-                let ry = cy + c.x * Math.sin(angle) + c.y * Math.cos(angle);
-                minX = Math.min(minX, rx); maxX = Math.max(maxX, rx); minY = Math.min(minY, ry); maxY = Math.max(maxY, ry);
-            });
+        g.forEach((m, j) => {
+            const r = modRibos[bald.indeksai[index][j]];
+            minX = Math.min(minX, r.minX); maxX = Math.max(maxX, r.maxX); minY = Math.min(minY, r.minY); maxY = Math.max(maxY, r.maxY);
             if (m.dataset.isExpanded === 'true' || m.dataset.isChaise === 'true') sleepContributors.push(m);
         });
-        
+
         let cx = (minX + maxX)/2, cy = (minY + maxY)/2;
-        const totalW = Math.round((maxX - minX) / scale), totalH = Math.round((maxY - minY) / scale);
+        const totalW = bald.matmenys[index].plotis, totalH = bald.matmenys[index].gylis;
         
         let groupName = groups.length > 1 ? `Baldo ${index + 1} išmatavimai:` : `Išmatavimai:`;
         let textPart = `${groupName} <b style="color:#007bff">${totalW} x ${totalH} cm</b>`; 
@@ -987,14 +1073,7 @@ function updateDimensions() {
             // ten esančio modulio storį (nugaros gylį), pvz. ~110 cm.
             if (back.isLShape) {
                 let depthOnRight = back.depthOnLeft; // aukštis kairėje -> gylis dešinėje (ir atvirkščiai)
-                let dRects = g.map(m => {
-                    let a = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
-                    let ddx = parseFloat(m.dataset.w) * scale / 2, ddy = parseFloat(m.dataset.h) * scale / 2;
-                    let mcx = parseFloat(m.style.left) + parseFloat(m.style.width) / 2, mcy = parseFloat(m.style.top) + parseFloat(m.style.height) / 2;
-                    let xs = [], ys = [];
-                    [{ x: -ddx, y: -ddy }, { x: ddx, y: -ddy }, { x: ddx, y: ddy }, { x: -ddx, y: ddy }].forEach(c => { xs.push(mcx + c.x * Math.cos(a) - c.y * Math.sin(a)); ys.push(mcy + c.x * Math.sin(a) + c.y * Math.cos(a)); });
-                    return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
-                });
+                let dRects = g.map((m, j) => modRibos[bald.indeksai[index][j]]); // suskleisti moduliai (V1.77)
                 // Gylis matuojamas pagal kraštinį SĖDIMĄ modulį, ne pagal porankį ar
                 // staliuką (jie dažnai trumpesni: pvz. PILLOVE porankis 96, sofa 102)
                 let sedimi = dRects.filter((r, i) => !yraPriedas(g[i]));
