@@ -9,6 +9,9 @@
 //   dešinės apačioje (prilipęs) — „Audinys" ir „Perkelti į užsakymą" (?veiksmas=keisti — „Taikyti pakeitimus").
 // Čia sukūrus komercinio pasiūlymo nuorodą, perkeliama BŪTENT klientui pasiūlyta suma (kaip atidarius anksčiau paruoštą pasiūlymą).
 // Žinutės siunčiamos TIK nurodytai CRM kilmei; priimamos TIK iš jos (tėvinio lango). Kliento kontaktai į CRM nekeliauja.
+// V1.78 (2026-12-04, CRM KONFIGURATORIUI-V1.77.md c dalis): „paruostas" praneša galimybę 'automatinis'. CRM katalogo brėžiniui atsiuntus
+// „ikelti" su automatinis: true, išdėstymas atkuriamas toks, kokį sudėjo CRM (padėtys netaisomos), ir perkeliamas be paspaudimo ir be langų;
+// nepavykus — CRM siunčiama „klaida" su priežastimi, o modulius galima sutvarkyti ir perkelti ranka.
 (function () {
     'use strict';
     const LEIDZIAMOS_KILMES = [
@@ -177,19 +180,29 @@
         }
     }
 
-    async function perkelti() {
+    // V1.78: automatinis = true — CRM pati sudėjo išdėstymą ir perkeliama be paspaudimo, BE JOKIŲ alert / confirm langų.
+    // Nepavykus CRM siunčiama „klaida" su trumpa priežastimi (ji rodoma ir čia), o modulius žmogus gali sutvarkyti ir perkelti ranka.
+    async function perkelti(automatinis = false) {
         const klaida = document.getElementById('crm-klaida');
         klaida.textContent = '';
         if (siunciama) return;
+        const nepavyko = priezastis => {
+            klaida.textContent = `Automatiškai perkelti nepavyko: ${priezastis}. Sutvarkykite modulius ir spauskite „${PERKELTI}".`;
+            siusti('klaida', { priezastis });
+        };
         const els = moduliuElementai();
-        if (!els.length) { klaida.textContent = 'Sudėliokite baldą — nėra modulių.'; return; }
+        if (!els.length) { if (automatinis) nepavyko('nėra modulių'); else klaida.textContent = 'Sudėliokite baldą — nėra modulių.'; return; }
         // V1.73: CRM kiekvienas baldas — atskira prekė (seka, kolekcija ir matmenys — vienam baldui), todėl perkeliama po vieną.
         // V1.77: baldai skaičiuojami ta pačia taisykle kaip CRM (centimetrais, ne ekrano taškais); tekstas — toks pat kaip CRM.
-        if (grupuotiBaldus(els).length > 1) {
-            klaida.textContent = vienoBaldoTekstas();
+        const baldu = grupuotiBaldus(els).length;
+        if (baldu > 1) {
+            if (automatinis) nepavyko(`moduliai nesusijungė į vieną baldą (lauke ${baldu} ${balduZodis(baldu)})`);
+            else klaida.textContent = vienoBaldoTekstas();
             return;
         }
-        if (!validateWorkspace()) return;
+        // Automatiškai — ta pati patikra kaip validateWorkspace(), tik be klausimų: persidengiantys moduliai — klaida.
+        if (automatinis) { if (rastiDarboProblemas().persidengia) { nepavyko('moduliai užlipa vienas ant kito'); return; } }
+        else if (!validateWorkspace()) return;
         const mygtukas = document.getElementById('crm-perkelti');
         siunciama = true; mygtukas.disabled = true; mygtukas.textContent = 'Ruošiamas brėžinys…';
         try {
@@ -219,12 +232,43 @@
                 brezinys: await brezinys(),
                 versija: typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''
             };
+            if (automatinis && !duomenys.brezinys) throw new Error('');
             mygtukas.textContent = 'Perkeliama…';
             siusti('perkelti', duomenys);
         } catch (e) {
-            klaida.textContent = 'Nepavyko paruošti: ' + (e && e.message ? e.message : e);
             siunciama = false; mygtukas.disabled = false; mygtukas.textContent = PERKELTI;
+            if (automatinis) nepavyko('nepavyko sukurti brėžinio' + (e && e.message ? ` (${e.message})` : ''));
+            else klaida.textContent = 'Nepavyko paruošti: ' + (e && e.message ? e.message : e);
         }
+    }
+
+    // V1.78: CRM sudėto išdėstymo patikra PRIEŠ atkuriant. restoreState nežinomą modulį tyliai praleistų, o kitokio dydžio modulis
+    // (CRM ir konfigūratoriaus duomenys išsiskyrę) stovėtų ne ten, kur jį dėjo CRM. Padėtys netaisomos — tik tikrinama. → priežastis arba null.
+    function automatinioIsdestymoKlaida(sarasas) {
+        if (!sarasas.length) return 'nėra modulių';
+        const skaicius = v => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
+        for (const x of sarasas) {
+            const c = String((x && x.c) || ''), id = String((x && x.id) || '');
+            const vardas = String((x && x.n) || id).slice(0, 40);
+            const mod = (furnitureModels[c] || []).find(m => m.id === id);
+            if (!mod) return `modulio „${vardas}" (${c.toUpperCase() || 'be kolekcijos'}) nėra 2D konfigūratoriuje`;
+            if (!skaicius(x.l) || !skaicius(x.t) || !skaicius(x.a)) return `modulio „${mod.name}" padėtis neaiški`;
+            if (skaicius(x.w) && skaicius(x.h) && (Math.abs(Number(x.w) - mod.w) > 0.05 || Math.abs(Number(x.h) - mod.h) > 0.05))
+                return `modulio „${mod.name}" dydis CRM ${Number(x.w)} × ${Number(x.h)} cm, o konfigūratoriuje ${mod.w} × ${mod.h} cm`;
+        }
+        return null;
+    }
+    // Atkurtas išdėstymas perkeliamas, kai nupieštas: restoreState matmenis atnaujina po 50 ms, „sutarto" pasiūlymo duomenys — po 120 ms;
+    // šriftai — kad brėžinio užrašai būtų tikri. Klaida (priezastis) — tik pranešama, nieko neperkeliama.
+    async function automatiskaiPerkelti(priezastis) {
+        if (priezastis) {
+            document.getElementById('crm-klaida').textContent = `Automatiškai perkelti nepavyko: ${priezastis}. Sutvarkykite modulius ir spauskite „${PERKELTI}".`;
+            siusti('klaida', { priezastis });
+            return;
+        }
+        await new Promise(r => setTimeout(r, 200));
+        try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* be šriftų laukimo */ }
+        await perkelti(true);
     }
 
     function nustatytiGrupe(g) {
@@ -285,7 +329,7 @@
           </div>
           <button type="button" id="crm-perkelti" class="crm-perkelti">${PERKELTI}</button>`;
         document.getElementById('sidebar-right').appendChild(d);
-        document.getElementById('crm-perkelti').onclick = perkelti;
+        document.getElementById('crm-perkelti').onclick = () => perkelti(); // be argumentų — paspaudimas niekada nėra „automatinis"
         document.getElementById('crm-atidaryti').onclick = atidarytiPasiulyma;
         document.getElementById('crm-pasiulymo-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); atidarytiPasiulyma(); } });
 
@@ -343,7 +387,10 @@
         const d = ev.data;
         if (!d || d.tipas !== 'houmy-crm') return;
         if (d.veiksmas === 'ikelti' && d.duomenys && Array.isArray(d.duomenys.moduliai)) {
-            // „Keisti išdėstymą": išsaugota CRM konfigūracija.
+            // „Keisti išdėstymą": išsaugota CRM konfigūracija. V1.78: automatinis — CRM sudėtas katalogo išdėstymas, perkeliamas be paspaudimo
+            // (patikra — prieš atkuriant, nes restoreState nežinomus modulius praleidžia; žinomi atkuriami bet kuriuo atveju, kad būtų ką taisyti ranka).
+            const automatinis = d.duomenys.automatinis === true;
+            const autoKlaida = automatinis ? automatinioIsdestymoKlaida(d.duomenys.moduliai) : null;
             nustatytiGrupe(d.duomenys.grupe);
             document.getElementById('crm-audinys').value = String(d.duomenys.audinys || '').slice(0, 120);
             ikeltiModulius(d.duomenys.moduliai);
@@ -360,6 +407,7 @@
             }
             atnaujintiInfo();
             prisimintiPradzia();
+            if (automatinis) automatiskaiPerkelti(autoKlaida);
         } else if (d.veiksmas === 'klaida') {
             siunciama = false;
             const m = document.getElementById('crm-perkelti');
@@ -378,7 +426,8 @@
         ['mouseup', 'touchend'].forEach(t => document.addEventListener(t, () => setTimeout(atnaujintiInfo, 0)));
         stebetiPasiulymoKurima();
         prisimintiPradzia();
-        siusti('paruostas');
+        // V1.78: CRM sužino, kad šis konfigūratorius moka pats perkelti CRM sudėtą išdėstymą (senesnės versijos tik įkelia).
+        siusti('paruostas', { galimybes: ['automatinis'] });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pradeti); else pradeti();
 })();
