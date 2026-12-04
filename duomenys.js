@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.77 (vienas baldas, moduliu kainos)";
+const APP_VERSION = "V1.78 (automatinis katalogo brezinys)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
