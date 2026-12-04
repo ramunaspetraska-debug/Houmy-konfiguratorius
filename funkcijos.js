@@ -2346,7 +2346,8 @@ async function generatePDFWithDetails() {
     
     for(let name in counts) { 
         let item = counts[name]; 
-        tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${name}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${item.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${item.price * item.qty} €</b></td></tr>`; 
+        // V1.77: 4 langeliai kaip antraštėje (Modulis | Kiekis | Vnt. Kaina | Suma) — anksčiau „Vnt. Kaina" stulpelyje buvo suma
+        tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(name)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${item.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;">${item.price} €</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${item.price * item.qty} €</b></td></tr>`;
     } 
     
     if (dimState > 0) {
@@ -3443,7 +3444,7 @@ async function generateMultiVariantPDF() {
             tbody.innerHTML = '';
             for (let n in counts) {
                 let it = counts[n];
-                tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(n)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${it.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${it.price * it.qty} €</b></td></tr>`;
+                tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(n)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${it.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;">${it.price} €</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${it.price * it.qty} €</b></td></tr>`;
             }
 
             if (cap.dimsHtml) {
