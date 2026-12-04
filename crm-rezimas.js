@@ -22,7 +22,10 @@
 
     const TIPAS = 'houmy-konfiguratorius';
     const KOMERCINIU_PASIULYMU_RIBA = 1790746310186; // kaip firebase-init.js yraKomercinis
-    let atidarytas = null; // anksčiau paruoštas pasiūlymas: { id, parasas, kainos }
+    // Anksčiau paruoštas pasiūlymas: { id, komercinis, parasas, kainos, moduliai?, baldu?, apskaiciuota?, vntKainos? }.
+    // V1.77: moduliai — VISI atidaryto pasiūlymo moduliai (kaip „moduliai"), baldu — kiek jame baldų, apskaiciuota — jo suma pagal
+    // dabartines kainas, vntKainos(els) → (modulio elementas → vieneto kaina, buvusi pasiūlyme).
+    let atidarytas = null;
     let siunciama = false;
     let pradinisParasas = null; // išdėstymas atidarius / įkėlus — „Grįžti" klausia tik kai yra neperkeltų pakeitimų
     const keisti = p.get('veiksmas') === 'keisti';
@@ -58,24 +61,79 @@
 
     const pinigai = v => (Math.round(Number(v || 0) * 100) / 100).toLocaleString('lt-LT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     const moduliuElementai = () => Array.from(document.querySelectorAll('.canvas-module'));
-    // Moduliai — tas pats formatas kaip saveState() / pasiūlymuose (l, t — centimetrais).
-    const moduliai = () => moduliuElementai().map(m => ({
-        id: m.dataset.id, n: m.dataset.name, c: m.dataset.collection,
-        w: parseFloat(m.dataset.w), h: parseFloat(m.dataset.h),
-        l: Math.round((parseFloat(m.style.left) || 0) / scale * 10) / 10,
-        t: Math.round((parseFloat(m.style.top) || 0) / scale * 10) / 10,
-        a: parseInt(m.dataset.angle) || 0, exp: m.dataset.isExpanded === 'true', j: m.dataset.jungtys || ''
-    }));
+    // Moduliai — tas pats formatas kaip saveState() / pasiūlymuose (l, t — centimetrais, 0,1 cm tikslumu).
+    // V1.77: ta pati funkcija (funkcijos.js moduliuDuomenysCm) skaičiuoja ir baldus — CRM ir konfigūratorius gauna tą patį atsakymą.
+    const moduliai = () => moduliuDuomenysCm(moduliuElementai());
     const grupe = () => parseInt(document.getElementById('fabric-group-select').value) || 1;
     // Išdėstymo parašas — ar po pasiūlymo atidarymo kas nors pakeista (tada sutarta suma nebegalioja).
     const parasas = () => JSON.stringify([grupe(), moduliai().map(m => [m.c, m.id, Math.round(m.l), Math.round(m.t), m.a, m.exp]).sort()]);
     const moduliuSuma = () => moduliuElementai().reduce((s, m) => s + getModulePrice(m.dataset.collection, m.dataset.id), 0);
+    // V1.77: tas pats tekstas kaip CRM (lib/konfiguracija.js vienoBaldoTekstas).
+    const vienoBaldoTekstas = () => `CRM ${KUR === 'pasiūlymą' ? 'pasiūlyme' : 'užsakyme'} kiekvienas baldas — atskira prekė. `
+        + 'Palikite lauke vieną baldą ir perkelkite jį — originalus pasiūlymas nepasikeis. Kitą baldą pridėkite CRM mygtuku „+ Pridėti prekę" → „Įkelti iš 2D pasiūlymo".';
+    const balduZodis = n => (n % 10 === 0 || (n % 100 > 10 && n % 100 < 20)) ? 'baldų' : (n % 10 === 1 ? 'baldas' : 'baldai');
+
+    // V1.77: MODULIŲ VIENETO KAINOS (kainos.moduliai) — [{ id, n, c, kiekis, vnt }], vnt — su PVM, eurais.
+    // Tvarka — kaip specifikacijoje (pirmo pasirodymo); tas pats modulis su ta pačia kaina — viena eilutė su kiekiu.
+    // kainaPagal(el) — modulio vieneto kaina; jei kurios nors nežinoma — null.
+    function moduliuKainos(els, kainaPagal) {
+        const eil = [];
+        for (const m of orderModulesReadingOrder(els)) {
+            const k = Number(kainaPagal(m));
+            if (!Number.isFinite(k) || k < 0) return null;
+            const vnt = Math.round(k * 100) / 100;
+            const buvo = eil.find(x => x.c === m.dataset.collection && x.id === m.dataset.id && x.vnt === vnt);
+            if (buvo) buvo.kiekis++;
+            else eil.push({ id: m.dataset.id, n: m.dataset.name, c: m.dataset.collection, kiekis: 1, vnt });
+        }
+        return eil;
+    }
+    const centais = eil => eil.reduce((s, x) => s + Math.round(x.vnt * 100) * x.kiekis, 0);
+    // Kainos, iš kurių sudaryta moduliu suma: sutartam pasiūlymui — buvusios pasiūlyme, kitaip (ar jų atkurti nepavyko) — dabartinės.
+    // Siunčiama TIK jei Σ kiekis × vnt = moduliu (iki cento); kitaip null — CRM dokumentuose rodys tik modulius ir kiekius.
+    function kainuEilutes(els, moduliu, sutarta) {
+        const tikslas = Math.round(Number(moduliu) * 100);
+        const variantai = [];
+        if (sutarta && atidarytas && typeof atidarytas.vntKainos === 'function') variantai.push(() => moduliuKainos(els, atidarytas.vntKainos(els)));
+        variantai.push(() => moduliuKainos(els, m => getModulePrice(m.dataset.collection, m.dataset.id)));
+        for (const v of variantai) { const e = v(); if (e && e.length && centais(e) === tikslas) return e; }
+        return null;
+    }
+    // Pasiūlyme buvusios kainos: iš pasiūlymo „breakdown" [{ name, qty, unit }] (pagal rodomą pavadinimą, kaip PDF lentelėje).
+    const kainosIsPasiulymo = breakdown => Array.isArray(breakdown) && breakdown.length ? (els => {
+        const misrus = new Set(els.map(m => m.dataset.collection)).size > 1;
+        return m => {
+            const vardas = getDisplayName({ collection: m.dataset.collection, name: m.dataset.name }, misrus);
+            const b = breakdown.find(x => x && x.name === vardas);
+            return b ? Number(b.unit) : NaN;
+        };
+    }) : null;
+    // CRM išsaugotos kainos.moduliai [{ id, kiekis, vnt }] („Keisti išdėstymą" sutartam pasiūlymui) — pagal modulio id ir kiekį.
+    const kainosIsCrm = eil => Array.isArray(eil) && eil.length ? (() => {
+        const liko = eil.map(x => ({ id: String(x && x.id), vnt: Number(x && x.vnt), kiek: Number(x && x.kiekis) || 0 }));
+        return m => { const x = liko.find(e => e.id === m.dataset.id && e.kiek > 0); if (!x) return NaN; x.kiek--; return x.vnt; };
+    }) : null;
+    // Atidaryto pasiūlymo informacija CRM (pasiulymas): visi jo moduliai, kiek baldų ir jo suma pagal dabartines kainas.
+    const pasiulymoVaizdas = () => ({ moduliai: moduliai(), baldu: grupuotiBaldus(moduliuElementai()).length, apskaiciuota: moduliuSuma() });
 
     function atnaujintiInfo() {
         const info = document.getElementById('crm-pasiulymo-info');
         if (!info) return;
         if (!atidarytas) { info.innerHTML = ''; return; }
         const k = atidarytas.kainos;
+        // V1.77: pasiūlyme 2+ baldai — CRM perkeliama po vieną; „sutarta" — tik komerciniam (su klientu sutarta bendra kaina).
+        if (atidarytas.baldu > 1) {
+            const id = escapeHtml(atidarytas.id);
+            const viso = atidarytas.komercinis ? 'Klientui už visą pasiūlymą sutarta ' + pinigai(k.galutine) + '.'
+                : 'Pradinio pasiūlymo suma – ' + pinigai(atidarytas.apskaiciuota) + '.';
+            const lauke = grupuotiBaldus(moduliuElementai()).length;
+            info.innerHTML = lauke > 1
+                ? '<b>Pasiūlymas ' + id + '</b><br>Pasiūlyme ' + atidarytas.baldu + ' ' + balduZodis(atidarytas.baldu) + '. ' + viso
+                    + '<br>Palikite lauke vieną baldą ir perkelkite jį.'
+                : '<b>Pasiūlymas ' + id + '</b><br>Perkeliate vieną pasiūlymo ' + id + ' baldą. ' + viso + ' Šio baldo kainą CRM patikslinkite ranka.'
+                    + '<br><small>Bus perkelta kaina pagal dabartines kainas: ' + pinigai(moduliuSuma()) + '.</small>';
+            return;
+        }
         if (atidarytas.komercinis && parasas() === atidarytas.parasas) {
             info.innerHTML = '<b>Pasiūlymas ' + escapeHtml(atidarytas.id) + '</b><br>Moduliai: ' + pinigai(k.moduliu)
                 + (k.nuolaida_proc ? '<br>Nuolaida: ' + k.nuolaida_proc + ' %' : '')
@@ -89,11 +147,13 @@
         }
     }
 
+    // V1.77: plotis ir gylis — suskleisto baldo (bendra taisyklė, kaip CRM); išskleista sofa-lova matmenų nekeičia.
     function baldoMatmenys() {
-        const r = baldoRibosCm();
+        const els = moduliuElementai();
+        const b = els.length ? balduSkaiciavimas(els).matmenys : [];
         const eil = (document.getElementById('dimension-display').innerText || '').split('\n').map(x => x.trim())
             .filter(x => x && !/^(Kambarys|Iki sienų|Dėmesio|Įdėkite)/.test(x));
-        return { plotis: r ? Math.round(r.maxX - r.minX) : null, gylis: r ? Math.round(r.maxY - r.minY) : null, tekstas: eil.join('; ').slice(0, 400) };
+        return { plotis: b.length === 1 ? b[0].plotis : null, gylis: b.length === 1 ? b[0].gylis : null, tekstas: eil.join('; ').slice(0, 400) };
     }
 
     async function brezinys() {
@@ -124,8 +184,9 @@
         const els = moduliuElementai();
         if (!els.length) { klaida.textContent = 'Sudėliokite baldą — nėra modulių.'; return; }
         // V1.73: CRM kiekvienas baldas — atskira prekė (seka, kolekcija ir matmenys — vienam baldui), todėl perkeliama po vieną.
+        // V1.77: baldai skaičiuojami ta pačia taisykle kaip CRM (centimetrais, ne ekrano taškais); tekstas — toks pat kaip CRM.
         if (grupuotiBaldus(els).length > 1) {
-            klaida.textContent = `CRM ${KUR === 'pasiūlymą' ? 'pasiūlyme' : 'užsakyme'} kiekvienas baldas — atskira prekė. Palikite lauke vieną baldą ir perkelkite juos po vieną.`;
+            klaida.textContent = vienoBaldoTekstas();
             return;
         }
         if (!validateWorkspace()) return;
@@ -135,16 +196,26 @@
             const isMixed = new Set(els.map(m => m.dataset.collection)).size > 1;
             const suma = moduliuSuma();
             const sutarta = !!(atidarytas && atidarytas.komercinis && parasas() === atidarytas.parasas);
+            const kainos = sutarta
+                ? { moduliu: atidarytas.kainos.moduliu, nuolaida_proc: atidarytas.kainos.nuolaida_proc, rankine: atidarytas.kainos.rankine, galutine: atidarytas.kainos.galutine, sutarta: true }
+                : { moduliu: suma, nuolaida_proc: 0, rankine: 0, galutine: suma, sutarta: false };
+            // V1.77: modulių vieneto kainos — tik kai jų suma lygi kainos.moduliu (kitaip laukas nesiunčiamas).
+            const kainuMod = kainuEilutes(els, kainos.moduliu, sutarta);
+            if (kainuMod) kainos.moduliai = kainuMod;
             const duomenys = {
                 moduliai: moduliai(),
                 seka: generateModuleChainText(els, isMixed),
                 grupe: grupe(),
                 audinys: document.getElementById('crm-audinys').value.trim(),
                 matmenys: baldoMatmenys(),
-                kainos: sutarta
-                    ? { moduliu: atidarytas.kainos.moduliu, nuolaida_proc: atidarytas.kainos.nuolaida_proc, rankine: atidarytas.kainos.rankine, galutine: atidarytas.kainos.galutine, sutarta: true }
-                    : { moduliu: suma, nuolaida_proc: 0, rankine: 0, galutine: suma, sutarta: false },
+                kainos,
                 pasiulymo_id: atidarytas ? atidarytas.id : null,
+                // V1.77: perkeliant iš atidaryto pasiūlymo — visa jo suma, ar kaina su klientu sutarta (komercinis) ir VISI jo moduliai
+                // (tos pačios koordinatės), kad CRM atpažintų, kuris pasiūlymo baldas perkeliamas, ir parodytų pradinio pasiūlymo sumą.
+                ...(atidarytas && Array.isArray(atidarytas.moduliai) && atidarytas.moduliai.length ? { pasiulymas: {
+                    galutine: atidarytas.komercinis ? atidarytas.kainos.galutine : atidarytas.apskaiciuota,
+                    komercinis: atidarytas.komercinis === true,
+                    moduliai: atidarytas.moduliai } } : {}),
                 brezinys: await brezinys(),
                 versija: typeof APP_VERSION !== 'undefined' ? APP_VERSION : ''
             };
@@ -190,7 +261,8 @@
                 moduliu: Number(pas.total) || 0, nuolaida_proc: Number(pas.discountVal) || 0,
                 rankine: Number(pas.manualPriceVal) || 0,
                 // V1.69: išsaugota 0 € (pvz. 100 % nuolaida) — galiojanti kaina; pradinė suma tik kai galutinės NĖRA.
-                galutine: pasiulymoGalutine(pas) } };
+                galutine: pasiulymoGalutine(pas) },
+                ...pasiulymoVaizdas(), vntKainos: komercinis ? kainosIsPasiulymo(pas.breakdown) : null };
             atnaujintiInfo();
         } catch (e) {
             klaida.textContent = 'Nepavyko atidaryti pasiūlymo: ' + (e && e.message ? e.message : e);
@@ -260,7 +332,8 @@
             if (audinys && !audinys.value.trim() && pas.fabricName) audinys.value = String(pas.fabricName).slice(0, 120);
             atidarytas = { id, komercinis: true, parasas: parasas(), kainos: {
                 moduliu: Number(pas.total) || 0, nuolaida_proc: Number(pas.discountVal) || 0, rankine: Number(pas.manualPriceVal) || 0,
-                galutine: Number(pas.finalTotal) || 0 } };
+                galutine: Number(pas.finalTotal) || 0 },
+                ...pasiulymoVaizdas(), vntKainos: kainosIsPasiulymo(pas.breakdown) };
             atnaujintiInfo();
         };
     }
@@ -278,8 +351,10 @@
             const k = d.duomenys.kainos;
             if (k && k.sutarta && d.duomenys.pasiulymo_id) {
                 setTimeout(() => {
+                    // Pradinio pasiūlymo moduliai čia nežinomi — „pasiulymas" nesiunčiamas (CRM palieka jau išsaugotą informaciją).
                     atidarytas = { id: String(d.duomenys.pasiulymo_id), komercinis: true, parasas: parasas(), kainos: {
-                        moduliu: Number(k.moduliu) || 0, nuolaida_proc: Number(k.nuolaida_proc) || 0, rankine: Number(k.rankine) || 0, galutine: Number(k.galutine) || 0 } };
+                        moduliu: Number(k.moduliu) || 0, nuolaida_proc: Number(k.nuolaida_proc) || 0, rankine: Number(k.rankine) || 0, galutine: Number(k.galutine) || 0 },
+                        vntKainos: kainosIsCrm(k.moduliai) };
                     atnaujintiInfo();
                 }, 120);
             }
