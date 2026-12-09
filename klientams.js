@@ -35,9 +35,12 @@
     // ?s= nuoroda (pilno ekrano perdavimas) neliečiama.
     if (galimos.includes(kolekcija) && !params.has('s') && !params.has('proposal')) {
         const yraSvetimu = Array.from(document.querySelectorAll('.canvas-module'))
-            .some(m => (m.dataset.collection || '') !== kolekcija);
+            .some(m => (m.dataset.collection || '') !== kolekcija)
+            // V1.79: ir kitos kolekcijos pagalvėlės (jos brėžinyje nematomos)
+            || (typeof pagalviuSarasas === 'function' && pagalviuSarasas().some(x => x.c !== kolekcija));
         if (yraSvetimu) {
             document.getElementById('canvas-area').innerHTML = '';
+            if (typeof nustatytiPagalves === 'function') nustatytiPagalves([]);
             if (typeof piestiKambari === 'function') piestiKambari(); // kambarys lieka
             if (typeof currentPanX !== 'undefined') { currentPanX = 0; currentPanY = 0; }
             const cw = document.getElementById('canvas-wrapper');

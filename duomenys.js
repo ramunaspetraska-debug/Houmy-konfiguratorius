@@ -359,7 +359,13 @@ stone: [
 // LAZY ID (p1, p2, p3, p4, walek) — tokie patys kaip iki V1.79, kai pagalvėlės buvo
 // dedamos ant brėžinio: seni išdėstymai, pasiūlymai ir kainų raktai (lazy_p1) tinka.
 // Kitų kolekcijų ID su „pag_" — kad nesutaptų su modulių ID.
+//
+// Kur pagalvėlės jau įeina į modulį (IWC aprašymai: DIZY, DREAM, HOLA, MINT — atlošo pagalvės
+// modulio dalis; CLOUD, STONE — juosmens pagalvėlė nupiešta prie kiekvieno modulio), čia jos —
+// tik PAPILDOMOS (meniu antraštė „Papildomos pagalvėlės"). Atskirai perkamos — PAGALVES_ATSKIRAI.
+// DREAM volelis IWC aprašyme — „papildomas elementas" (Ø20, 66 cm).
 // ============================================================================
+const PAGALVES_ATSKIRAI = ['lazy'];
 const rawPagalves = {
     lazy: [
         { id: 'p1', name: 'Pagalvėlė P1 (55×55)', trumpas: 'P1', gamykla: 'Backrest Cushion P1', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 } },
@@ -383,7 +389,7 @@ const rawPagalves = {
         { id: 'pag_largeback', name: 'Atlošo pagalvėlė didelė galinė', trumpas: 'didelė galinė', gamykla: 'Backrest Cushion Large Back', price: 70, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 23 } },
         { id: 'pag_smallback', name: 'Atlošo pagalvėlė maža galinė', trumpas: 'maža galinė', gamykla: 'Backrest Cushion Small Back', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 } },
         { id: 'pag_front', name: 'Atlošo pagalvėlė priekinė', trumpas: 'priekinė', gamykla: 'Backrest Cushion Front', price: 50, prices: { gr2: 4, gr3: 9, gr4: 13, gr5: 17 } },
-        { id: 'pag_roller', name: 'Volelis', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 47, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+        { id: 'pag_roller', name: 'Volelis (Ø20, 66 cm)', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 47, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
     ],
     hola: [
         { id: 'pag_ch3', name: 'Atlošo pagalvėlė CH3', trumpas: 'CH3', gamykla: 'Backrest Cushion CH3', price: 65, prices: { gr2: 6, gr3: 11, gr4: 17, gr5: 21 } },

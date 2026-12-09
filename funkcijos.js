@@ -348,16 +348,19 @@ function specifikacijaPagalBaldus(modules) {
 
 // Specifikacijos tekstas: šoninei juostai ir komerciniam pasiūlymui (lietuviškai),
 // gamybos brėžiniui (angliškai — šablone jau yra „Specification (L➔R):", kolekcija ir matmenys).
+// V1.79: pasirinktos pagalvėlės — atskira eilutė gale („Pagalvėlės: P1 + 2× P2 + volelis"; angliškai — gamintojo pavadinimai).
 function specifikacijosTekstas(modules, angliskai) {
     const b = specifikacijaPagalBaldus(modules);
-    if (!b.length) return '';
+    const pagalves = pagalviuTekstas(angliskai, kolekcijuSkaicius(modules) > 1);
+    let tekstas = '';
     const antraste = x => `${x.kolekcijos.join(' + ')} · ${x.w} × ${x.h} cm`;
-    if (angliskai) {
-        if (b.length === 1) return b[0].seka;
-        return '\n' + b.map(x => `Item ${x.nr} · ${antraste(x)}\n${x.seka}`).join('\n\n');
-    }
-    if (b.length === 1) return `Specifikacija · ${antraste(b[0])}\n${b[0].seka}`;
-    return 'Specifikacija:\n\n' + b.map(x => `${x.nr} baldas · ${antraste(x)}\n${x.seka}`).join('\n\n');
+    if (!b.length) tekstas = '';
+    else if (angliskai) tekstas = b.length === 1 ? b[0].seka : '\n' + b.map(x => `Item ${x.nr} · ${antraste(x)}\n${x.seka}`).join('\n\n');
+    else tekstas = b.length === 1 ? `Specifikacija · ${antraste(b[0])}\n${b[0].seka}`
+        : 'Specifikacija:\n\n' + b.map(x => `${x.nr} baldas · ${antraste(x)}\n${x.seka}`).join('\n\n');
+    if (!pagalves) return tekstas;
+    if (!tekstas) return pagalves;
+    return tekstas + (b.length > 1 ? '\n\n' : '\n') + pagalves;
 }
 
 function updateLabels() {
@@ -372,8 +375,9 @@ function updateLabels() {
     });
 }
 
+// Modulio arba (V1.79) pagalvėlės kaina pasirinktai audinio grupei — ta pati taisyklė ir tie patys kainų raktai (kolekcija_id).
 function getModulePrice(collectionKey, moduleId) {
-    let modBase = rawModels[collectionKey]?.find(m => m.id === moduleId);
+    let modBase = rawModels[collectionKey]?.find(m => m.id === moduleId) || pagalvesIrasas(collectionKey, moduleId);
     if (!modBase) return 0;
     
     let group = parseInt(document.getElementById('fabric-group-select').value) || 1;
@@ -388,6 +392,115 @@ function getModulePrice(collectionKey, moduleId) {
     let surcharge = modBase.prices && group > 1 ? (modBase.prices['gr' + group] || 0) : 0;
     
     return basePrice + surcharge;
+}
+
+// ===== PAGALVĖLĖS (V1.79) =====
+// Atskiros pagalvėlės (duomenys.js rawPagalves) ant brėžinio nededamos: jos tik sąmatoje, kainoje, specifikacijoje,
+// PDF, pasiūlyme ir CRM; matmenims, baldų skaičiavimui ir persidengimo patikrai įtakos neturi.
+// Kiekiai — pagalviuKiekiai { 'lazy:p1': 2 }. Būsenoje (saveState, „Atšaukti", archyvas, pasiūlymai, nuorodos) kiekviena
+// pagalvėlė — atskiras įrašas { id, n, p, c } BE padėties, po modulių: tinka esamos duomenų bazės taisyklės, o restoreState
+// jų nepiešia. Seni išdėstymai, kuriuose LAZY pagalvėlės (p1 … walek) stovėjo brėžinyje, atkuriant tampa kiekiais.
+var pagalviuKiekiai = {};
+const PAGALVIU_RIBA = 50; // daugiausia vienos rūšies
+
+function pagalviuKatalogas(c) {
+    return (typeof rawPagalves !== 'undefined' && Object.prototype.hasOwnProperty.call(rawPagalves, c)) ? rawPagalves[c] : [];
+}
+function pagalvesIrasas(c, id) {
+    return pagalviuKatalogas(c).find(p => p.id === id) || null;
+}
+// Pasirinktos pagalvėlės: [{ c, id, kiekis, irasas }] — kolekcijų ir katalogo tvarka (visur vienoda).
+function pagalviuSarasas() {
+    const sar = [];
+    if (typeof rawPagalves === 'undefined') return sar;
+    Object.keys(rawPagalves).forEach(c => rawPagalves[c].forEach(p => {
+        const kiekis = pagalviuKiekiai[c + ':' + p.id] || 0;
+        if (kiekis > 0) sar.push({ c, id: p.id, kiekis, irasas: p });
+    }));
+    return sar;
+}
+// Kiek skirtingų kolekcijų lauke ir tarp pagalvėlių (2+ — pavadinimuose rašoma kolekcija).
+function kolekcijuSkaicius(modules) {
+    return new Set([...modules.map(m => m.dataset.collection), ...pagalviuSarasas().map(x => x.c)]).size;
+}
+// Būsenos įrašai (dedami po modulių): kiekviena pagalvėlė — atskiras { id, n, p, c }.
+function pagalviuBusena() {
+    const sar = [];
+    pagalviuSarasas().forEach(x => { for (let i = 0; i < x.kiekis; i++) sar.push({ id: x.id, n: x.irasas.name, p: String(x.irasas.price), c: x.c }); });
+    return sar;
+}
+// Kiekiai iš būsenos (modulių sąrašo): pagalvėlių įrašai suskaičiuojami, kiti praleidžiami.
+function nustatytiPagalves(data) {
+    pagalviuKiekiai = {};
+    (Array.isArray(data) ? data : []).forEach(d => {
+        if (!d || !pagalvesIrasas(String(d.c), String(d.id))) return;
+        const r = d.c + ':' + d.id;
+        pagalviuKiekiai[r] = Math.min(PAGALVIU_RIBA, (pagalviuKiekiai[r] || 0) + 1);
+    });
+    atnaujintiPagalviuMeniu();
+}
+// „− / +" meniu: keičia kiekį ir įrašo būseną (sąmata, „Atšaukti", naršyklės atmintis).
+function keistiPagalve(c, id, pokytis) {
+    if (!pagalvesIrasas(c, id)) return;
+    const r = c + ':' + id;
+    const kiekis = Math.max(0, Math.min(PAGALVIU_RIBA, (pagalviuKiekiai[r] || 0) + pokytis));
+    if (kiekis) pagalviuKiekiai[r] = kiekis; else delete pagalviuKiekiai[r];
+    saveState();
+    atnaujintiPagalviuMeniu();
+}
+// Pagalvėlių eilutė specifikacijai. misrus — prie pavadinimo rašoma kolekcija.
+function pagalviuTekstas(angliskai, misrus) {
+    const sar = pagalviuSarasas();
+    if (!sar.length) return '';
+    return (angliskai ? 'Cushions: ' : 'Pagalvėlės: ') + sar.map(x => (x.kiekis > 1 ? x.kiekis + '× ' : '')
+        + (misrus ? x.c.toUpperCase() + ' ' : '') + (angliskai ? x.irasas.gamykla : x.irasas.trumpas)).join(' + ');
+}
+// Šoninis meniu (modulių sąrašo gale): pasirinktos kolekcijos pagalvėlės su „− kiekis +".
+// Kur pagalvėlės jau įeina į modulius — antraštė „Papildomos pagalvėlės" su paaiškinimu.
+function pagalviuMeniu(modelKey) {
+    const list = document.getElementById('module-list');
+    const katalogas = pagalviuKatalogas(modelKey);
+    if (!list || !katalogas.length) return;
+    const atskirai = typeof PAGALVES_ATSKIRAI !== 'undefined' && PAGALVES_ATSKIRAI.includes(modelKey);
+    const antraste = document.createElement('div');
+    antraste.className = 'pagalves-antraste';
+    antraste.innerHTML = atskirai ? 'Pagalvėlės'
+        : 'Papildomos pagalvėlės<small>Su moduliais esančios pagalvėlės jau įskaičiuotos į jų kainą.</small>';
+    list.appendChild(antraste);
+    katalogas.forEach(p => {
+        const el = document.createElement('div');
+        el.className = 'pagalve-item';
+        el.dataset.c = modelKey; el.dataset.id = p.id;
+        el.innerHTML = `<span class="pagalve-vardas">${escapeHtml(p.name)} <span class="menu-price">${getModulePrice(modelKey, p.id)}€</span></span>`
+            + `<span class="pagalve-kiekis"><button type="button" class="pagalve-mazinti" title="Mažiau">−</button><b>0</b>`
+            + `<button type="button" class="pagalve-didinti" title="Daugiau">+</button></span>`;
+        el.querySelector('.pagalve-mazinti').onclick = () => keistiPagalve(modelKey, p.id, -1);
+        el.querySelector('.pagalve-didinti').onclick = () => keistiPagalve(modelKey, p.id, 1);
+        list.appendChild(el);
+    });
+    atnaujintiPagalviuMeniu();
+}
+function atnaujintiPagalviuMeniu() {
+    document.querySelectorAll('#module-list .pagalve-item').forEach(el => {
+        const kiekis = pagalviuKiekiai[el.dataset.c + ':' + el.dataset.id] || 0;
+        el.querySelector('b').textContent = kiekis;
+        el.classList.toggle('pasirinkta', kiekis > 0);
+        el.querySelector('.pagalve-mazinti').disabled = kiekis === 0;
+    });
+}
+
+// Sąmata — šoninė juosta, pasiūlymo PDF ir nuoroda, kelių variantų PDF: eilutės pagal rodomą pavadinimą
+// (pirma moduliai, po jų pagalvėlės) ir suma. Viena funkcija, kad visur būtų tas pats.
+function samata(modules) {
+    const isMixed = kolekcijuSkaicius(modules) > 1;
+    const eil = {}; let total = 0;
+    const prideti = (vardas, kaina, kiekis) => {
+        if (!eil[vardas]) eil[vardas] = { name: vardas, qty: 0, unit: kaina };
+        eil[vardas].qty += kiekis; total += kaina * kiekis;
+    };
+    modules.forEach(m => prideti(getDisplayName({ collection: m.dataset.collection, name: m.dataset.name }, isMixed), getModulePrice(m.dataset.collection, m.dataset.id), 1));
+    pagalviuSarasas().forEach(x => prideti(getDisplayName({ collection: x.c, name: x.irasas.name }, isMixed), getModulePrice(x.c, x.id), x.kiekis));
+    return { eilutes: Object.keys(eil).map(k => eil[k]), total };
 }
 
 function updateZoomText() { document.getElementById('zoom-level').innerText = Math.round((scale / 1.5) * 100) + '%'; }
@@ -552,7 +665,8 @@ function validateWorkspace() {
 }
 
 let saveStateTimeout = null;
-// Dabartinė darbo lauko būsena (tekstu) — tas pats formatas visur
+// Dabartinė darbo lauko būsena (tekstu) — tas pats formatas visur.
+// V1.79: po modulių — pagalvėlės (po vieną įrašą { id, n, p, c } be padėties, žr. pagalviuBusena).
 function dabartineBusena() {
     return JSON.stringify(Array.from(document.querySelectorAll('.canvas-module')).map(m=>({
         id:m.dataset.id, n:m.dataset.name, p:m.dataset.price, c:m.dataset.collection, w:m.dataset.w, h:m.dataset.h,
@@ -560,7 +674,7 @@ function dabartineBusena() {
         t: (parseFloat(m.style.top) || 0) / scale,
         a:m.dataset.angle, z:m.style.zIndex, exp: m.dataset.isExpanded,
         j: m.dataset.jungtys || ''
-    })));
+    })).concat(pagalviuBusena()));
 }
 // Įrašo būseną į naršyklės atmintį (po 500 ms; jei atmintis neleidžiama — tyliai)
 function issaugotiBusenaAtmintyje(stateStr) {
@@ -599,6 +713,8 @@ function restoreState(data, centerView = false) {
     selectModule(null); // senas pažymėtas modulis išimamas iš lauko — jo nebelieka
     canvasArea.innerHTML='';
     piestiKambari(); // kambario kontūras gyvena tame pačiame lauke — atkuriam po valymo
+    // V1.79: pagalvėlių įrašai — kiekiai (ne brėžinyje); seni LAZY p1 … walek moduliai tampa pagalvėlėmis.
+    nustatytiPagalves(data);
     data.forEach(d=>{
         let modBase = furnitureModels[d.c]?.find(x=>x.id===d.id);
         if (!modBase) return;
@@ -851,6 +967,7 @@ function clearWorkspace() {
     if(confirm("Išvalyti viską?")) {
         canvasArea.innerHTML = '';
         piestiKambari(); // kambarys lieka — išvalomi tik baldai
+        nustatytiPagalves([]); // ir pagalvėlės
         currentPanX = 0; currentPanY = 0;
         document.getElementById('canvas-wrapper').style.transform = `translate(0px, 0px)`;
         document.getElementById('workspace').style.backgroundPosition = `0px 0px`;
@@ -860,15 +977,8 @@ function clearWorkspace() {
 
 function updateOrderSummary() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
-    const isMixed = new Set(modules.map(m => m.dataset.collection)).size > 1;
-    let counts = {}; let total = 0;
-    modules.forEach(m => {
-        let dName = getDisplayName({collection: m.dataset.collection, name: m.dataset.name}, isMixed);
-        let price = getModulePrice(m.dataset.collection, m.dataset.id);
-        if(!counts[dName]) counts[dName] = { qty: 0, price: price };
-        counts[dName].qty++; total += price;
-    });
-    orderList.innerHTML = Object.keys(counts).length ? Object.keys(counts).map(n => `<div class="order-item"><span><b>${counts[n].qty}x</b> ${escapeHtml(n)}</span><span>${counts[n].price * counts[n].qty} €</span></div>`).join('') : '<div style="color:#888; text-align:center; padding: 20px 0;">Sofa tuščia</div>'; 
+    const { eilutes, total } = samata(modules); // V1.79: kartu su pagalvėlėmis
+    orderList.innerHTML = eilutes.length ? eilutes.map(e => `<div class="order-item"><span><b>${e.qty}x</b> ${escapeHtml(e.name)}</span><span>${e.unit * e.qty} €</span></div>`).join('') : '<div style="color:#888; text-align:center; padding: 20px 0;">Sofa tuščia</div>';
     
     // Pasiūlymo peržiūroje (?proposal=) šio elemento nėra — be patikros pasukus
     // telefoną nulūždavo perpiešimas ir dingdavo modulių užrašai.
@@ -1165,6 +1275,7 @@ function loadModel(modelKey) {
         btn.onclick = () => addModuleToWorkspace(mod, modelKey);
         list.appendChild(btn);
     });
+    pagalviuMeniu(modelKey); // V1.79: modulių sąrašo gale — šios kolekcijos pagalvėlės
 }
 
 modelSelect.onchange = (e) => loadModel(e.target.value);
@@ -1533,7 +1644,8 @@ function exportToExcel() {
             </tr>`;
     
     for(let key in rawModels) {
-        rawModels[key].forEach(mod => {
+        // V1.79: po modulių — kolekcijos pagalvėlės (tie patys kainų raktai)
+        [...rawModels[key], ...pagalviuKatalogas(key)].forEach(mod => {
             let pKey = key + '_' + mod.id;
             
             let basePriceDefault = mod.price || getPrice(mod.w, mod.h);
@@ -1547,7 +1659,7 @@ function exportToExcel() {
             html += `<tr>
                 <td style="padding: 5px;">${key.toUpperCase()}</td>
                 <td style="padding: 5px;">${mod.name}</td>
-                <td style="padding: 5px; text-align: center;">${mod.w}x${mod.h}</td>
+                <td style="padding: 5px; text-align: center;">${mod.w ? mod.w + 'x' + mod.h : 'pagalvėlė'}</td>
                 <td style="padding: 5px; font-weight: bold; border-left: 2px solid #333; border-right: 2px solid #333; text-align: center;">${basePrice} €</td>
                 <td style="padding: 5px; text-align: center;">${gr2 > basePrice ? gr2 + ' €' : '-'}</td>
                 <td style="padding: 5px; text-align: center;">${gr3 > basePrice ? gr3 + ' €' : '-'}</td>
@@ -1789,7 +1901,8 @@ function renderAdminGrid(key) {
         <div>V Gr</div>
     </div>`;
 
-    rawModels[key].forEach(mod => { 
+    // V1.79: po modulių — kolekcijos pagalvėlės (tie patys kainų raktai, ta pati kainų taisyklė)
+    [...rawModels[key], ...pagalviuKatalogas(key)].forEach(mod => { 
         let pKey = key + '_' + mod.id; 
         
         let basePriceDefault = mod.price || getPrice(mod.w, mod.h);
@@ -1801,7 +1914,7 @@ function renderAdminGrid(key) {
         let p5 = tempAdminPrices[pKey+'_gr5'] !== undefined ? tempAdminPrices[pKey+'_gr5'] : (p1 + (mod.prices?.gr5 || 0));
         
         grid += `<div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr; gap:10px; align-items:center; background:#f9f9f9; padding:8px; border-radius:4px; border:1px solid #eee; min-width: 700px;">
-            <div style="font-size:13px; font-weight:500;">${mod.name} <small style="color:#888; display:block;">${mod.w}x${mod.h} cm</small></div>
+            <div style="font-size:13px; font-weight:500;">${mod.name} <small style="color:#888; display:block;">${mod.w ? mod.w + 'x' + mod.h + ' cm' : 'pagalvėlė'}</small></div>
             <input type="number" data-pkey="${pKey}" data-orig="${p1}" class="admin-price-input" value="${p1}" style="width:100%; padding:6px; text-align:center; border:1px solid #ccc; border-radius:3px;">
             <input type="number" data-pkey="${pKey}_gr2" data-orig="${p2}" class="admin-price-input" value="${p2}" style="width:100%; padding:6px; text-align:center; border:1px solid #ccc; border-radius:3px;">
             <input type="number" data-pkey="${pKey}_gr3" data-orig="${p3}" class="admin-price-input" value="${p3}" style="width:100%; padding:6px; text-align:center; border:1px solid #ccc; border-radius:3px;">
@@ -2035,15 +2148,9 @@ function saveToArchive() {
     let name = document.getElementById('archive-name').value.trim(); 
     if(!name) return alert('Prašome įvesti projekto pavadinimą!'); 
     
-    let state = Array.from(document.querySelectorAll('.canvas-module')).map(m=>({
-        id:m.dataset.id, n:m.dataset.name, p:m.dataset.price, c:m.dataset.collection, w:m.dataset.w, h:m.dataset.h,
-        l: (parseFloat(m.style.left) || 0) / scale,
-        t: (parseFloat(m.style.top) || 0) / scale,
-        a:m.dataset.angle, z:m.style.zIndex, exp: m.dataset.isExpanded,
-        j: m.dataset.jungtys || ''
-    }));
-    
-    if(state.length === 0) return alert('Nėra ką išsaugoti, sofa tuščia!'); 
+    let state = JSON.parse(dabartineBusena()); // moduliai ir (V1.79) pagalvėlės — tas pats formatas kaip saveState
+
+    if(state.length === 0) return alert('Nėra ką išsaugoti, sofa tuščia!');
     
     let archive = getArchive(); 
     let curGroup = document.getElementById('fabric-group-select').value || '1';
@@ -2127,26 +2234,11 @@ function galutineKaina(total, nuolaidosLaukas, sutartosLaukas) {
 function surinktiPasiulymoDuomenis() {
     const moduleEls = Array.from(document.querySelectorAll('.canvas-module'));
 
-    // Moduliai piešimui — toks pat formatas kaip saveState() (l/t centimetrais)
-    const modules = moduleEls.map(m => ({
-        id: m.dataset.id, n: m.dataset.name, p: m.dataset.price, c: m.dataset.collection,
-        w: m.dataset.w, h: m.dataset.h,
-        l: (parseFloat(m.style.left) || 0) / scale,
-        t: (parseFloat(m.style.top) || 0) / scale,
-        a: m.dataset.angle, z: m.style.zIndex, exp: m.dataset.isExpanded,
-        j: m.dataset.jungtys || ''
-    }));
+    // Moduliai piešimui — toks pat formatas kaip saveState() (l/t centimetrais); V1.79: gale — pagalvėlės (be padėties)
+    const modules = JSON.parse(dabartineBusena());
 
-    // Kainų suvestinė (grupuojam pagal pavadinimą, kaip PDF lentelėje)
-    const isMixed = new Set(moduleEls.map(m => m.dataset.collection)).size > 1;
-    let counts = {}; let total = 0;
-    moduleEls.forEach(m => {
-        let dName = getDisplayName({collection: m.dataset.collection, name: m.dataset.name}, isMixed);
-        let price = getModulePrice(m.dataset.collection, m.dataset.id);
-        if (!counts[dName]) counts[dName] = { qty: 0, unit: price };
-        counts[dName].qty++; total += price;
-    });
-    const breakdown = Object.keys(counts).map(name => ({ name: name, qty: counts[name].qty, unit: counts[name].unit }));
+    // Kainų suvestinė (grupuojam pagal pavadinimą, kaip PDF lentelėje; V1.79: su pagalvėlėmis)
+    const { eilutes: breakdown, total } = samata(moduleEls);
 
     const kaina = galutineKaina(total, document.getElementById('client-discount').value, document.getElementById('client-manual-price').value);
     const discountVal = kaina.nuolaida;
@@ -2414,20 +2506,12 @@ async function generatePDFWithDetails() {
     const tbody = document.getElementById('pdf-table-body'); 
     tbody.innerHTML = ''; 
     
-    const isMixed = new Set(modules.map(m => m.dataset.collection)).size > 1; 
-    let counts = {}; let total = 0; 
-    modules.forEach(m => { 
-        let dName = getDisplayName({collection: m.dataset.collection, name: m.dataset.name}, isMixed), 
-            price = getModulePrice(m.dataset.collection, m.dataset.id); 
-        if(!counts[dName]) counts[dName] = { qty: 0, price: price }; 
-        counts[dName].qty++; total += price; 
-    }); 
-    
-    for(let name in counts) { 
-        let item = counts[name]; 
+    const { eilutes, total } = samata(modules); // V1.79: su pagalvėlėmis
+
+    for (const item of eilutes) {
         // V1.77: 4 langeliai kaip antraštėje (Modulis | Kiekis | Vnt. Kaina | Suma) — anksčiau „Vnt. Kaina" stulpelyje buvo suma
-        tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(name)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${item.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;">${item.price} €</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${item.price * item.qty} €</b></td></tr>`;
-    } 
+        tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(item.name)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${item.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;">${item.unit} €</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${item.unit * item.qty} €</b></td></tr>`;
+    }
     
     if (dimState > 0) {
         document.getElementById('pdf-dimensions').innerHTML = document.getElementById('dimension-display').innerHTML.replace(/<br><span[^>]*id="ui-plotas"[^>]*>.*?<\/span>/g, ""); 
@@ -2800,6 +2884,8 @@ function shareConfiguration() {
         const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.dataset.jungtys || ''));
         cols[c].push(`${i},${x},${y},${a},${e},${j}`);
     });
+    // V1.79: pagalvėlės — tik ID (be padėties), po vieną kiekvienam vienetui
+    pagalviuBusena().forEach(p => { if (!cols[p.c]) cols[p.c] = []; cols[p.c].push(p.id); });
 
     const compressedString = Object.keys(cols).map(c => `${c}:${cols[c].join('!')}`).join('~');
 
@@ -3118,6 +3204,8 @@ if (sharedStateNew || sharedStateOld) {
 
         canvasArea.innerHTML = '';
         piestiKambari();
+        // V1.79: pagalvėlės (ir seni LAZY p1 … walek moduliai) — kiekiai, ne brėžinyje
+        nustatytiPagalves(parsedState.map(d => ({ c: d.c, id: d.i })));
 
         parsedState.forEach(d => {
             let modBase = furnitureModels[d.c]?.find(x => x.id === d.i);
@@ -3487,7 +3575,6 @@ async function generateMultiVariantPDF() {
             if (!cap) continue;
 
             const modules = Array.from(document.querySelectorAll('.canvas-module'));
-            const isMixed = new Set(modules.map(m => m.dataset.collection)).size > 1;
 
             // Naudojam šio varianto SAVO audinio grupę (jei išsaugota), kad kainos
             // sutaptų su tuo, kas buvo kuriant variantą. Po skaičiavimo grupę grąžinam.
@@ -3496,13 +3583,8 @@ async function generateMultiVariantPDF() {
             if (v.group) groupSelect.value = v.group;
             let vGroupText = groupSelect.options[groupSelect.selectedIndex].text;
 
-            let counts = {}, total = 0;
-            modules.forEach(m => {
-                let dName = getDisplayName({collection:m.dataset.collection, name:m.dataset.name}, isMixed);
-                let price = getModulePrice(m.dataset.collection, m.dataset.id);
-                if (!counts[dName]) counts[dName] = { qty:0, price:price };
-                counts[dName].qty++; total += price;
-            });
+            // V1.79: su šio varianto pagalvėlėmis (restoreState jas atkūrė kartu su moduliais)
+            const { eilutes, total } = samata(modules);
 
             groupSelect.value = _prevGroup; // grąžinam pagrindinio lango pasirinkimą
 
@@ -3521,9 +3603,8 @@ async function generateMultiVariantPDF() {
 
             const tbody = document.getElementById('pdf-table-body');
             tbody.innerHTML = '';
-            for (let n in counts) {
-                let it = counts[n];
-                tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(n)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${it.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;">${it.price} €</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${it.price * it.qty} €</b></td></tr>`;
+            for (const it of eilutes) {
+                tbody.innerHTML += `<tr><td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(it.name)}</td><td style="text-align:center; padding:6px 8px; border-bottom:1px solid #eee;">${it.qty} vnt.</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;">${it.unit} €</td><td style="text-align:right; padding:6px 8px; border-bottom:1px solid #eee;"><b>${it.unit * it.qty} €</b></td></tr>`;
             }
 
             if (cap.dimsHtml) {
