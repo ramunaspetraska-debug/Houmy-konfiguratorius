@@ -13,7 +13,7 @@
 // „ikelti" su automatinis: true, išdėstymas atkuriamas toks, kokį sudėjo CRM (padėtys netaisomos), ir perkeliamas be paspaudimo ir be langų;
 // nepavykus — CRM siunčiama „klaida" su priežastimi, o modulius galima sutvarkyti ir perkelti ranka.
 // V1.79 (2026-12-09): ATSKIROS PAGALVĖLĖS (funkcijos.js „PAGALVĖLĖS") — ne brėžinyje, todėl ne „moduliai". Perkeliant siunčiamas
-// atskiras „pagalves" [{ id, c, n, trumpas, kiekis }], o kainos.moduliu — visa kainininko suma (moduliai + pagalvėlės); kai žinomos
+// atskiras „pagalves" [{ id, c, n, trumpas, gamykla, kiekis }], o kainos.moduliu — visa kainininko suma (moduliai + pagalvėlės); kai žinomos
 // vieneto kainos — ir kainos.pagalves [{ id, c, n, kiekis, vnt }] (Σ kainos.moduliai + Σ kainos.pagalves = kainos.moduliu).
 // CRM, kuri pagalvėles priima, rėmelio adrese nurodo &galimybes=pagalves; kitaip baldas su pagalvėlėmis neperkeliamas (kad jos
 // nedingtų). „ikelti" CRM gali atsiųsti išsaugotas „pagalves" (ir kainos.pagalves) — jos atkuriamos kartu su moduliais.
@@ -82,8 +82,9 @@
     // V1.79: visa kainininko suma — moduliai ir pagalvėlės (kaip sąmatoje).
     const visaSuma = () => moduliuElementai().reduce((s, m) => s + getModulePrice(m.dataset.collection, m.dataset.id), 0)
         + pagalviuSarasas().reduce((s, x) => s + getModulePrice(x.c, x.id) * x.kiekis, 0);
-    // V1.79: pasirinktos pagalvėlės CRM — [{ id, c, n, trumpas, kiekis }] (kas gaminama; kainos — atskirai kainos.pagalves).
-    const pagalviuDuomenys = () => pagalviuSarasas().map(x => ({ id: x.id, c: x.c, n: x.irasas.name, trumpas: x.irasas.trumpas, kiekis: x.kiekis }));
+    // V1.79: pasirinktos pagalvėlės CRM — [{ id, c, n, trumpas, gamykla, kiekis }] (kas gaminama; gamykla — IWC kainininko pavadinimas;
+    // kainos — atskirai kainos.pagalves).
+    const pagalviuDuomenys = () => pagalviuSarasas().map(x => ({ id: x.id, c: x.c, n: x.irasas.name, trumpas: x.irasas.trumpas, gamykla: x.irasas.gamykla, kiekis: x.kiekis }));
     const yraPagalve = x => !!(x && x.irasas); // kainos funkcijoms: pagalvėlė { c, id, kiekis, irasas } ar modulio elementas
     // V1.77: tas pats tekstas kaip CRM (lib/konfiguracija.js vienoBaldoTekstas).
     const vienoBaldoTekstas = () => `CRM ${KUR === 'pasiūlymą' ? 'pasiūlyme' : 'užsakyme'} kiekvienas baldas — atskira prekė. `
