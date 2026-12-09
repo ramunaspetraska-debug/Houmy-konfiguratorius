@@ -15,8 +15,9 @@ const vm = require("vm");
 const kontekstas = { localStorage: { getItem: () => null, setItem: () => {} }, console };
 vm.createContext(kontekstas);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "duomenys.js"), "utf8") +
-    "\n;globalThis.__rawModels = rawModels;", kontekstas);
+    "\n;globalThis.__rawModels = rawModels; globalThis.__rawPagalves = rawPagalves;", kontekstas);
 const rawModels = kontekstas.__rawModels;
+const rawPagalves = kontekstas.__rawPagalves; // V1.79: atskiros pagalvėlės (ne moduliai)
 
 // Ta pati taisyklė kaip funkcijos.js getModulePrice
 function kaina(kainos, kolekcija, modulis, grupe) {
@@ -30,7 +31,7 @@ function kaina(kainos, kolekcija, modulis, grupe) {
 
 function patikrintiKainas(kainos, saltinis) {
     const klaidos = [];
-    for (const [kolekcija, moduliai] of Object.entries(rawModels)) {
+    for (const [kolekcija, moduliai] of [...Object.entries(rawModels), ...Object.entries(rawPagalves)]) {
         for (const m of moduliai) {
             let ankstesne = -Infinity;
             for (let g = 1; g <= 5; g++) {
@@ -77,6 +78,30 @@ test("katalogas: kairės ir dešinės (L/P) poros vienodos kainos ir dydžio", (
     assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
 });
 
+test("pagalvėlės: žinoma kolekcija, ID nesutampa su moduliais, pavadinimai tinka pasiūlymams", () => {
+    const klaidos = [];
+    for (const [kolekcija, pagalves] of Object.entries(rawPagalves)) {
+        if (!rawModels[kolekcija]) { klaidos.push(`${kolekcija}: tokios kolekcijos nėra`); continue; }
+        const moduliuId = new Set(rawModels[kolekcija].map(m => m.id));
+        const matyti = new Set();
+        for (const p of pagalves) {
+            if (moduliuId.has(p.id)) klaidos.push(`${kolekcija}/${p.id}: toks ID jau yra moduliuose`);
+            if (matyti.has(p.id)) klaidos.push(`${kolekcija}: pasikartoja ${p.id}`);
+            matyti.add(p.id);
+            if (!/^[a-z0-9_]{1,30}$/.test(p.id)) klaidos.push(`${kolekcija}/${p.id}: netinkamas ID`);
+            if (typeof p.price !== "number" || !Number.isFinite(p.price)) klaidos.push(`${kolekcija}/${p.id}: price = ${p.price}`);
+            // Firebase taisyklės: modulio „n" < 60 simbolių, kainų eilutės „name" < 100 (su kolekcijos pavadinimu), be < >
+            for (const laukas of ["name", "trumpas", "gamykla"]) {
+                const v = p[laukas];
+                if (typeof v !== "string" || !v.trim() || v.length > 50 || /[<>]/.test(v)) klaidos.push(`${kolekcija}/${p.id}: ${laukas} = ${v}`);
+            }
+        }
+    }
+    // LAZY pagalvėlių ID tokie patys kaip iki V1.79 (seni išdėstymai ir kainų raktai lazy_p1 ...)
+    assert.deepStrictEqual(Array.from(rawPagalves.lazy, p => p.id), ["p1", "p2", "p3", "p4", "walek"]);
+    assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
+});
+
 test("kodo kainos (be debesies): tinkamos ir nemažėja nuo I iki V grupės", () => {
     patikrintiKainas({}, "Kodo");
 });
@@ -93,7 +118,7 @@ test("DABARTINĖS debesies kainos: tinkamos ir nemažėja nuo I iki V grupės", 
     // Debesies raktai turi atitikti esamus modulius
     const be = Object.keys(kainos || {}).filter(k => {
         const m = k.match(/^([a-z0-9]+)_(.+?)(_gr[2-5])?$/);
-        return !m || !rawModels[m[1]] || !rawModels[m[1]].some(x => x.id === m[2]);
+        return !m || !rawModels[m[1]] || ![...rawModels[m[1]], ...(rawPagalves[m[1]] || [])].some(x => x.id === m[2]);
     });
     assert.deepStrictEqual(be, [], "Debesies kainos be modulio: " + be.join(", "));
     patikrintiKainas(kainos || {}, "Debesies");

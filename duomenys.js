@@ -238,12 +238,7 @@ const rawModels = {
         { id: 'bok1l', name: 'BOK-1 L', price: 191, prices: { gr2: 16, gr3: 31, gr4: 46, gr5: 61 }, w: 36, h: 100, isArmrest: true, svg: `<rect x="1" y="1" width="34" height="98" rx="6" fill="#fff" /><line x1="1" y1="50" x2="35" y2="50" stroke-dasharray="5,4" stroke="#888" />`},
         { id: 'bok1p', name: 'BOK-1 P', price: 191, prices: { gr2: 16, gr3: 31, gr4: 46, gr5: 61 }, w: 36, h: 100, isArmrest: true, svg: `<rect x="1" y="1" width="34" height="98" rx="6" fill="#fff" /><line x1="1" y1="50" x2="35" y2="50" stroke-dasharray="5,4" stroke="#888" />`},
         { id: 'bok2l', name: 'BOK-2 L', price: 254, prices: { gr2: 20, gr3: 40, gr4: 60, gr5: 80 }, w: 36, h: 135, isArmrest: true, svg: `<rect x="1" y="1" width="34" height="133" rx="6" fill="#fff" /><line x1="1" y1="67.5" x2="35" y2="67.5" stroke-dasharray="5,4" stroke="#888" />`},
-        { id: 'bok2p', name: 'BOK-2 P', price: 254, prices: { gr2: 20, gr3: 40, gr4: 60, gr5: 80 }, w: 36, h: 135, isArmrest: true, svg: `<rect x="1" y="1" width="34" height="133" rx="6" fill="#fff" /><line x1="1" y1="67.5" x2="35" y2="67.5" stroke-dasharray="5,4" stroke="#888" />`},
-        { id: 'p1', name: 'P1', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 }, w: 55, h: 55, svg: `<rect x="1" y="1" width="53" height="53" rx="14" fill="#fff" />`},
-        { id: 'p2', name: 'P2', price: 80, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 26 }, w: 67, h: 52, svg: `<rect x="1" y="1" width="65" height="50" rx="14" fill="#fff" />`},
-        { id: 'p3', name: 'P3', price: 124, prices: { gr2: 10, gr3: 20, gr4: 30, gr5: 38 }, w: 80, h: 80, svg: `<rect x="1" y="1" width="78" height="78" rx="14" fill="#fff" />`},
-        { id: 'p4', name: 'P4', price: 182, prices: { gr2: 16, gr3: 29, gr4: 44, gr5: 58 }, w: 85, h: 63, svg: `<rect x="1" y="1" width="83" height="61" rx="14" fill="#fff" /><line x1="1" y1="45" x2="84" y2="45" />`},
-        { id: 'walek', name: 'WAŁEK', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 }, w: 66, h: 20, svg: `<rect x="1" y="1" width="64" height="18" rx="9" fill="#fff" />`}
+        { id: 'bok2p', name: 'BOK-2 P', price: 254, prices: { gr2: 20, gr3: 40, gr4: 60, gr5: 80 }, w: 36, h: 135, isArmrest: true, svg: `<rect x="1" y="1" width="34" height="133" rx="6" fill="#fff" /><line x1="1" y1="67.5" x2="35" y2="67.5" stroke-dasharray="5,4" stroke="#888" />`}
     ],
 mint: [
                 { 
@@ -351,4 +346,57 @@ stone: [
             {id: 'pf4', name: 'PF4', price: 535, prices: { gr2: 43, gr3: 84, gr4: 125, gr5: 167 }, w: 90, h: 100, svg: `<rect x="1" y="1" width="88" height="98" rx="5" fill="#fff" stroke="#222" /><rect x="4" y="4" width="82" height="92" rx="3" fill="none" stroke="#aaa" stroke-width="0.8" />`},
             {id: 'pf5', name: 'PF5', price: 615, prices: { gr2: 48, gr3: 95, gr4: 143, gr5: 191 }, w: 100, h: 100, svg: `<rect x="1" y="1" width="98" height="98" rx="5" fill="#fff" stroke="#222" /><rect x="4" y="4" width="92" height="92" rx="3" fill="none" stroke="#aaa" stroke-width="0.8" />`}
         ],
+};
+
+// ============================================================================
+// ATSKIROS PAGALVĖLĖS (V1.79). Ne moduliai: brėžinyje jų nėra, matmenims ir baldų
+// skaičiavimui jos neturi įtakos — tik sąmatai, kainai, specifikacijai ir CRM.
+// Kainos — IWC kainininkas 2025-12 (I gr. ir priemokos II–V gr.), kaip moduliams;
+// administratorius jas keičia tame pačiame kainų lange (raktas kolekcija_id).
+//   name     — pavadinimas sąmatoje, PDF ir CRM;
+//   trumpas  — specifikacijos eilutei („Pagalvėlės: P1 + 2× P2 + volelis");
+//   gamykla  — gamintojo (kainininko) pavadinimas angliškam gamybos brėžiniui.
+// LAZY ID (p1, p2, p3, p4, walek) — tokie patys kaip iki V1.79, kai pagalvėlės buvo
+// dedamos ant brėžinio: seni išdėstymai, pasiūlymai ir kainų raktai (lazy_p1) tinka.
+// Kitų kolekcijų ID su „pag_" — kad nesutaptų su modulių ID.
+// ============================================================================
+const rawPagalves = {
+    lazy: [
+        { id: 'p1', name: 'Pagalvėlė P1 (55×55)', trumpas: 'P1', gamykla: 'Backrest Cushion P1', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 } },
+        { id: 'p2', name: 'Pagalvėlė P2 (67×52)', trumpas: 'P2', gamykla: 'Backrest Cushion P2', price: 80, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 26 } },
+        { id: 'p3', name: 'Pagalvėlė P3 (80×80)', trumpas: 'P3', gamykla: 'Backrest Cushion P3', price: 124, prices: { gr2: 10, gr3: 20, gr4: 30, gr5: 38 } },
+        { id: 'p4', name: 'Pagalvėlė P4 su voleliu (85×63)', trumpas: 'P4 su voleliu', gamykla: 'Backrest Cushion P4 w/Roll', price: 182, prices: { gr2: 16, gr3: 29, gr4: 44, gr5: 58 } },
+        { id: 'walek', name: 'Volelis (Ø20, 66 cm)', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+    ],
+    cloud: [
+        { id: 'pag_lumbar', name: 'Juosmens pagalvėlė', trumpas: 'juosmens', gamykla: 'Lumbar Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+    ],
+    dizy: [
+        { id: 'pag_front90', name: 'Atlošo pagalvėlė priekinė 90', trumpas: 'priekinė 90', gamykla: 'Backrest Cushion Front 90', price: 76, prices: { gr2: 7, gr3: 13, gr4: 20, gr5: 27 } },
+        { id: 'pag_fronten', name: 'Atlošo pagalvėlė priekinė EN', trumpas: 'priekinė EN', gamykla: 'Backrest Cushion Front EN', price: 43, prices: { gr2: 6, gr3: 9, gr4: 11, gr5: 14 } },
+        { id: 'pag_back110', name: 'Atlošo pagalvėlė galinė 110', trumpas: 'galinė 110', gamykla: 'Backrest Cushion Back 110', price: 96, prices: { gr2: 9, gr3: 17, gr4: 24, gr5: 30 } },
+        { id: 'pag_back86', name: 'Atlošo pagalvėlė galinė 86', trumpas: 'galinė 86', gamykla: 'Backrest Cushion Back 86', price: 87, prices: { gr2: 9, gr3: 16, gr4: 21, gr5: 30 } },
+        { id: 'pag_back985', name: 'Atlošo pagalvėlė galinė 98,5', trumpas: 'galinė 98,5', gamykla: 'Backrest Cushion Back 98,5', price: 92, prices: { gr2: 10, gr3: 16, gr4: 23, gr5: 31 } },
+        { id: 'pag_roller', name: 'Volelis po galva', trumpas: 'volelis po galva', gamykla: 'Roller headrest', price: 49, prices: { gr2: 4, gr3: 9, gr4: 13, gr5: 17 } }
+    ],
+    dream: [
+        { id: 'pag_largeback', name: 'Atlošo pagalvėlė didelė galinė', trumpas: 'didelė galinė', gamykla: 'Backrest Cushion Large Back', price: 70, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 23 } },
+        { id: 'pag_smallback', name: 'Atlošo pagalvėlė maža galinė', trumpas: 'maža galinė', gamykla: 'Backrest Cushion Small Back', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 } },
+        { id: 'pag_front', name: 'Atlošo pagalvėlė priekinė', trumpas: 'priekinė', gamykla: 'Backrest Cushion Front', price: 50, prices: { gr2: 4, gr3: 9, gr4: 13, gr5: 17 } },
+        { id: 'pag_roller', name: 'Volelis', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 47, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+    ],
+    hola: [
+        { id: 'pag_ch3', name: 'Atlošo pagalvėlė CH3', trumpas: 'CH3', gamykla: 'Backrest Cushion CH3', price: 65, prices: { gr2: 6, gr3: 11, gr4: 17, gr5: 21 } },
+        { id: 'pag_es3', name: 'Atlošo pagalvėlė ES3', trumpas: 'ES3', gamykla: 'Backrest Cushion ES3', price: 76, prices: { gr2: 6, gr3: 13, gr4: 19, gr5: 24 } },
+        { id: 'pag_es4', name: 'Atlošo pagalvėlė ES4', trumpas: 'ES4', gamykla: 'Backrest Cushion ES4', price: 74, prices: { gr2: 6, gr3: 11, gr4: 17, gr5: 23 } }
+    ],
+    mint: [
+        // Kainininke viena eilutė „ES1,5 L/R" — kairė ir dešinė atskirai, kad gamintojas žinotų, kurią gaminti.
+        { id: 'pag_es15l', name: 'Atlošo pagalvėlė ES1,5 L', trumpas: 'ES1,5 L', gamykla: 'Backrest Cushion ES1,5 L', price: 98, prices: { gr2: 9, gr3: 14, gr4: 23, gr5: 30 } },
+        { id: 'pag_es15p', name: 'Atlošo pagalvėlė ES1,5 P', trumpas: 'ES1,5 P', gamykla: 'Backrest Cushion ES1,5 R', price: 98, prices: { gr2: 9, gr3: 14, gr4: 23, gr5: 30 } },
+        { id: 'pag_s4', name: 'Atlošo pagalvėlė S4', trumpas: 'S4', gamykla: 'Backrest Cushion S4', price: 91, prices: { gr2: 9, gr3: 17, gr4: 23, gr5: 30 } }
+    ],
+    stone: [
+        { id: 'pag_lumbar', name: 'Juosmens pagalvėlė', trumpas: 'juosmens', gamykla: 'Lumbar Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+    ]
 };
