@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.78 (automatinis katalogo brezinys)";
+const APP_VERSION = "V1.79 (pagalveles)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
