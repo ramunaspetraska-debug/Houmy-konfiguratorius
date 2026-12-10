@@ -95,8 +95,15 @@ test("pagalvėlės: žinoma kolekcija, ID nesutampa su moduliais, pavadinimai ti
                 const v = p[laukas];
                 if (typeof v !== "string" || !v.trim() || v.length > 50 || /[<>]/.test(v)) klaidos.push(`${kolekcija}/${p.id}: ${laukas} = ${v}`);
             }
+            // V1.80: brėžinukas (meniu ir eilė po baldu) — tik su tikrais matmenimis (cm) ir piešiniu
+            if (p.svg !== undefined || p.w !== undefined || p.h !== undefined) {
+                if (!(p.w > 0 && p.w <= 300 && p.h > 0 && p.h <= 300)) klaidos.push(`${kolekcija}/${p.id}: matmenys ${p.w}x${p.h}`);
+                if (typeof p.svg !== "string" || !/^<(rect|path|line)/.test(p.svg.trim())) klaidos.push(`${kolekcija}/${p.id}: nėra piešinio`);
+            }
         }
     }
+    // V1.80: LAZY pagalvėlės — visos su brėžinuku (kaip iki V1.79)
+    assert.deepStrictEqual(Array.from(rawPagalves.lazy, p => !!p.svg), [true, true, true, true, true]);
     // LAZY pagalvėlių ID tokie patys kaip iki V1.79 (seni išdėstymai ir kainų raktai lazy_p1 ...)
     assert.deepStrictEqual(Array.from(rawPagalves.lazy, p => p.id), ["p1", "p2", "p3", "p4", "walek"]);
     assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));

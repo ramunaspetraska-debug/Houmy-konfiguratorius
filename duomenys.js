@@ -364,8 +364,10 @@ stone: [
 // modulio dalis; CLOUD, STONE — juosmens pagalvėlė nupiešta prie kiekvieno modulio), čia jos —
 // tik PAPILDOMOS (meniu antraštė „Papildomos pagalvėlės"). Atskirai perkamos — PAGALVES_ATSKIRAI.
 // DREAM volelis IWC aprašyme — „papildomas elementas" (Ø20, 66 cm).
-// V1.80: LAZY pagalvėlėms — w, h, svg (tie patys brėžinukai kaip iki V1.79): meniu kortelė su piešinuku
-// (meniu-breziniai.js). Ant sofos brėžinio pagalvėlės nededamos.
+// V1.80: brėžinukas (w, h, svg) — tik ten, kur IWC nurodo matmenis: LAZY P1–P4, volelis (tie patys kaip iki V1.79)
+// ir DREAM volelis (IWC „DREAM.pdf": papildomas elementas, 66 cm, Ø20). Jie rodomi meniu kortelėje (meniu-breziniai.js)
+// ir brėžinyje — eile po baldu (funkcijos.js piestiPagalviuEile). Kitų kolekcijų pagalvėlių matmenų IWC dokumentuose ir
+// kainininke nėra (jos — modulių dalis), todėl jos tik sąraše; gavus matmenis užtenka pridėti w, h, svg.
 // ============================================================================
 const PAGALVES_ATSKIRAI = ['lazy'];
 const rawPagalves = {
@@ -391,7 +393,7 @@ const rawPagalves = {
         { id: 'pag_largeback', name: 'Atlošo pagalvėlė didelė galinė', trumpas: 'didelė galinė', gamykla: 'Backrest Cushion Large Back', price: 70, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 23 } },
         { id: 'pag_smallback', name: 'Atlošo pagalvėlė maža galinė', trumpas: 'maža galinė', gamykla: 'Backrest Cushion Small Back', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 } },
         { id: 'pag_front', name: 'Atlošo pagalvėlė priekinė', trumpas: 'priekinė', gamykla: 'Backrest Cushion Front', price: 50, prices: { gr2: 4, gr3: 9, gr4: 13, gr5: 17 } },
-        { id: 'pag_roller', name: 'Volelis (Ø20, 66 cm)', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 47, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+        { id: 'pag_roller', name: 'Volelis (Ø20, 66 cm)', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 47, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 }, w: 66, h: 20, svg: `<rect x="1" y="1" width="64" height="18" rx="9" fill="#fff" />` }
     ],
     hola: [
         { id: 'pag_ch3', name: 'Atlošo pagalvėlė CH3', trumpas: 'CH3', gamykla: 'Backrest Cushion CH3', price: 65, prices: { gr2: 6, gr3: 11, gr4: 17, gr5: 21 } },
