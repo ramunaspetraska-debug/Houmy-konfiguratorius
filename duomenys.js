@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.80 (pagalviu breziniai)";
+const APP_VERSION = "V1.81 (pagalviu eile atskirai)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
