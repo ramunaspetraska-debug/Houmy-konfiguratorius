@@ -492,6 +492,73 @@ function atnaujintiPagalviuMeniu() {
         el.classList.toggle('pasirinkta', kiekis > 0);
         el.querySelector('.pagalve-mazinti').disabled = kiekis === 0;
     });
+    piestiPagalviuEile(); // V1.80: ir brėžinyje
+}
+
+// V1.80: PAGALVĖLIŲ EILĖ BRĖŽINYJE — tik vaizdas. Pagalvėlės su brėžinuku (LAZY) automatiškai sudėliojamos eile po
+// baldu(-ais), tuo pačiu masteliu, kiekviena atskirai; netelpa į baldo plotį — kita eilė. Tai ne .canvas-module, todėl
+// neįeina į matmenis, baldų skaičiavimą, seką, persidengimų patikras ir būseną. Perpiešiama keičiant kiekius ir kartu su
+// matmenimis (updateDimensions — ir nuotraukoms PDF, gamybos brėžiniui, CRM: baldai ten pastumiami, eilė seka paskui).
+// cm: tarpas nuo baldo iki eilės linijos, tarp pagalvėlių; eilė gali būti iki 10 % platesnė už baldą (paskui — nauja eilė);
+// antraštė (užrašas „Pagalvėlės") — px.
+const PAGALVIU_EILE = { tarpasNuoBaldo: 60, tarpas: 6, plociau: 1.1, antraste: 24 };
+function pagalviuEilesIsdestymas() {
+    if (!pagalviuKiekiai) return null; // dar neįsikėlė
+    const vienetai = [];
+    pagalviuSarasas().forEach(x => { if (x.irasas.svg) for (let i = 0; i < x.kiekis; i++) vienetai.push(x); });
+    if (!vienetai.length) return null;
+    // Baldų ribos (su pasukimu), kaip centruojant
+    let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
+    document.querySelectorAll('.canvas-module').forEach(m => {
+        const kampas = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
+        const w = parseFloat(m.style.width), h = parseFloat(m.style.height);
+        const cx = parseFloat(m.style.left) + w / 2, cy = parseFloat(m.style.top) + h / 2;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b]) => {
+            const x = cx + a * w / 2 * Math.cos(kampas) - b * h / 2 * Math.sin(kampas);
+            const y = cy + a * w / 2 * Math.sin(kampas) + b * h / 2 * Math.cos(kampas);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+        });
+    });
+    if (!isFinite(minX)) { minX = 0; maxX = 300 * scale; maxY = -PAGALVIU_EILE.tarpasNuoBaldo * scale; } // baldų nėra
+    const tarpas = PAGALVIU_EILE.tarpas * scale;
+    const riba = Math.max((maxX - minX) * PAGALVIU_EILE.plociau, ...vienetai.map(v => v.irasas.w * scale));
+    let x = 0, y = 0, eilesAukstis = 0, desine = maxX - minX;
+    const daiktai = vienetai.map(v => {
+        const w = v.irasas.w * scale, h = v.irasas.h * scale;
+        if (x > 0 && x + w > riba + 0.5) { x = 0; y += eilesAukstis + tarpas; eilesAukstis = 0; }
+        const d = { v, x, y, w, h };
+        x += w + tarpas; eilesAukstis = Math.max(eilesAukstis, h); desine = Math.max(desine, d.x + w);
+        return d;
+    });
+    const linijaY = maxY + PAGALVIU_EILE.tarpasNuoBaldo * scale;
+    return { kaire: minX, linijaY, plotis: desine, daiktai,
+        ribos: { minX, minY: linijaY, maxX: minX + desine, maxY: linijaY + PAGALVIU_EILE.antraste + y + eilesAukstis } };
+}
+// Eilės ribos (px) nuotraukoms ir centravimui — kaip kambarioRibosPx(); nėra pagalvėlių su brėžinuku — null.
+function pagalviuEilesRibosPx() {
+    const e = pagalviuEilesIsdestymas();
+    return e ? e.ribos : null;
+}
+function piestiPagalviuEile() {
+    const lauk = document.getElementById('canvas-area');
+    let el = document.getElementById('pagalviu-eile');
+    const e = lauk ? pagalviuEilesIsdestymas() : null;
+    if (!e) { if (el) el.remove(); return; }
+    if (!el || el.parentNode !== lauk) {
+        if (el) el.remove();
+        el = document.createElement('div');
+        el.id = 'pagalviu-eile';
+        lauk.appendChild(el);
+    }
+    el.style.left = e.kaire + 'px'; el.style.top = e.linijaY + 'px'; el.style.width = e.plotis + 'px';
+    const raktas = JSON.stringify([scale, e.daiktai.map(d => [d.v.c, d.v.id, d.x, d.y])]);
+    if (el.dataset.raktas === raktas) return; // tik pastumta — turinys tas pats
+    el.dataset.raktas = raktas;
+    el.innerHTML = '<div class="pagalviu-eile-antraste">Pagalvėlės</div>' + e.daiktai.map(d => {
+        const vardas = d.v.irasas.trumpas.charAt(0).toUpperCase() + d.v.irasas.trumpas.slice(1);
+        return `<div class="pagalviu-eile-vnt" style="left:${d.x}px; top:${PAGALVIU_EILE.antraste + d.y}px; width:${d.w}px; height:${d.h}px;">`
+            + createSVG(d.v.irasas.w, d.v.irasas.h, d.v.irasas.svg) + `<span class="pagalve-zyma">${escapeHtml(vardas)}</span></div>`;
+    }).join('');
 }
 
 // Sąmata — šoninė juosta, pasiūlymo PDF ir nuoroda, kelių variantų PDF: eilutės pagal rodomą pavadinimą
@@ -542,7 +609,8 @@ function changeZoom(f, e = null) {
 let _centruojamaPoMastelio = false;
 function centerWorkspaceToModules() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
-    if (modules.length === 0 && !kambarys) return;
+    const _pagEile = pagalviuEilesRibosPx(); // V1.80
+    if (modules.length === 0 && !kambarys && !_pagEile) return;
 
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     modules.forEach(m => {
@@ -564,6 +632,10 @@ function centerWorkspaceToModules() {
     if (kr) {
         minX = Math.min(minX, kr.minX); maxX = Math.max(maxX, kr.maxX);
         minY = Math.min(minY, kr.minY); maxY = Math.max(maxY, kr.maxY);
+    }
+    if (_pagEile) { // V1.80: ir pagalvėlių eilė po baldu
+        minX = Math.min(minX, _pagEile.minX); maxX = Math.max(maxX, _pagEile.maxX);
+        minY = Math.min(minY, _pagEile.minY); maxY = Math.max(maxY, _pagEile.maxY);
     }
 
     const wsRect = document.getElementById('workspace').getBoundingClientRect();
@@ -1079,6 +1151,7 @@ function detectBackSides(groupModules) {
 }
 
 function updateDimensions() {
+    piestiPagalviuEile(); // V1.80: pagalvėlių eilė seka paskui baldus (ir pastumtus nuotraukai)
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
     const svgAr = document.getElementById('svg-arrows');
     
@@ -2437,6 +2510,8 @@ async function generatePDFWithDetails() {
         minX = Math.min(minX, _krPdf.minX); maxX = Math.max(maxX, _krPdf.maxX);
         minY = Math.min(minY, _krPdf.minY); maxY = Math.max(maxY, _krPdf.maxY);
     }
+    [pagalviuEilesRibosPx()].forEach(r => { if (r) { // V1.80: pagalvėlių eilė po baldu — taip pat į nuotrauką
+        minX = Math.min(minX, r.minX); maxX = Math.max(maxX, r.maxX); minY = Math.min(minY, r.minY); maxY = Math.max(maxY, r.maxY); } });
 
     let padding = 30;
     if (dimState === 1) padding = 60;
@@ -2735,6 +2810,8 @@ async function executeExportBlueprint() {
         minX = Math.min(minX, _krBp.minX); maxX = Math.max(maxX, _krBp.maxX);
         minY = Math.min(minY, _krBp.minY); maxY = Math.max(maxY, _krBp.maxY);
     }
+    [pagalviuEilesRibosPx()].forEach(r => { if (r) { // V1.80: pagalvėlių eilė po baldu — taip pat į nuotrauką
+        minX = Math.min(minX, r.minX); maxX = Math.max(maxX, r.maxX); minY = Math.min(minY, r.minY); maxY = Math.max(maxY, r.maxY); } });
 
     let padding = 30;
     if (dimState === 1) padding = 60;
@@ -3405,6 +3482,8 @@ async function _captureCanvasSofaImage() {
         minX = Math.min(minX, _krMv.minX); maxX = Math.max(maxX, _krMv.maxX);
         minY = Math.min(minY, _krMv.minY); maxY = Math.max(maxY, _krMv.maxY);
     }
+    [pagalviuEilesRibosPx()].forEach(r => { if (r) { // V1.80: pagalvėlių eilė po baldu — taip pat į nuotrauką
+        minX = Math.min(minX, r.minX); maxX = Math.max(maxX, r.maxX); minY = Math.min(minY, r.minY); maxY = Math.max(maxY, r.maxY); } });
 
     let padding = 30;
     if (dimState === 1) padding = 60;
