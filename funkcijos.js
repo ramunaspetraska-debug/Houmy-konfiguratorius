@@ -3618,13 +3618,9 @@ async function generateMultiVariantPDF() {
     let delivery = document.getElementById('multi-client-delivery').value.trim();
     let additional = document.getElementById('multi-client-additional').value.trim();
 
-    // Įsimenam dabartinį darbą, kad po generavimo viską atstatytume
-    let savedCurrent = Array.from(document.querySelectorAll('.canvas-module')).map(m => ({
-        id:m.dataset.id, n:m.dataset.name, p:m.dataset.price, c:m.dataset.collection, w:m.dataset.w, h:m.dataset.h,
-        l:(parseFloat(m.style.left)||0)/scale, t:(parseFloat(m.style.top)||0)/scale,
-        a:m.dataset.angle, z:m.style.zIndex, exp:m.dataset.isExpanded,
-        j:m.dataset.jungtys || ''
-    }));
+    // Įsimenam dabartinį darbą, kad po generavimo viską atstatytume — su pagalvėlėmis (iki V1.81 jos čia
+    // neįeidavo, todėl sukūrus kelių variantų pasiūlymą dabartinės pagalvėlės dingdavo)
+    let savedCurrent = JSON.parse(dabartineBusena());
     let savedPanX = currentPanX, savedPanY = currentPanY;
     let savedKambarys = kambarys; // kiekvienas variantas gali turėti savo kambarį
 
