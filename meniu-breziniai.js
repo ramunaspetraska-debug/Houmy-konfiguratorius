@@ -64,6 +64,24 @@ function dekoruotiMeniuBreziniais(kolekcijosRaktas) {
         }
     });
 
+    // V1.80: pagalvėlių kortelės (funkcijos.js pagalviuMeniu, .pagalve-kortele) — tas pats piešinys ir
+    // mastelis kaip moduliams; „− kiekis +" lieka kortelės dešinėje (telefone — apačioje).
+    document.querySelectorAll('#module-list .pagalve-kortele').forEach(el => {
+        const p = (typeof pagalvesIrasas === 'function') ? pagalvesIrasas(el.dataset.c, el.dataset.id) : null;
+        const vieta = el.querySelector('.pagalve-brezinys');
+        if (!p || !p.svg || !vieta || vieta.firstChild) return;
+        const piesinys = createSVG(p.w, p.h, p.svg);
+        if (mobilus) {
+            const plotisProc = (p.w / didziausiasPlotis * bazeProc).toFixed(1);
+            vieta.style.cssText = 'width:100%;';
+            vieta.innerHTML = `<div class="menu-thumb" style="position:relative; width:${plotisProc}%; aspect-ratio:${p.w}/${p.h}; margin:0 auto;">${piesinys}</div>`;
+        } else {
+            const w = (p.w * K).toFixed(1), h = (p.h * K).toFixed(1);
+            vieta.style.cssText = `flex:0 0 ${stulpelisPx}px; display:flex; align-items:center; justify-content:center;`;
+            vieta.innerHTML = `<div class="menu-thumb" style="position:relative; width:${w}px; height:${h}px;">${piesinys}</div>`;
+        }
+    });
+
     // Kairės juostos plotis (tik kliento versijoje): piešinių stulpelis +
     // ILGIAUSIAS realus tekstas (išmatuojamas, ne spėjamas) + paraštės.
     if (!_valdytiJuostosPloti) return;
@@ -76,6 +94,14 @@ function dekoruotiMeniuBreziniais(kolekcijosRaktas) {
         tekstuBlokai.forEach(d => { d.style.width = 'max-content'; d.style.flex = 'none'; });
         tekstuBlokai.forEach(d => { ilgiausiasTekstas = Math.max(ilgiausiasTekstas, d.offsetWidth); });
         tekstuBlokai.forEach(d => { d.style.width = ''; d.style.flex = '1'; });
+        // V1.80: pagalvėlių kortelėse šalia teksto dar „− kiekis +" (+ 8 tarpas)
+        document.querySelectorAll('#module-list .pagalve-kortele').forEach(el => {
+            const t = el.querySelector('.pagalve-vardas'), k = el.querySelector('.pagalve-kiekis');
+            if (!t || !k) return;
+            t.style.width = 'max-content'; t.style.flex = 'none';
+            ilgiausiasTekstas = Math.max(ilgiausiasTekstas, t.offsetWidth + k.offsetWidth + 8);
+            t.style.width = ''; t.style.flex = '';
+        });
         // 74 = 8 tarpas + 16 kortelės paraštės + 2 rėmeliai + 30 juostos paraštės + ~12 slinkties juostai + 6 atsarga
         juosta.style.width = Math.min(280, stulpelisPx + ilgiausiasTekstas + 74) + 'px';
     }

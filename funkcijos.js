@@ -471,8 +471,13 @@ function pagalviuMeniu(modelKey) {
         const el = document.createElement('div');
         el.className = 'pagalve-item';
         el.dataset.c = modelKey; el.dataset.id = p.id;
-        el.innerHTML = `<span class="pagalve-vardas">${escapeHtml(p.name)} <span class="menu-price">${getModulePrice(modelKey, p.id)}€</span></span>`
-            + `<span class="pagalve-kiekis"><button type="button" class="pagalve-mazinti" title="Mažiau">−</button><b>0</b>`
+        // V1.80: su brėžinuku (LAZY) — kortelė kaip modulio: piešinys (įdeda meniu-breziniai.js), pavadinimas, matmenys, kaina.
+        el.innerHTML = p.svg
+            ? `<div class="pagalve-brezinys"></div><span class="pagalve-vardas">${escapeHtml(p.trumpas.charAt(0).toUpperCase() + p.trumpas.slice(1))}`
+                + `<small>${escapeHtml(matmenuTekstas(p))} cm</small><span class="menu-price">${getModulePrice(modelKey, p.id)}€</span></span>`
+            : `<span class="pagalve-vardas">${escapeHtml(p.name)} <span class="menu-price">${getModulePrice(modelKey, p.id)}€</span></span>`;
+        if (p.svg) el.classList.add('pagalve-kortele');
+        el.innerHTML += `<span class="pagalve-kiekis"><button type="button" class="pagalve-mazinti" title="Mažiau">−</button><b>0</b>`
             + `<button type="button" class="pagalve-didinti" title="Daugiau">+</button></span>`;
         el.querySelector('.pagalve-mazinti').onclick = () => keistiPagalve(modelKey, p.id, -1);
         el.querySelector('.pagalve-didinti').onclick = () => keistiPagalve(modelKey, p.id, 1);
@@ -483,7 +488,7 @@ function pagalviuMeniu(modelKey) {
 function atnaujintiPagalviuMeniu() {
     document.querySelectorAll('#module-list .pagalve-item').forEach(el => {
         const kiekis = pagalviuKiekiai[el.dataset.c + ':' + el.dataset.id] || 0;
-        el.querySelector('b').textContent = kiekis;
+        el.querySelector('.pagalve-kiekis b').textContent = kiekis;
         el.classList.toggle('pasirinkta', kiekis > 0);
         el.querySelector('.pagalve-mazinti').disabled = kiekis === 0;
     });

@@ -364,15 +364,17 @@ stone: [
 // modulio dalis; CLOUD, STONE — juosmens pagalvėlė nupiešta prie kiekvieno modulio), čia jos —
 // tik PAPILDOMOS (meniu antraštė „Papildomos pagalvėlės"). Atskirai perkamos — PAGALVES_ATSKIRAI.
 // DREAM volelis IWC aprašyme — „papildomas elementas" (Ø20, 66 cm).
+// V1.80: LAZY pagalvėlėms — w, h, svg (tie patys brėžinukai kaip iki V1.79): meniu kortelė su piešinuku
+// (meniu-breziniai.js). Ant sofos brėžinio pagalvėlės nededamos.
 // ============================================================================
 const PAGALVES_ATSKIRAI = ['lazy'];
 const rawPagalves = {
     lazy: [
-        { id: 'p1', name: 'Pagalvėlė P1 (55×55)', trumpas: 'P1', gamykla: 'Backrest Cushion P1', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 } },
-        { id: 'p2', name: 'Pagalvėlė P2 (67×52)', trumpas: 'P2', gamykla: 'Backrest Cushion P2', price: 80, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 26 } },
-        { id: 'p3', name: 'Pagalvėlė P3 (80×80)', trumpas: 'P3', gamykla: 'Backrest Cushion P3', price: 124, prices: { gr2: 10, gr3: 20, gr4: 30, gr5: 38 } },
-        { id: 'p4', name: 'Pagalvėlė P4 su voleliu (85×63)', trumpas: 'P4 su voleliu', gamykla: 'Backrest Cushion P4 w/Roll', price: 182, prices: { gr2: 16, gr3: 29, gr4: 44, gr5: 58 } },
-        { id: 'walek', name: 'Volelis (Ø20, 66 cm)', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
+        { id: 'p1', name: 'Pagalvėlė P1 (55×55)', trumpas: 'P1', gamykla: 'Backrest Cushion P1', price: 56, prices: { gr2: 6, gr3: 10, gr4: 14, gr5: 19 }, w: 55, h: 55, svg: `<rect x="1" y="1" width="53" height="53" rx="14" fill="#fff" />` },
+        { id: 'p2', name: 'Pagalvėlė P2 (67×52)', trumpas: 'P2', gamykla: 'Backrest Cushion P2', price: 80, prices: { gr2: 7, gr3: 13, gr4: 19, gr5: 26 }, w: 67, h: 52, svg: `<rect x="1" y="1" width="65" height="50" rx="14" fill="#fff" />` },
+        { id: 'p3', name: 'Pagalvėlė P3 (80×80)', trumpas: 'P3', gamykla: 'Backrest Cushion P3', price: 124, prices: { gr2: 10, gr3: 20, gr4: 30, gr5: 38 }, w: 80, h: 80, svg: `<rect x="1" y="1" width="78" height="78" rx="14" fill="#fff" />` },
+        { id: 'p4', name: 'Pagalvėlė P4 su voleliu (85×63)', trumpas: 'P4 su voleliu', gamykla: 'Backrest Cushion P4 w/Roll', price: 182, prices: { gr2: 16, gr3: 29, gr4: 44, gr5: 58 }, w: 85, h: 63, svg: `<rect x="1" y="1" width="83" height="61" rx="14" fill="#fff" /><line x1="1" y1="45" x2="84" y2="45" />` },
+        { id: 'walek', name: 'Volelis (Ø20, 66 cm)', trumpas: 'volelis', gamykla: 'Roller Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 }, w: 66, h: 20, svg: `<rect x="1" y="1" width="64" height="18" rx="9" fill="#fff" />` }
     ],
     cloud: [
         { id: 'pag_lumbar', name: 'Juosmens pagalvėlė', trumpas: 'juosmens', gamykla: 'Lumbar Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
