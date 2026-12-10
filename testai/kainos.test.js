@@ -104,8 +104,18 @@ test("pagalvėlės: žinoma kolekcija, ID nesutampa su moduliais, pavadinimai ti
                 const bw = p.bw ?? p.w, bh = p.bh ?? p.h, bx = p.bx ?? 0, by = p.by ?? 0;
                 if (!(bw > 0 && bw <= 300 && bh > 0 && bh <= 300)) klaidos.push(`${kolekcija}/${p.id}: piešinys ${bw}x${bh}`);
                 if (!(bx >= 0 && by >= 0 && bx + p.w <= bw + 0.5 && by + p.h <= bh + 0.5)) klaidos.push(`${kolekcija}/${p.id}: priekis netelpa į piešinį`);
-                for (const [, x, y] of String(p.svg).matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)) {
+                for (const [, x, y] of String(p.svg + (p.vaizdai || "")).matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)) {
                     if (+x < -2 || +y < -2 || +x > bw + 2 || +y > bh + 2) { klaidos.push(`${kolekcija}/${p.id}: taškas ${x},${y} už piešinio ${bw}x${bh}`); break; }
+                }
+                // V1.83: svg — tik priekinis vaizdas (pagalvėlių eilė brėžinyje rodo tik jį): jo taškai — priekio plote
+                // (kaip funkcijos.js pagalvesPriekis), kiti vaizdai — atskirai (vaizdai)
+                if (p.vaizdai !== undefined) {
+                    if (typeof p.vaizdai !== "string" || !/^<(rect|path|line)/.test(p.vaizdai.trim())) klaidos.push(`${kolekcija}/${p.id}: tušti vaizdai`);
+                    const pw = p.pw ?? bx + p.w, ph = by + p.h;
+                    if (!(pw >= bx + p.w && pw <= bw)) klaidos.push(`${kolekcija}/${p.id}: priekio plotis ${pw}`);
+                    for (const [, x, y] of p.svg.matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)) {
+                        if (+x < -2 || +y < -2 || +x > pw + 2 || +y > ph + 2) { klaidos.push(`${kolekcija}/${p.id}: priekio taškas ${x},${y} už ${pw}x${ph}`); break; }
+                    }
                 }
             }
         }
@@ -113,6 +123,8 @@ test("pagalvėlės: žinoma kolekcija, ID nesutampa su moduliais, pavadinimai ti
     // V1.82: LAZY brėžinukai — pagal IWC (priekis + storis, P4 — ir šonas), todėl piešinys didesnis už matmenis
     assert.deepStrictEqual(Array.from(rawPagalves.lazy, p => p.bh > p.h), [true, true, true, true, true]);
     assert.ok(rawPagalves.lazy.find(p => p.id === "p4").bw > 85 + 40, "P4 — su šono vaizdu");
+    // V1.83: P1–P4 — priekis atskirai nuo kitų vaizdų; volelis — vienas vaizdas
+    assert.deepStrictEqual(Array.from(rawPagalves.lazy, p => !!p.vaizdai), [true, true, true, true, false]);
     // V1.80: LAZY pagalvėlės — visos su brėžinuku (kaip iki V1.79)
     assert.deepStrictEqual(Array.from(rawPagalves.lazy, p => !!p.svg), [true, true, true, true, true]);
     // LAZY pagalvėlių ID tokie patys kaip iki V1.79 (seni išdėstymai ir kainų raktai lazy_p1 ...)

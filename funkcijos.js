@@ -414,6 +414,13 @@ function pagalvesIrasas(c, id) {
 function pagalvesPiesinys(p) {
     return { w: p.bw || p.w, h: p.bh || p.h, x: p.bx || 0, y: p.by || 0 };
 }
+// V1.83: tik priekinis vaizdas (p.svg) — pagalvėlių eilei brėžinyje: viena pagalvėlė = vienas piešinys. Jis yra viso
+// piešinio kairiajame viršutiniame kampe; pw — kai platesnis už pagalvėlę (P4: kyšantis volelis). Be kitų vaizdų — visas piešinys.
+function pagalvesPriekis(p) {
+    if (!p.vaizdai) return pagalvesPiesinys(p);
+    const x = p.bx || 0, y = p.by || 0;
+    return { w: p.pw || x + p.w, h: y + p.h, x, y };
+}
 // Pasirinktos pagalvėlės: [{ c, id, kiekis, irasas }] — kolekcijų ir katalogo tvarka (visur vienoda).
 function pagalviuSarasas() {
     const sar = [];
@@ -508,10 +515,10 @@ function atnaujintiPagalviuMeniu() {
 // Tempiant modulius eilė nejuda (iki V1.81 lygiavosi su kairiausiu moduliu, todėl „prilipdavo" prie atitraukto
 // porankio); ją galima pastumti pačią (visą eilę). Nuotraukoms (PDF, gamybos brėžinys, CRM) pastumiama kartu su baldais.
 // Pridėtas modulis uždengė automatiškai padėtą (vartotojo nestumtą) eilę — ji vėl padedama po baldu.
-// cm: tarpas nuo baldo iki eilės linijos, tarp pagalvėlių; eilė gali būti iki 10 % platesnė už baldą, bet ne siauresnė
-// nei minPlotis (kad pagalvėlės, pridėtos prie pirmo modulio, nesirikiuotų į stulpelį), paskui — nauja eilė;
-// antraštė (užrašas „Pagalvėlės") — px.
-const PAGALVIU_EILE = { tarpasNuoBaldo: 60, tarpas: 6, plociau: 1.1, minPlotis: 300, antraste: 24 };
+// cm: tarpas nuo baldo iki eilės linijos, tarp pagalvėlių; eilė gali būti iki 50 % platesnė už baldą (V1.83; iki tol — 10 %,
+// ir eilė per greitai lūždavo į kelias), bet ne siauresnė nei minPlotis × plociau (kad pagalvėlės, pridėtos prie pirmo
+// modulio, nesirikiuotų į stulpelį), paskui — nauja eilė; antraštė (užrašas „Pagalvėlės") — px.
+const PAGALVIU_EILE = { tarpasNuoBaldo: 60, tarpas: 6, plociau: 1.5, minPlotis: 300, antraste: 24 };
 // { x, y, plotis } cm — eilės linijos kairysis galas ir ilgis (baldo plotis, kai eilė buvo padėta);
 // beBaldu — padėta, kai baldų nebuvo (atsiradus baldams padedama iš naujo); rankine — vartotojas ją pastūmė.
 // null — padėti automatiškai.
@@ -535,10 +542,10 @@ function pagalviuEilesIsdestymas() {
     let vieta = pagalviuEilesVieta;
     if (!vieta || (vieta.beBaldu && document.querySelector('.canvas-module'))) vieta = pagalviuEilesAutoVieta();
     const tarpas = PAGALVIU_EILE.tarpas * scale;
-    const riba = Math.max(Math.max(vieta.plotis, PAGALVIU_EILE.minPlotis) * PAGALVIU_EILE.plociau * scale, ...vienetai.map(v => pagalvesPiesinys(v.irasas).w * scale));
+    const riba = Math.max(Math.max(vieta.plotis, PAGALVIU_EILE.minPlotis) * PAGALVIU_EILE.plociau * scale, ...vienetai.map(v => pagalvesPriekis(v.irasas).w * scale));
     let x = 0, y = 0, eilesAukstis = 0, desine = vieta.plotis * scale;
     const daiktai = vienetai.map(v => {
-        const pp = pagalvesPiesinys(v.irasas), w = pp.w * scale, h = pp.h * scale; // V1.82: visas piešinys
+        const pp = pagalvesPriekis(v.irasas), w = pp.w * scale, h = pp.h * scale; // V1.83: tik priekinis vaizdas
         if (x > 0 && x + w > riba + 0.5) { x = 0; y += eilesAukstis + tarpas; eilesAukstis = 0; }
         const d = { v, x, y, w, h };
         x += w + tarpas; eilesAukstis = Math.max(eilesAukstis, h); desine = Math.max(desine, d.x + w);
@@ -574,9 +581,9 @@ function piestiPagalviuEile() {
     if (el.dataset.raktas === raktas) return; // tik pastumta — turinys tas pats
     el.dataset.raktas = raktas;
     el.innerHTML = '<div class="pagalviu-eile-antraste">Pagalvėlės</div>' + e.daiktai.map(d => {
-        const p = d.v.irasas, pp = pagalvesPiesinys(p);
+        const p = d.v.irasas, pp = pagalvesPriekis(p); // V1.83: be storio ir P4 šono — tik priekis
         const vardas = p.trumpas.charAt(0).toUpperCase() + p.trumpas.slice(1);
-        // V1.82: pavadinimas — priekinio vaizdo viduryje (ne viso piešinio: P4 dešinėje dar šonas, po apačia — storis)
+        // V1.82: pavadinimas — pačios pagalvėlės viduryje (P4 priekis platesnis: abiejuose šonuose kyšo volelis)
         return `<div class="pagalviu-eile-vnt" style="left:${d.x}px; top:${PAGALVIU_EILE.antraste + d.y}px; width:${d.w}px; height:${d.h}px;">`
             + createSVG(pp.w, pp.h, p.svg)
             + `<div style="position:absolute; left:${pp.x * scale}px; top:${pp.y * scale}px; width:${p.w * scale}px; height:${p.h * scale}px; display:flex; align-items:center; justify-content:center;">`

@@ -74,7 +74,7 @@ function dekoruotiMeniuBreziniais(kolekcijosRaktas) {
         const vieta = el.querySelector('.pagalve-brezinys');
         if (!p || !p.svg || !vieta || vieta.firstChild) return;
         const pp = pagalvesPiesinys(p); // V1.82: visas piešinys (IWC: priekis + storis, P4 — ir šonas)
-        const piesinys = createSVG(pp.w, pp.h, p.svg);
+        const piesinys = createSVG(pp.w, pp.h, p.svg + (p.vaizdai || '')); // V1.83: priekis ir kiti vaizdai atskirai
         if (mobilus) {
             const plotisProc = (pp.w / didziausiasPlotis * bazeProc).toFixed(1);
             vieta.style.cssText = 'width:100%;';
