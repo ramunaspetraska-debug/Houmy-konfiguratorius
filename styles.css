@@ -33,7 +33,11 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 .pagalve-kortele .pagalve-vardas small { display: block; color: #888; font-weight: normal; white-space: nowrap; }
 .pagalve-kortele .pagalve-vardas .menu-price { margin-top: 2px; }
 /* V1.80: pagalvėlių eilė brėžinyje po baldu (tik vaizdas, funkcijos.js piestiPagalviuEile) */
-#pagalviu-eile { position: absolute; height: 0; border-top: 1px dashed #bbb; pointer-events: none; z-index: 1; }
+/* V1.81: eilė atsieta nuo modulių — tempiama visa; po moduliais (z-index 0), kad neuždengtų užtempto modulio */
+#pagalviu-eile { position: absolute; box-sizing: border-box; border-top: 1px dashed #bbb; z-index: 0; cursor: grab; user-select: none; touch-action: none; border-radius: 0 0 4px 4px; }
+#pagalviu-eile:hover { background: rgba(0,123,255,0.04); }
+#pagalviu-eile.tempiama { cursor: grabbing; background: rgba(0,123,255,0.07); }
+#pagalviu-eile .pagalviu-eile-vnt, #pagalviu-eile .pagalviu-eile-antraste { pointer-events: none; }
 #pagalviu-eile .pagalviu-eile-antraste { position: absolute; left: 0; top: 5px; font: bold 11px Arial, sans-serif; color: #444; white-space: nowrap; }
 #pagalviu-eile .pagalviu-eile-vnt { position: absolute; display: flex; align-items: center; justify-content: center; }
 #pagalviu-eile .pagalviu-eile-vnt svg { left: 0; top: 0; }
