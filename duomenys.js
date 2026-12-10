@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.81 (pagalviu eile atskirai)";
+const APP_VERSION = "V1.82 (pagalveliu breziniai pagal IWC)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
