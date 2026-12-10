@@ -409,6 +409,11 @@ function pagalviuKatalogas(c) {
 function pagalvesIrasas(c, id) {
     return pagalviuKatalogas(c).find(p => p.id === id) || null;
 }
+// V1.82: viso piešinio dydis (cm) — gali būti didesnis už matmenis (IWC: priekis + storis, P4 — ir šonas);
+// x, y — kur piešinyje prasideda priekinis vaizdas (w × h). Žr. duomenys.js (bw, bh, bx, by).
+function pagalvesPiesinys(p) {
+    return { w: p.bw || p.w, h: p.bh || p.h, x: p.bx || 0, y: p.by || 0 };
+}
 // Pasirinktos pagalvėlės: [{ c, id, kiekis, irasas }] — kolekcijų ir katalogo tvarka (visur vienoda).
 function pagalviuSarasas() {
     const sar = [];
@@ -530,10 +535,10 @@ function pagalviuEilesIsdestymas() {
     let vieta = pagalviuEilesVieta;
     if (!vieta || (vieta.beBaldu && document.querySelector('.canvas-module'))) vieta = pagalviuEilesAutoVieta();
     const tarpas = PAGALVIU_EILE.tarpas * scale;
-    const riba = Math.max(Math.max(vieta.plotis, PAGALVIU_EILE.minPlotis) * PAGALVIU_EILE.plociau * scale, ...vienetai.map(v => v.irasas.w * scale));
+    const riba = Math.max(Math.max(vieta.plotis, PAGALVIU_EILE.minPlotis) * PAGALVIU_EILE.plociau * scale, ...vienetai.map(v => pagalvesPiesinys(v.irasas).w * scale));
     let x = 0, y = 0, eilesAukstis = 0, desine = vieta.plotis * scale;
     const daiktai = vienetai.map(v => {
-        const w = v.irasas.w * scale, h = v.irasas.h * scale;
+        const pp = pagalvesPiesinys(v.irasas), w = pp.w * scale, h = pp.h * scale; // V1.82: visas piešinys
         if (x > 0 && x + w > riba + 0.5) { x = 0; y += eilesAukstis + tarpas; eilesAukstis = 0; }
         const d = { v, x, y, w, h };
         x += w + tarpas; eilesAukstis = Math.max(eilesAukstis, h); desine = Math.max(desine, d.x + w);
@@ -569,9 +574,13 @@ function piestiPagalviuEile() {
     if (el.dataset.raktas === raktas) return; // tik pastumta — turinys tas pats
     el.dataset.raktas = raktas;
     el.innerHTML = '<div class="pagalviu-eile-antraste">Pagalvėlės</div>' + e.daiktai.map(d => {
-        const vardas = d.v.irasas.trumpas.charAt(0).toUpperCase() + d.v.irasas.trumpas.slice(1);
+        const p = d.v.irasas, pp = pagalvesPiesinys(p);
+        const vardas = p.trumpas.charAt(0).toUpperCase() + p.trumpas.slice(1);
+        // V1.82: pavadinimas — priekinio vaizdo viduryje (ne viso piešinio: P4 dešinėje dar šonas, po apačia — storis)
         return `<div class="pagalviu-eile-vnt" style="left:${d.x}px; top:${PAGALVIU_EILE.antraste + d.y}px; width:${d.w}px; height:${d.h}px;">`
-            + createSVG(d.v.irasas.w, d.v.irasas.h, d.v.irasas.svg) + `<span class="pagalve-zyma">${escapeHtml(vardas)}</span></div>`;
+            + createSVG(pp.w, pp.h, p.svg)
+            + `<div style="position:absolute; left:${pp.x * scale}px; top:${pp.y * scale}px; width:${p.w * scale}px; height:${p.h * scale}px; display:flex; align-items:center; justify-content:center;">`
+            + `<span class="pagalve-zyma">${escapeHtml(vardas)}</span></div></div>`;
     }).join('');
 }
 // V1.81: eilė tempiama visa (be pritraukimo prie modulių); tęsiama globalDragOrPan, baigiama globalStopDragOrPan.

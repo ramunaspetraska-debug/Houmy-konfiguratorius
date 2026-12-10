@@ -27,8 +27,11 @@ function dekoruotiMeniuBreziniais(kolekcijosRaktas) {
     const moduliai = (typeof furnitureModels !== 'undefined') ? furnitureModels[kolekcijosRaktas] : null;
     if (!moduliai || !moduliai.length) return;
 
-    const didziausiasPlotis = Math.max(...moduliai.map(m => m.w));
-    const didziausiasAukstis = Math.max(...moduliai.map(m => m.h));
+    // V1.82: ir pagalvėlių piešiniai (P4 su šonu platesnis už modulius) — kad tilptų tame pačiame stulpelyje
+    const piesiniai = [...moduliai.map(m => ({ w: m.w, h: m.h })),
+        ...((typeof pagalviuKatalogas === 'function') ? pagalviuKatalogas(kolekcijosRaktas).filter(p => p.svg).map(pagalvesPiesinys) : [])];
+    const didziausiasPlotis = Math.max(...piesiniai.map(m => m.w));
+    const didziausiasAukstis = Math.max(...piesiniai.map(m => m.h));
     const mobilus = mobilausEkranoMedia.matches;
 
     // Kompiuteryje: kompaktiška eilutė — piešinys kairėje (fiksuotas stulpelis,
@@ -70,13 +73,14 @@ function dekoruotiMeniuBreziniais(kolekcijosRaktas) {
         const p = (typeof pagalvesIrasas === 'function') ? pagalvesIrasas(el.dataset.c, el.dataset.id) : null;
         const vieta = el.querySelector('.pagalve-brezinys');
         if (!p || !p.svg || !vieta || vieta.firstChild) return;
-        const piesinys = createSVG(p.w, p.h, p.svg);
+        const pp = pagalvesPiesinys(p); // V1.82: visas piešinys (IWC: priekis + storis, P4 — ir šonas)
+        const piesinys = createSVG(pp.w, pp.h, p.svg);
         if (mobilus) {
-            const plotisProc = (p.w / didziausiasPlotis * bazeProc).toFixed(1);
+            const plotisProc = (pp.w / didziausiasPlotis * bazeProc).toFixed(1);
             vieta.style.cssText = 'width:100%;';
-            vieta.innerHTML = `<div class="menu-thumb" style="position:relative; width:${plotisProc}%; aspect-ratio:${p.w}/${p.h}; margin:0 auto;">${piesinys}</div>`;
+            vieta.innerHTML = `<div class="menu-thumb" style="position:relative; width:${plotisProc}%; aspect-ratio:${pp.w}/${pp.h}; margin:0 auto;">${piesinys}</div>`;
         } else {
-            const w = (p.w * K).toFixed(1), h = (p.h * K).toFixed(1);
+            const w = (pp.w * K).toFixed(1), h = (pp.h * K).toFixed(1);
             vieta.style.cssText = `flex:0 0 ${stulpelisPx}px; display:flex; align-items:center; justify-content:center;`;
             vieta.innerHTML = `<div class="menu-thumb" style="position:relative; width:${w}px; height:${h}px;">${piesinys}</div>`;
         }
