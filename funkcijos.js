@@ -3460,6 +3460,122 @@ if (sharedStateNew || sharedStateOld) {
 // „Atšaukti" istorija prasideda nuo to, kas atidaryta (pirmą veiksmą galima atšaukti)
 pradetiIstorijaIsNaujo();
 
+// ============================================================================
+// REDAGUOJAMA PASIŪLYMO KOPIJA (?redaguoti=<pasiūlymo ID>) — laiško mygtukas „Redaguoti programoje“.
+// „Peržiūrėti“ (?proposal=) ir „Redaguoti“ naudoja TĄ PATĮ debesyje išsaugotą pasiūlymą. Jis tik perskaitomas
+// (debesyje niekas nekeičiama — originali peržiūra lieka tokia, kokią pateikė klientas) ir paverčiamas įprasta
+// „Dalintis nuoroda“ (?s=&g=&k=): moduliai, padėtys, pasukimai, išskleidimas, sujungimai, pagalvėlės, kambarys,
+// kainų grupė. Spalva ir audinys pritaikomi, o kliento matyta ir šiandienos suma parodomos po perkrovimo.
+// Ankstesnis darbas, kaip ir atidarant bet kurią nuorodą, automatiškai įdedamas į archyvą.
+// Seni laiškai su „Redaguoti programoje“ (?s=…) veikia kaip anksčiau.
+// ============================================================================
+const REDAGAVIMO_ATMINTIS = 'houmyRedaguojamasPasiulymas';
+
+// Pasiūlymo duomenys → „Dalintis nuoroda“ parametrai (tas pats formatas kaip shareConfiguration)
+function pasiulymasINuoroda(pas) {
+    const cols = {};
+    pas.modules.forEach((m) => {
+        if (!m || !m.c || !m.id) return;
+        const c = String(m.c);
+        if (!cols[c]) cols[c] = [];
+        if (m.l === undefined || m.l === null) { cols[c].push(String(m.id)); return; } // pagalvėlė — tik ID
+        const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.j || ''));
+        const e = (m.exp === true || m.exp === 'true' || m.exp === 1) ? 1 : 0;
+        cols[c].push([m.id, Math.round(parseFloat(m.l) || 0), Math.round(parseFloat(m.t) || 0), parseInt(m.a) || 0, e, j].join(','));
+    });
+    const q = new URLSearchParams();
+    q.set('s', btoa(Object.keys(cols).map((c) => c + ':' + cols[c].join('!')).join('~')));
+    const k = pas.kambarys;
+    if (k && k.w > 0 && k.h > 0) q.set('k', [k.w, k.h, k.x || 0, k.y || 0].map((v) => Math.round(v)).join(','));
+    if (['2', '3', '4', '5'].includes(String(pas.fabricGroup))) q.set('g', String(pas.fabricGroup));
+    return q;
+}
+
+// Pranešimas viršuje (lieka, kol uždaromas ✕); spausdinant nerodomas
+function redagavimoPranesimas(eilutes, klaida) {
+    let d = document.getElementById('redagavimo-pranesimas');
+    if (!d) {
+        d = document.createElement('div');
+        d.id = 'redagavimo-pranesimas';
+        d.style.cssText = 'position:fixed; top:58px; left:50%; transform:translateX(-50%); z-index:3000; width:max-content;' +
+            ' max-width:min(560px, calc(100vw - 24px)); box-sizing:border-box; padding:10px 34px 10px 14px; border-radius:8px;' +
+            ' font-size:13px; line-height:1.45; box-shadow:0 4px 16px rgba(0,0,0,.18);';
+        d.innerHTML = '<style>@media print { #redagavimo-pranesimas { display:none !important; } }</style><div class="tekstas"></div>' +
+            '<button type="button" title="Uždaryti" style="position:absolute; top:6px; right:8px; border:0; background:none; font-size:15px; cursor:pointer; color:#666;">✕</button>';
+        d.querySelector('button').onclick = () => d.remove();
+        document.body.appendChild(d);
+    }
+    d.style.background = klaida ? '#fdecea' : '#eef5ff';
+    d.style.border = '1px solid ' + (klaida ? '#f5c2c7' : '#b8daff');
+    d.style.color = klaida ? '#842029' : '#1f3b57';
+    const t = d.querySelector('.tekstas');
+    t.textContent = '';
+    (Array.isArray(eilutes) ? eilutes : [eilutes]).forEach((e, i) => {
+        const el = document.createElement('div');
+        el.textContent = e;
+        if (i === 0) el.style.fontWeight = 'bold';
+        t.appendChild(el);
+    });
+}
+
+(async function atidarytiRedagavimuiJeiReikia() {
+    const id = urlParams.get('redaguoti');
+    if (!id || window.HOUMY_KLIENTO_REZIMAS) return;
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return redagavimoPranesimas(['Netinkama redagavimo nuoroda.', 'Atidarykite kliento variantą mygtuku „Peržiūrėti“.'], true);
+    redagavimoPranesimas('Atidaromas kliento variantas…');
+    for (let i = 0; i < 150 && !(window.houmyCloud && window.houmyCloud.gautiPasiulyma); i++) await new Promise((r) => setTimeout(r, 100));
+    let pas = null;
+    try {
+        if (!window.houmyCloud || !window.houmyCloud.gautiPasiulyma) throw new Error('debesis nepasiekiamas');
+        pas = await window.houmyCloud.gautiPasiulyma(id);
+    } catch (e) {
+        console.error('Pasiūlymo redagavimui atidaryti nepavyko:', e);
+        return redagavimoPranesimas(['Nepavyko perskaityti kliento varianto.', 'Patikrinkite interneto ryšį ir atidarykite nuorodą dar kartą.'], true);
+    }
+    if (!pas || !Array.isArray(pas.modules) || !pas.modules.length) return redagavimoPranesimas(['Kliento variantas nerastas arba nebegalioja.'], true);
+    let q = null;
+    try { q = pasiulymasINuoroda(pas); } catch (e) { return redagavimoPranesimas(['Kliento varianto atidaryti nepavyko.', 'Atidarykite jį mygtuku „Peržiūrėti“.'], true); }
+    try {
+        sessionStorage.setItem(REDAGAVIMO_ATMINTIS, JSON.stringify({
+            spalva: typeof pas.fabricColor === 'string' ? pas.fabricColor : '',
+            audinys: typeof pas.fabricName === 'string' ? pas.fabricName : '',
+            suma: typeof pas.total === 'number' ? pas.total : null,
+            admin: pas.admin === true
+        }));
+    } catch (e) { /* be spalvos ir sumų palyginimo */ }
+    location.replace(location.pathname + '?' + q.toString());
+})();
+
+// Po perkrovimo: spalva, audinys ir kliento matytos sumos palyginimas su šiandienos kainomis
+(function baigtiRedagavimoAtidaryma() {
+    if (!sharedStateNew || window.HOUMY_KLIENTO_REZIMAS) return;
+    let is = null;
+    try { is = JSON.parse(sessionStorage.getItem(REDAGAVIMO_ATMINTIS) || 'null'); sessionStorage.removeItem(REDAGAVIMO_ATMINTIS); } catch (e) { /* atmintis neleidžiama */ }
+    if (!is) return;
+    if (/^#[0-9a-f]{6}$/i.test(is.spalva || '')) changeSofaColor(is.spalva);
+    const audinys = document.getElementById('client-fabric');
+    if (audinys && is.audinys) audinys.value = String(is.audinys).slice(0, 300);
+    const antraste = is.admin ? 'Atidaryta pasiūlymo kopija redagavimui.' : 'Atidaryta kliento užklausos kopija redagavimui.';
+    const pastaba = 'Originali peržiūra nepasikeis. Ankstesnis darbas — archyve.';
+    redagavimoPranesimas([antraste, 'Skaičiuojama suma pagal dabartines kainas…']);
+    (async () => {
+        // Šiandienos kainos ateina iš debesies — palaukiam, kol jos pritaikytos
+        for (let i = 0; i < 150 && !(window.houmyCloud && window.houmyCloud.pasiruoses); i++) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 150));
+        const kainosIsDebesies = !!(window.houmyCloud && window.houmyCloud.pasiruoses);
+        const dabar = samata(Array.from(document.querySelectorAll('.canvas-module'))).total;
+        const pavadinimas = is.admin ? 'Pasiūlymo suma (be nuolaidos)' : 'Kliento užklausos suma';
+        const eil = [antraste];
+        if (typeof is.suma === 'number' && Number.isFinite(is.suma)) {
+            if (Math.round(is.suma) === Math.round(dabar)) eil.push(`${pavadinimas} – ${is.suma} € (pagal dabartines kainas tokia pati).`);
+            else eil.push(`${pavadinimas} – ${is.suma} €.`, `Pagal dabartines kainas – ${dabar} €.`);
+        } else eil.push(`Pagal dabartines kainas – ${dabar} €.`);
+        if (!kainosIsDebesies) eil.push('Dabartinių kainų iš duomenų bazės gauti nepavyko — suma skaičiuota pagal programoje esančias kainas.');
+        eil.push(pastaba);
+        redagavimoPranesimas(eil);
+    })();
+})();
+
 // --- MOBILIOSIOS VERSIJOS UI OPTIMIZAVIMAS ---
 function optimizeMobileLayout() {
     if (window.innerWidth > 768) return;
