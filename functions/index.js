@@ -23,36 +23,17 @@ const smtpSlaptazodis = defineSecret("SMTP_SLAPTAZODIS");
 const GAVEJAS = "info@houmy.lt";
 // Kliento dėlionės peržiūros adresas
 const PERZIUROS_BAZE = "https://konfiguratorius.houmy.lt/";
-// Duomenų bazės adresas (pasiūlymo moduliams nuskaityti)
+// Duomenų bazės adresas
 const DB_BAZE = "https://houmy-konfiguratorius-eu.europe-west1.firebasedatabase.app";
 
-// Paruošia REDAGAVIMO nuorodą: parsisiunčia kliento pasiūlymo modulius
-// (viešas skaitymas pagal ID) ir užkoduoja juos tuo pačiu ?s= formatu,
-// kurį supranta pilna programa — atsidaro redaguojama dėlionė.
-async function redagavimoNuoroda(proposalId) {
-    if (!proposalId) return null;
-    try {
-        const atsakas = await fetch(DB_BAZE + "/houmy_proposals/" + encodeURIComponent(proposalId) + ".json");
-        if (!atsakas.ok) return null;
-        const p = await atsakas.json();
-        if (!p || !Array.isArray(p.modules) || !p.modules.length) return null;
-
-        const cols = {};
-        p.modules.forEach(m => {
-            const c = m.c || "";
-            if (!cols[c]) cols[c] = [];
-            const x = Math.round(parseFloat(m.l) || 0);
-            const y = Math.round(parseFloat(m.t) || 0);
-            const a = parseInt(m.a) || 0;
-            const e = (m.exp === true || m.exp === "true" || m.exp === 1) ? 1 : 0;
-            cols[c].push(`${m.id},${x},${y},${a},${e}`);
-        });
-        const suspausta = Object.keys(cols).map(c => `${c}:${cols[c].join("!")}`).join("~");
-        return PERZIUROS_BAZE + "?s=" + encodeURIComponent(Buffer.from(suspausta, "utf8").toString("base64"));
-    } catch (klaida) {
-        console.warn("Nepavyko paruošti redagavimo nuorodos:", klaida.message);
-        return null;
-    }
+// „Redaguoti programoje“: pilna programa pati perskaito TĄ PATĮ išsaugotą pasiūlymą kaip ir
+// „Peržiūrėti“ (?redaguoti=<ID>, funkcijos.js) ir atidaro jo redaguojamą kopiją su visais
+// pasirinkimais (kainų grupe, kambariu, sujungimais, pagalvėlėmis, spalva, audiniu) bei parodo
+// kliento matytą ir šiandienos sumą. Anksčiau čia buvo sudaroma sutrumpinta ?s= nuoroda, kuri
+// prarasdavo grupę, kambarį, sujungimus ir spalvą (seni laiškai su ?s= veikia toliau).
+// SVARBU: šią funkciją diegti tik PO to, kai svetainėje veikia ?redaguoti= (V1.84).
+function redagavimoNuoroda(proposalId) {
+    return proposalId ? PERZIUROS_BAZE + "?redaguoti=" + encodeURIComponent(proposalId) : null;
 }
 
 // Apsauga nuo HTML įterpimo į laišką (kliento įvestas tekstas rodomas kaip tekstas)
@@ -133,7 +114,7 @@ exports.uzklausoslaiskas = onValueCreated(
         const suma = (typeof u.total === "number") ? u.total + " €" : "—";
         const vardas = u.name || "nenurodytas";
         const perziura = u.proposalId ? PERZIUROS_BAZE + "?proposal=" + encodeURIComponent(u.proposalId) : null;
-        const redagavimas = await redagavimoNuoroda(u.proposalId);
+        const redagavimas = redagavimoNuoroda(u.proposalId);
 
         const tema = `Nauja užklausa iš konfigūratoriaus: ${kolekcija || "?"} — ${suma} (${vardas})`;
 
