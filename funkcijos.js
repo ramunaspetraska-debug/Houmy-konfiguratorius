@@ -3557,20 +3557,22 @@ function redagavimoPranesimas(eilutes, klaida) {
     if (audinys && is.audinys) audinys.value = String(is.audinys).slice(0, 300);
     const antraste = is.admin ? 'Atidaryta pasiūlymo kopija redagavimui.' : 'Atidaryta kliento užklausos kopija redagavimui.';
     const pastaba = 'Originali peržiūra nepasikeis. Ankstesnis darbas — archyve.';
-    redagavimoPranesimas([antraste, 'Skaičiuojama suma pagal dabartines kainas…']);
+    redagavimoPranesimas([antraste, 'Tikrinamos dabartinės kainos…']);
     (async () => {
-        // Šiandienos kainos ateina iš debesies — palaukiam, kol jos pritaikytos
-        for (let i = 0; i < 150 && !(window.houmyCloud && window.houmyCloud.pasiruoses); i++) await new Promise((r) => setTimeout(r, 100));
+        // Šiandienos kainos ateina iš debesies — palaukiam, kol jos gautos ir pritaikytos (firebase-init.js
+        // kainuBusena). „Pagal dabartines kainas“ rašoma TIK tada; kitaip — „Dabartinės kainos nepatvirtintos“.
+        for (let i = 0; i < 150 && !(window.houmyCloud && window.houmyCloud.kainuBusena); i++) await new Promise((r) => setTimeout(r, 100));
         await new Promise((r) => setTimeout(r, 150));
-        const kainosIsDebesies = !!(window.houmyCloud && window.houmyCloud.pasiruoses);
+        const patvirtinta = !!(window.houmyCloud && window.houmyCloud.kainuBusena === 'pritaikytos');
         const dabar = samata(Array.from(document.querySelectorAll('.canvas-module'))).total;
         const pavadinimas = is.admin ? 'Pasiūlymo suma (be nuolaidos)' : 'Kliento užklausos suma';
+        const zinoma = typeof is.suma === 'number' && Number.isFinite(is.suma);
         const eil = [antraste];
-        if (typeof is.suma === 'number' && Number.isFinite(is.suma)) {
-            if (Math.round(is.suma) === Math.round(dabar)) eil.push(`${pavadinimas} – ${is.suma} € (pagal dabartines kainas tokia pati).`);
-            else eil.push(`${pavadinimas} – ${is.suma} €.`, `Pagal dabartines kainas – ${dabar} €.`);
-        } else eil.push(`Pagal dabartines kainas – ${dabar} €.`);
-        if (!kainosIsDebesies) eil.push('Dabartinių kainų iš duomenų bazės gauti nepavyko — suma skaičiuota pagal programoje esančias kainas.');
+        if (!patvirtinta) eil.push(zinoma ? `${pavadinimas} – ${is.suma} €. Dabartinės kainos nepatvirtintos.`
+            : 'Dabartinės kainos nepatvirtintos — programoje rodoma suma gali būti pasenusi.');
+        else if (!zinoma) eil.push(`Pagal dabartines kainas – ${dabar} €.`);
+        else if (Math.round(is.suma) === Math.round(dabar)) eil.push(`${pavadinimas} – ${is.suma} € (pagal dabartines kainas tokia pati).`);
+        else eil.push(`${pavadinimas} – ${is.suma} €.`, `Pagal dabartines kainas – ${dabar} €.`);
         eil.push(pastaba);
         redagavimoPranesimas(eil);
     })();

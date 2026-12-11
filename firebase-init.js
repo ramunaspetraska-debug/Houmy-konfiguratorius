@@ -260,6 +260,7 @@ async function gautiUzklausasDebesyje(kiek) {
 // Viešas „tiltas" į paprastus (ne modulinius) skriptus — funkcijos.js
 window.houmyCloud = {
     pasiruoses: false,          // ar užsikrovus pavyko pasiekti debesį
+    kainuBusena: "",            // "" — dar laukiama; "pritaikytos" — debesies kainos gautos ir pritaikytos; "nera" / "klaida" — nepatvirtintos
     debesyjeYraDuomenu: false,  // ar debesyje jau yra išsaugoti nustatymai
     vartotojas: null,           // prisijungusio vartotojo el. paštas (tik vidinėje programoje)
     issaugotiNustatymus: issaugotiNustatymusDebesyje,   // VISKAS iš karto — tik kainų importui
@@ -310,6 +311,7 @@ const yraPasiulymoParametras = new URLSearchParams(window.location.search).has("
         window.houmyCloud.pasiruoses = true;
 
         if (!snap.exists()) {
+            window.houmyCloud.kainuBusena = "nera";
             console.log("HOUMY debesis: nustatymų dar nėra. Jie bus sukurti, kai admin panelėje bus paspausta Išsaugoti.");
             return;
         }
@@ -319,13 +321,16 @@ const yraPasiulymoParametras = new URLSearchParams(window.location.search).has("
         const vietiniai = paimtiSinchronizuojamus(appSettings);
 
         if (stabilusJson(isDebesies) === stabilusJson(vietiniai)) {
+            window.houmyCloud.kainuBusena = "pritaikytos";
             console.log("HOUMY debesis: kainos ir nustatymai sutampa su vietiniais.");
             return;
         }
         // Debesies duomenys skiriasi — pritaikom iškart (debesis yra „tiesa").
         pritaikytiNustatymusVietoje(isDebesies, true);
+        window.houmyCloud.kainuBusena = "pritaikytos";
         console.log("HOUMY debesis: pritaikytos naujausios kainos ir nustatymai.");
     } catch (klaida) {
+        window.houmyCloud.kainuBusena = "klaida";
         console.warn("HOUMY debesis nepasiekiamas — naudojami vietiniai nustatymai.", klaida);
     }
 })();
