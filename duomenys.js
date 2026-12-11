@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.83 (pagalveliu eile: vienas piesinys)";
+const APP_VERSION = "V1.84 (laisko redagavimo nuoroda)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
