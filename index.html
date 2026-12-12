@@ -144,7 +144,7 @@
             <button class="tool-btn" onclick="rotateSelected(90)" title="Pasukti dešinėn">↻</button>
             <button class="tool-btn" id="jungtys-btn" onclick="cycleJungtys()" title="Sujungimai: pažymėkite modulį ir spauskite — žymos keliauja per kraštus (viršus → dešinė → apačia → kairė → išjungta)" style="color:#dc3545; font-weight:bold;">❚❚</button>
             <button class="tool-btn" id="kambario-btn" onclick="atidarytiKambarioLanga()" title="Mano kambarys — įveskite kambario matmenis ir matykite atstumus iki sienų">🏠</button>
-            <button class="tool-btn" id="btn-3d" onclick="ikelti3D().then(m => m.atidaryti3D()).catch(e => { console.error(e); alert('Nepavyko atidaryti 3D peržiūros.'); })" title="3D peržiūra (visos kolekcijos, išskyrus DESO)" style="font-weight:bold; font-size:12px;">3D</button>
+            <button class="tool-btn" id="btn-3d" onclick="ikelti3D().then(m => m.atidaryti3D()).catch(e => { console.error(e); alert('Nepavyko atidaryti 3D peržiūros.'); })" title="3D peržiūra" style="font-weight:bold; font-size:12px;">3D</button>
             <button class="tool-btn danger-btn" onclick="deleteSelected()" title="Ištrinti">🗑️</button>
             <button class="tool-btn" onclick="openAdmin()" title="Nustatymai" style="margin-left: 10px;">⚙️</button>
             <div style="flex-grow:1;"></div>
@@ -280,7 +280,7 @@
             <!-- 3D lapas pasiūlyme -->
             <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; cursor:pointer; line-height:1.35;">
                 <input type="checkbox" id="client-3d" onchange="pasiulymo3DVarnele(this)" style="margin-top:2px;">
-                <span>Pridėti 3D vaizdą (2 lapas) <small style="color:#888;">— visos kolekcijos, išskyrus DESO</small>
+                <span>Pridėti 3D vaizdą (2 lapas)
                     <small style="display:block; color:#888;">Tik PDF. Kampas — kaip paskutinį kartą pasukote 3D lange, kitaip — iš priekio.</small>
                     <small id="client-3d-pastaba" style="display:block; color:#b35c00;"></small>
                 </span>
@@ -387,9 +387,9 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.87"></script>
+    <script src="duomenys.js?v=1.88"></script>
 
-    <script src="funkcijos.js?v=1.87"></script>
+    <script src="funkcijos.js?v=1.88"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
     <script src="meniu-breziniai.js?v=1.83"></script>

@@ -2,7 +2,7 @@
 // Mygtukas „3D" įrankių juostoje → visame ekrane atsiveria dabar sudėliotas baldas 3D vaizde.
 // Taisyklė (patikrinta 1A, 3D-PLANAS.md): kiekvienas modulis dedamas taip, kad jo 3D pėdsako centras sutaptų su
 // 2D stačiakampio centru, apačia — ant grindų; 2D pasukimas → pasukimas apie vertikalią ašį; P moduliai — veidrodžiu.
-// Kolekcijos: visos IWC (DESO — Wersal, modelių nėra). Modeliai (3d-modeliai/<kolekcija>/*.glb) paruošti iš IWC 3D failų
+// Kolekcijos: visos (DESO — Wersal, kitos — IWC). Modeliai (3d-modeliai/<kolekcija>/*.glb) paruošti iš gamintojų 3D failų
 // (irankiai/lazy-modeliai.py, irankiai/moduliu-modeliai.py). 2D konfigūratoriaus duomenų nekeičia.
 // Svetainėje — tik ši įprasta peržiūra; tikroviškas vaizdas (Blender) — tik pardavėjo įrankyje (localhost).
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const MODELIU_KELIAS = '3d-modeliai/';
 // kolekcija → modulio id → { failas, veidrodis, atlosas }
 // atlosas: modulio atlošas nepasuktas stovi gale (žiūri į +Z, t. y. į 2D plano apačią) — pagal tokius modulius
-// nustatomas baldo priekis (kamera, šviesa). Kampiniai (CLOUD EN) — ne: jų atlošas dviejose pusėse.
+// nustatomas baldo priekis (kamera, šviesa). Kampiniai (CLOUD EN, DESO C) — ne: jų atlošas dviejose pusėse; DESO OTM1S — šone.
 const MODELIAI = {
     lazy: {
         a: { failas: 'lazy/Lazy_A.glb' },
@@ -118,10 +118,22 @@ const MODELIAI = {
         arm_d1: { failas: 'stone/Stone_D1.glb' }, arm_d2: { failas: 'stone/Stone_D2.glb' },
         pf3: { failas: 'stone/Stone_PF3.glb' }, pf4: { failas: 'stone/Stone_PF4.glb' }, pf5: { failas: 'stone/Stone_PF5.glb' },
     },
+    // DESO (Wersal CANDELO): moduliai — iš Wersal ištisų kampų, A (70) ir B (80) skiriasi sėdynės gyliu
+    deso: {
+        ...desoEile('a'), ...desoEile('b'),
+        pufas_80: { failas: 'deso/Deso_PF80.glb' }, pufas_90: { failas: 'deso/Deso_PF90.glb' },
+    },
 };
 // L — modelis toks, koks yra (porankis kairėje), P — jo veidrodis
 function kaireDesine(id, failas, atlosas = false) {
     return { [id + 'l']: { failas, atlosas }, [id + 'p']: { failas, atlosas, veidrodis: true } };
+}
+function desoEile(v) {
+    const f = (vardas) => `deso/Deso_${vardas}_${v.toUpperCase()}.glb`, r = {
+        ['1bb_' + v]: { failas: f('1BB'), atlosas: true }, ['2bb_' + v]: { failas: f('2BB'), atlosas: true }, ['c_' + v]: { failas: f('C') } };
+    for (const [id, vardas, atlosas] of [['1', '1L', true], ['2', '2L', true], ['otm_', 'OTM', true], ['otm1s_', 'OTM1S', false]])
+        for (const [p, m] of Object.entries(kaireDesine('', f(vardas), atlosas))) r[id + p + '_' + v] = m;
+    return r;
 }
 // CORE eilė: be porankio, A ir B porankiai, K — ilgesnis atlošas
 function coreEile(id, vardas) {
@@ -129,7 +141,6 @@ function coreEile(id, vardas) {
     for (const v of ['a', 'b', 'k']) Object.assign(r, kaireDesine(`${id}_${v}_`, `core/Core_${vardas}_${v.toUpperCase()}.glb`, true));
     return r;
 }
-const BE_3D = 'DESO'; // Wersal kolekcija — 3D failų neturime
 const AUDINIO_SPALVA = 0xbdb3a4; // neutralus smėlinis (šviesesnis „išblunka" ir nesimato siūlių)
 
 // Atspalvis (A1, 3D-PLANAS.md): sofa nudažoma 2D paletėje pasirinkta spalva (funkcijos.js:
@@ -548,8 +559,8 @@ async function atidaryti3D() {
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (!su3d.length) {
         busena(visi.length
-            ? 'Kolekcija ' + BE_3D + ' 3D vaizdo neturi. Sudėliokite kitos kolekcijos modulius ir spauskite „3D“.'
-            : 'Darbo lauke nėra modulių. Sudėliokite baldą ir spauskite „3D“ (tinka visos kolekcijos, išskyrus ' + BE_3D + ').');
+            ? 'Šie moduliai 3D vaizdo dar neturi: ' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '.'
+            : 'Darbo lauke nėra modulių. Sudėliokite baldą ir spauskite „3D“.');
         return;
     }
     if (kraunama) return;
@@ -664,7 +675,7 @@ function ar3DGalimas() {
     if (!visi.length) return { galima: false, priezastis: 'Darbo lauke nėra modulių.' };
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (be3d.length) {
-        return { galima: false, priezastis: 'Ne visi moduliai turi 3D (' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '). 3D neturi ' + BE_3D + ' kolekcija.' };
+        return { galima: false, priezastis: 'Ne visi moduliai turi 3D (' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + ').' };
     }
     return { galima: true, priezastis: '' };
 }
