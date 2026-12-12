@@ -1,0 +1,79 @@
+{
+  "Cushy_ES15": {
+    "plotis_cm": 98.4,
+    "gylis_cm": 103.2,
+    "aukstis_cm": 81.2,
+    "dalys": {
+      "audinys": 37160,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 38508,
+    "kb": 154
+  },
+  "Cushy_ES15_L": {
+    "plotis_cm": 115.5,
+    "gylis_cm": 104.5,
+    "aukstis_cm": 81.1,
+    "dalys": {
+      "audinys": 54252,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 55600,
+    "kb": 218
+  },
+  "Cushy_CH15_L": {
+    "plotis_cm": 115.5,
+    "gylis_cm": 156.1,
+    "aukstis_cm": 81.1,
+    "dalys": {
+      "audinys": 70000,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 73584,
+    "kb": 249
+  },
+  "Cushy_EN": {
+    "plotis_cm": 104.0,
+    "gylis_cm": 102.8,
+    "aukstis_cm": 81.0,
+    "dalys": {
+      "audinys": 70002,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 136108,
+    "kb": 311
+  },
+  "Cushy_PF1": {
+    "plotis_cm": 98.3,
+    "gylis_cm": 75.2,
+    "aukstis_cm": 43.5,
+    "dalys": {
+      "audinys": 22996,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 24344,
+    "kb": 100
+  },
+  "Cushy_PF2": {
+    "plotis_cm": 74.0,
+    "gylis_cm": 93.6,
+    "aukstis_cm": 43.4,
+    "dalys": {
+      "audinys": 23084,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 24432,
+    "kb": 102
+  },
+  "Cushy_PF3": {
+    "plotis_cm": 98.3,
+    "gylis_cm": 92.4,
+    "aukstis_cm": 43.5,
+    "dalys": {
+      "audinys": 27220,
+      "kojos": 1348
+    },
+    "iwc_virsuniu": 28568,
+    "kb": 111
+  }
+}

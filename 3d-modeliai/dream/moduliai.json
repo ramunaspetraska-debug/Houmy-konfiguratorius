@@ -1,0 +1,68 @@
+{
+  "Dream_CH3": {
+    "plotis_cm": 94.7,
+    "gylis_cm": 158.5,
+    "aukstis_cm": 88.5,
+    "dalys": {
+      "audinys": 54336,
+      "kojos": 3174
+    },
+    "iwc_virsuniu": 57510,
+    "kb": 185
+  },
+  "Dream_ES3": {
+    "plotis_cm": 136.5,
+    "gylis_cm": 110.6,
+    "aukstis_cm": 89.1,
+    "dalys": {
+      "audinys": 70086,
+      "kojos": 3174
+    },
+    "iwc_virsuniu": 87246,
+    "kb": 279
+  },
+  "Dream_ES4": {
+    "plotis_cm": 203.6,
+    "gylis_cm": 110.6,
+    "aukstis_cm": 89.1,
+    "dalys": {
+      "audinys": 70000,
+      "kojos": 3174
+    },
+    "iwc_virsuniu": 95246,
+    "kb": 273
+  },
+  "Dream_A": {
+    "plotis_cm": 25.5,
+    "gylis_cm": 107.7,
+    "aukstis_cm": 60.8,
+    "dalys": {
+      "audinys": 9898,
+      "kojos": 1058
+    },
+    "iwc_virsuniu": 10956,
+    "kb": 45
+  },
+  "Dream_B": {
+    "plotis_cm": 31.6,
+    "gylis_cm": 107.9,
+    "aukstis_cm": 55.4,
+    "dalys": {
+      "audinys": 10978,
+      "kojos": 1058
+    },
+    "iwc_virsuniu": 12036,
+    "kb": 48
+  },
+  "Dream_PF1": {
+    "plotis_cm": 94.5,
+    "gylis_cm": 63.0,
+    "aukstis_cm": 41.8,
+    "dalys": {
+      "audinys": 13646,
+      "kojos": 3174
+    },
+    "iwc_virsuniu": 16820,
+    "kb": 68
+  }
+}

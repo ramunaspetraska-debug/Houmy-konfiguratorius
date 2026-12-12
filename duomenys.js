@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.85 (3D vaizdas)";
+const APP_VERSION = "V1.86 (3D vaizdas)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

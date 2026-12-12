@@ -2,7 +2,7 @@
 // Mygtukas „3D" įrankių juostoje → visame ekrane atsiveria dabar sudėliotas baldas 3D vaizde.
 // Taisyklė (patikrinta 1A, 3D-PLANAS.md): kiekvienas modulis dedamas taip, kad jo 3D pėdsako centras sutaptų su
 // 2D stačiakampio centru, apačia — ant grindų; 2D pasukimas → pasukimas apie vertikalią ašį; P moduliai — veidrodžiu.
-// Kolekcijos: LAZY, CLOUD, DIZY, CORE, MUTO. Modeliai (3d-modeliai/<kolekcija>/*.glb) paruošti iš IWC 3D failų
+// Kolekcijos: visos IWC, išskyrus HOLA (DESO — Wersal, modelių nėra). Modeliai (3d-modeliai/<kolekcija>/*.glb) paruošti iš IWC 3D failų
 // (irankiai/lazy-modeliai.py, irankiai/moduliu-modeliai.py). 2D konfigūratoriaus duomenų nekeičia.
 // Svetainėje — tik ši įprasta peržiūra; tikroviškas vaizdas (Blender) — tik pardavėjo įrankyje (localhost).
 import * as THREE from 'three';
@@ -80,6 +80,38 @@ const MODELIAI = {
         stk85x21: { failas: 'muto/Muto_STK85x21.glb' }, stk85x29: { failas: 'muto/Muto_STK85x29.glb' },
         stks21: { failas: 'muto/Muto_STKS21.glb' }, stks29: { failas: 'muto/Muto_STKS29.glb' },
     },
+    cushy: {
+        es15: { failas: 'cushy/Cushy_ES15.glb', atlosas: true }, ...kaireDesine('es15', 'cushy/Cushy_ES15_L.glb', true),
+        ...kaireDesine('ch15', 'cushy/Cushy_CH15_L.glb', true), en: { failas: 'cushy/Cushy_EN.glb' },
+        pf1: { failas: 'cushy/Cushy_PF1.glb' }, pf2: { failas: 'cushy/Cushy_PF2.glb' }, pf3: { failas: 'cushy/Cushy_PF3.glb' },
+    },
+    // DREAM PF1 — iš CH3 sėdynės (IWC pufo failo neturi)
+    dream: {
+        ch3: { failas: 'dream/Dream_CH3.glb', atlosas: true }, es3: { failas: 'dream/Dream_ES3.glb', atlosas: true },
+        es4: { failas: 'dream/Dream_ES4.glb', atlosas: true },
+        ...kaireDesine('a', 'dream/Dream_A.glb'), ...kaireDesine('b', 'dream/Dream_B.glb'), pf1: { failas: 'dream/Dream_PF1.glb' },
+    },
+    mint: {
+        ...kaireDesine('es15', 'mint/Mint_ES15_L.glb', true), ...kaireDesine('ch', 'mint/Mint_CH_L.glb', true),
+        s4: { failas: 'mint/Mint_S4.glb', atlosas: true },
+    },
+    pillove: {
+        es1: { failas: 'pillove/Pillove_ES1.glb', atlosas: true }, es15: { failas: 'pillove/Pillove_ES15.glb', atlosas: true },
+        ch1: { failas: 'pillove/Pillove_CH1.glb', atlosas: true }, ch15: { failas: 'pillove/Pillove_CH15.glb', atlosas: true },
+        pf1: { failas: 'pillove/Pillove_PF1.glb' }, pf15: { failas: 'pillove/Pillove_PF15.glb' },
+        pf3: { failas: 'pillove/Pillove_PF3.glb' }, pf4: { failas: 'pillove/Pillove_PF4.glb' },
+        ...kaireDesine('a', 'pillove/Pillove_A.glb'), ...kaireDesine('b', 'pillove/Pillove_B.glb'),
+    },
+    stone: {
+        e1: { failas: 'stone/Stone_E1.glb', atlosas: true }, e15: { failas: 'stone/Stone_E15.glb', atlosas: true },
+        e2: { failas: 'stone/Stone_E2.glb', atlosas: true }, es3: { failas: 'stone/Stone_ES3.glb', atlosas: true },
+        es4: { failas: 'stone/Stone_ES4.glb', atlosas: true }, en: { failas: 'stone/Stone_EN.glb' },
+        ch3: { failas: 'stone/Stone_CH3.glb', atlosas: true }, ch4: { failas: 'stone/Stone_CH4.glb', atlosas: true },
+        ...kaireDesine('arm_a_', 'stone/Stone_A.glb'), ...kaireDesine('arm_b1_', 'stone/Stone_B.glb'),
+        ...kaireDesine('arm_b2_', 'stone/Stone_B2.glb'), ...kaireDesine('arm_c_', 'stone/Stone_C.glb'),
+        arm_d1: { failas: 'stone/Stone_D1.glb' }, arm_d2: { failas: 'stone/Stone_D2.glb' },
+        pf3: { failas: 'stone/Stone_PF3.glb' }, pf4: { failas: 'stone/Stone_PF4.glb' }, pf5: { failas: 'stone/Stone_PF5.glb' },
+    },
 };
 // L — modelis toks, koks yra (porankis kairėje), P — jo veidrodis
 function kaireDesine(id, failas, atlosas = false) {
@@ -91,7 +123,7 @@ function coreEile(id, vardas) {
     for (const v of ['a', 'b', 'k']) Object.assign(r, kaireDesine(`${id}_${v}_`, `core/Core_${vardas}_${v.toUpperCase()}.glb`, true));
     return r;
 }
-const KOLEKCIJOS_3D = Object.keys(MODELIAI).map((k) => k.toUpperCase()).join(', ').replace(/, ([^,]*)$/, ' ir $1');
+const BE_3D = 'HOLA ir DESO'; // kolekcijos, kurių atskirų modulių 3D failų neturime
 const AUDINIO_SPALVA = 0xbdb3a4; // neutralus smėlinis (šviesesnis „išblunka" ir nesimato siūlių)
 
 // Atspalvis (A1, 3D-PLANAS.md): sofa nudažoma 2D paletėje pasirinkta spalva (funkcijos.js:
@@ -285,10 +317,11 @@ function taikytiSviesa() {
 }
 
 // Medžiagos: audinys — viena spalva (paletės arba neutrali); kojelės ir MUTO staliukai — nuo audinio nepriklauso.
-// GLB dalies pavadinimas pasako medžiagą: „kojos“, „mediena“; visos kitos (ir LAZY) — audinys.
+// GLB dalies pavadinimas pasako medžiagą: „kojos“, „mediena“, „tamsi_mediena“; visos kitos (ir LAZY) — audinys.
 const KITOS_MEDZIAGOS = {
     kojos: { color: 0x1d1c1b, roughness: 0.6, metalness: 0 },
     mediena: { color: 0xb5966d, roughness: 0.62, metalness: 0 }, // natūralus ąžuolas (pagal IWC nuotraukas)
+    tamsi_mediena: { color: 0x2f2c2a, roughness: 0.5, metalness: 0 }, // STONE B2 ir D2 porankių viršus (IWC nuotraukose beveik juodas)
 };
 const medziagos = new Map();
 function medziaga(kas) {
@@ -365,7 +398,7 @@ function lauko_moduliai() {
     });
 }
 
-// CORE miegama dalis: 2D plane išskleistas modulis ilgesnis, o 3D modelis yra tik suskleistas — todėl imamas
+// Miegama dalis (CORE, DREAM, MINT): 2D plane išskleistas modulis ilgesnis, o 3D modelis yra tik suskleistas — todėl imamas
 // suskleisto modulio centras (atvirkščiai negu funkcijos.js toggleExpand), kad atlošas liktų savo vietoje.
 function suskleisti(m) {
     let b = null;
@@ -509,8 +542,8 @@ async function atidaryti3D() {
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (!su3d.length) {
         busena(visi.length
-            ? '3D peržiūra veikia tik ' + KOLEKCIJOS_3D + ' kolekcijoms. Sudėliokite jų modulius ir spauskite „3D“.'
-            : 'Darbo lauke nėra modulių. Sudėliokite ' + KOLEKCIJOS_3D + ' baldą ir spauskite „3D“.');
+            ? 'Kolekcijos ' + BE_3D + ' 3D vaizdo neturi. Sudėliokite kitos kolekcijos modulius ir spauskite „3D“.'
+            : 'Darbo lauke nėra modulių. Sudėliokite baldą ir spauskite „3D“ (tinka visos kolekcijos, išskyrus ' + BE_3D + ').');
         return;
     }
     if (kraunama) return;
@@ -625,7 +658,7 @@ function ar3DGalimas() {
     if (!visi.length) return { galima: false, priezastis: 'Darbo lauke nėra modulių.' };
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (be3d.length) {
-        return { galima: false, priezastis: 'Ne visi moduliai turi 3D (' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '). 3D yra tik ' + KOLEKCIJOS_3D + ' kolekcijoms.' };
+        return { galima: false, priezastis: 'Ne visi moduliai turi 3D (' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '). 3D neturi ' + BE_3D + ' kolekcijos.' };
     }
     return { galima: true, priezastis: '' };
 }

@@ -1,0 +1,35 @@
+{
+  "Mint_ES15_L": {
+    "plotis_cm": 122.8,
+    "gylis_cm": 111.6,
+    "aukstis_cm": 91.1,
+    "dalys": {
+      "audinys": 70134,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 154620,
+    "kb": 308
+  },
+  "Mint_CH_L": {
+    "plotis_cm": 122.8,
+    "gylis_cm": 175.1,
+    "aukstis_cm": 91.1,
+    "dalys": {
+      "audinys": 70175,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 185764,
+    "kb": 306
+  },
+  "Mint_S4": {
+    "plotis_cm": 249.3,
+    "gylis_cm": 111.1,
+    "aukstis_cm": 91.7,
+    "dalys": {
+      "audinys": 70216,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 295178,
+    "kb": 330
+  }
+}

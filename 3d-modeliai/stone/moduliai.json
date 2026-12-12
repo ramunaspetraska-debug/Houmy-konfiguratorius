@@ -1,0 +1,191 @@
+{
+  "Stone_E1": {
+    "plotis_cm": 80.6,
+    "gylis_cm": 101.5,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 62550,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 64154,
+    "kb": 211
+  },
+  "Stone_E15": {
+    "plotis_cm": 89.8,
+    "gylis_cm": 101.5,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 65718,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 67322,
+    "kb": 217
+  },
+  "Stone_E2": {
+    "plotis_cm": 100.2,
+    "gylis_cm": 101.7,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 69678,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 71282,
+    "kb": 226
+  },
+  "Stone_ES3": {
+    "plotis_cm": 160.4,
+    "gylis_cm": 101.5,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 70001,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 116044,
+    "kb": 293
+  },
+  "Stone_ES4": {
+    "plotis_cm": 180.6,
+    "gylis_cm": 101.5,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 70001,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 116044,
+    "kb": 288
+  },
+  "Stone_EN": {
+    "plotis_cm": 100.9,
+    "gylis_cm": 101.7,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 70000,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 108414,
+    "kb": 301
+  },
+  "Stone_CH3": {
+    "plotis_cm": 81.4,
+    "gylis_cm": 150.2,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 70403,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 80258,
+    "kb": 228
+  },
+  "Stone_CH4": {
+    "plotis_cm": 90.1,
+    "gylis_cm": 150.2,
+    "aukstis_cm": 73.7,
+    "dalys": {
+      "audinys": 70403,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 80258,
+    "kb": 229
+  },
+  "Stone_D1": {
+    "plotis_cm": 38.3,
+    "gylis_cm": 102.1,
+    "aukstis_cm": 55.1,
+    "dalys": {
+      "audinys": 16451,
+      "kojos": 802
+    },
+    "iwc_virsuniu": 17253,
+    "kb": 58
+  },
+  "Stone_D2": {
+    "plotis_cm": 39.9,
+    "gylis_cm": 101.6,
+    "aukstis_cm": 54.9,
+    "dalys": {
+      "audinys": 70000,
+      "kojos": 802,
+      "tamsi_mediena": 7082
+    },
+    "iwc_virsuniu": 82414,
+    "kb": 201
+  },
+  "Stone_PF3": {
+    "plotis_cm": 82.6,
+    "gylis_cm": 103.5,
+    "aukstis_cm": 43.7,
+    "dalys": {
+      "audinys": 24386,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 25990,
+    "kb": 83
+  },
+  "Stone_PF4": {
+    "plotis_cm": 90.0,
+    "gylis_cm": 103.9,
+    "aukstis_cm": 43.7,
+    "dalys": {
+      "audinys": 26370,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 27974,
+    "kb": 87
+  },
+  "Stone_PF5": {
+    "plotis_cm": 100.1,
+    "gylis_cm": 103.9,
+    "aukstis_cm": 43.7,
+    "dalys": {
+      "audinys": 28354,
+      "kojos": 1604
+    },
+    "iwc_virsuniu": 29958,
+    "kb": 92
+  },
+  "Stone_A": {
+    "plotis_cm": 26.0,
+    "gylis_cm": 101.6,
+    "aukstis_cm": 54.8,
+    "dalys": {
+      "audinys": 14890,
+      "kojos": 802
+    },
+    "iwc_virsuniu": 15692,
+    "kb": 54
+  },
+  "Stone_B": {
+    "plotis_cm": 37.5,
+    "gylis_cm": 102.4,
+    "aukstis_cm": 55.2,
+    "dalys": {
+      "audinys": 17470,
+      "kojos": 802
+    },
+    "iwc_virsuniu": 18272,
+    "kb": 60
+  },
+  "Stone_B2": {
+    "plotis_cm": 37.9,
+    "gylis_cm": 101.7,
+    "aukstis_cm": 54.9,
+    "dalys": {
+      "audinys": 18634,
+      "kojos": 802,
+      "tamsi_mediena": 7818
+    },
+    "iwc_virsuniu": 27254,
+    "kb": 82
+  },
+  "Stone_C": {
+    "plotis_cm": 28.7,
+    "gylis_cm": 101.6,
+    "aukstis_cm": 74.1,
+    "dalys": {
+      "audinys": 17354,
+      "kojos": 802
+    },
+    "iwc_virsuniu": 18156,
+    "kb": 60
+  }
+}

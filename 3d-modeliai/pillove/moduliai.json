@@ -1,0 +1,112 @@
+{
+  "Pillove_ES1": {
+    "plotis_cm": 82.9,
+    "gylis_cm": 103.0,
+    "aukstis_cm": 75.3,
+    "dalys": {
+      "audinys": 57244,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 58400,
+    "kb": 203
+  },
+  "Pillove_ES15": {
+    "plotis_cm": 94.3,
+    "gylis_cm": 103.0,
+    "aukstis_cm": 75.7,
+    "dalys": {
+      "audinys": 52808,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 53964,
+    "kb": 199
+  },
+  "Pillove_CH1": {
+    "plotis_cm": 82.6,
+    "gylis_cm": 158.4,
+    "aukstis_cm": 75.9,
+    "dalys": {
+      "audinys": 61138,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 62294,
+    "kb": 209
+  },
+  "Pillove_CH15": {
+    "plotis_cm": 94.5,
+    "gylis_cm": 158.4,
+    "aukstis_cm": 76.4,
+    "dalys": {
+      "audinys": 61110,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 62266,
+    "kb": 207
+  },
+  "Pillove_PF1": {
+    "plotis_cm": 82.1,
+    "gylis_cm": 75.5,
+    "aukstis_cm": 40.9,
+    "dalys": {
+      "audinys": 46072,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 47228,
+    "kb": 150
+  },
+  "Pillove_PF15": {
+    "plotis_cm": 93.8,
+    "gylis_cm": 75.5,
+    "aukstis_cm": 40.6,
+    "dalys": {
+      "audinys": 46070,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 47226,
+    "kb": 149
+  },
+  "Pillove_PF3": {
+    "plotis_cm": 82.2,
+    "gylis_cm": 92.1,
+    "aukstis_cm": 41.1,
+    "dalys": {
+      "audinys": 50110,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 51266,
+    "kb": 161
+  },
+  "Pillove_PF4": {
+    "plotis_cm": 92.0,
+    "gylis_cm": 92.0,
+    "aukstis_cm": 41.1,
+    "dalys": {
+      "audinys": 51446,
+      "kojos": 1156
+    },
+    "iwc_virsuniu": 52602,
+    "kb": 164
+  },
+  "Pillove_A": {
+    "plotis_cm": 29.6,
+    "gylis_cm": 95.6,
+    "aukstis_cm": 59.6,
+    "dalys": {
+      "audinys": 17840,
+      "kojos": 578
+    },
+    "iwc_virsuniu": 18418,
+    "kb": 69
+  },
+  "Pillove_B": {
+    "plotis_cm": 29.1,
+    "gylis_cm": 150.0,
+    "aukstis_cm": 59.5,
+    "dalys": {
+      "audinys": 23318,
+      "kojos": 578
+    },
+    "iwc_virsuniu": 23896,
+    "kb": 85
+  }
+}
