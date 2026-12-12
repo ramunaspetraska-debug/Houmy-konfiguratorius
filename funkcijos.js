@@ -2355,7 +2355,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.86'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.87'); }
 
 // Varnelė „Pridėti 3D vaizdą (2 lapas)" pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {

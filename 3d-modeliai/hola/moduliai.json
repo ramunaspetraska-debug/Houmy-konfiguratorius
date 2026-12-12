@@ -1,0 +1,68 @@
+{
+  "Hola_CH3": {
+    "plotis_cm": 93.9,
+    "gylis_cm": 158.6,
+    "aukstis_cm": 90.2,
+    "dalys": {
+      "audinys": 70150,
+      "kojos": 3364
+    },
+    "iwc_virsuniu": 208051,
+    "kb": 328
+  },
+  "Hola_PF1": {
+    "plotis_cm": 93.3,
+    "gylis_cm": 63.0,
+    "aukstis_cm": 43.4,
+    "dalys": {
+      "audinys": 62268,
+      "kojos": 3364
+    },
+    "iwc_virsuniu": 65632,
+    "kb": 176
+  },
+  "Hola_ES3": {
+    "plotis_cm": 137.6,
+    "gylis_cm": 112.0,
+    "aukstis_cm": 90.2,
+    "dalys": {
+      "audinys": 70147,
+      "kojos": 3364
+    },
+    "iwc_virsuniu": 189943,
+    "kb": 332
+  },
+  "Hola_ES4": {
+    "plotis_cm": 202.5,
+    "gylis_cm": 112.0,
+    "aukstis_cm": 90.2,
+    "dalys": {
+      "audinys": 70238,
+      "kojos": 3364
+    },
+    "iwc_virsuniu": 308127,
+    "kb": 355
+  },
+  "Hola_A": {
+    "plotis_cm": 20.5,
+    "gylis_cm": 109.7,
+    "aukstis_cm": 60.2,
+    "dalys": {
+      "audinys": 37176,
+      "kojos": 1682
+    },
+    "iwc_virsuniu": 38858,
+    "kb": 119
+  },
+  "Hola_B": {
+    "plotis_cm": 27.1,
+    "gylis_cm": 111.3,
+    "aukstis_cm": 61.5,
+    "dalys": {
+      "audinys": 43788,
+      "kojos": 1682
+    },
+    "iwc_virsuniu": 45470,
+    "kb": 145
+  }
+}
