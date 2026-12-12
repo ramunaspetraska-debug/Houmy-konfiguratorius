@@ -1,0 +1,156 @@
+{
+  "Dizy_ES15": {
+    "plotis_cm": 92.5,
+    "gylis_cm": 111.7,
+    "aukstis_cm": 91.6,
+    "dalys": {
+      "audinys": 70002,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 155856,
+    "kb": 318
+  },
+  "Dizy_ES15_L": {
+    "plotis_cm": 118.2,
+    "gylis_cm": 112.0,
+    "aukstis_cm": 92.0,
+    "dalys": {
+      "audinys": 70002,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 165346,
+    "kb": 318
+  },
+  "Dizy_ES1": {
+    "plotis_cm": 82.5,
+    "gylis_cm": 111.7,
+    "aukstis_cm": 91.6,
+    "dalys": {
+      "audinys": 70002,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 155856,
+    "kb": 328
+  },
+  "Dizy_ES1_L": {
+    "plotis_cm": 108.2,
+    "gylis_cm": 112.0,
+    "aukstis_cm": 92.0,
+    "dalys": {
+      "audinys": 70002,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 165346,
+    "kb": 329
+  },
+  "Dizy_CH15": {
+    "plotis_cm": 92.5,
+    "gylis_cm": 165.1,
+    "aukstis_cm": 91.6,
+    "dalys": {
+      "audinys": 70003,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 274702,
+    "kb": 334
+  },
+  "Dizy_CH15_L": {
+    "plotis_cm": 117.1,
+    "gylis_cm": 165.4,
+    "aukstis_cm": 91.6,
+    "dalys": {
+      "audinys": 70004,
+      "mediena": 5570
+    },
+    "iwc_virsuniu": 285306,
+    "kb": 339
+  },
+  "Dizy_CH1": {
+    "plotis_cm": 82.5,
+    "gylis_cm": 165.1,
+    "aukstis_cm": 91.6,
+    "dalys": {
+      "audinys": 70003,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 274702,
+    "kb": 339
+  },
+  "Dizy_CH1_L": {
+    "plotis_cm": 107.1,
+    "gylis_cm": 165.4,
+    "aukstis_cm": 91.6,
+    "dalys": {
+      "audinys": 70004,
+      "mediena": 5570
+    },
+    "iwc_virsuniu": 285306,
+    "kb": 343
+  },
+  "Dizy_EN": {
+    "plotis_cm": 110.7,
+    "gylis_cm": 112.0,
+    "aukstis_cm": 89.8,
+    "dalys": {
+      "audinys": 70003,
+      "mediena": 4399
+    },
+    "iwc_virsuniu": 249745,
+    "kb": 336
+  },
+  "Dizy_ENS_L": {
+    "plotis_cm": 136.8,
+    "gylis_cm": 122.1,
+    "aukstis_cm": 92.2,
+    "dalys": {
+      "audinys": 70004,
+      "mediena": 5456
+    },
+    "iwc_virsuniu": 294240,
+    "kb": 358
+  },
+  "Dizy_PF1": {
+    "plotis_cm": 92.0,
+    "gylis_cm": 111.8,
+    "aukstis_cm": 44.8,
+    "dalys": {
+      "audinys": 20260,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 24716,
+    "kb": 83
+  },
+  "Dizy_PF2": {
+    "plotis_cm": 91.9,
+    "gylis_cm": 91.7,
+    "aukstis_cm": 44.7,
+    "dalys": {
+      "audinys": 17716,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 22172,
+    "kb": 82
+  },
+  "Dizy_PF3": {
+    "plotis_cm": 81.9,
+    "gylis_cm": 81.7,
+    "aukstis_cm": 44.7,
+    "dalys": {
+      "audinys": 17716,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 22172,
+    "kb": 89
+  },
+  "Dizy_PF4": {
+    "plotis_cm": 82.0,
+    "gylis_cm": 111.8,
+    "aukstis_cm": 44.8,
+    "dalys": {
+      "audinys": 20260,
+      "mediena": 4456
+    },
+    "iwc_virsuniu": 24716,
+    "kb": 92
+  }
+}

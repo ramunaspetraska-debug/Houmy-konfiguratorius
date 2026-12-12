@@ -1,0 +1,66 @@
+{
+  "Lazy_A": {
+    "plotis_cm": 100.8,
+    "gylis_cm": 100.0,
+    "aukstis_cm": 38.1,
+    "virsuniu": 25134,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 103
+  },
+  "Lazy_B": {
+    "plotis_cm": 100.8,
+    "gylis_cm": 125.2,
+    "aukstis_cm": 38.1,
+    "virsuniu": 28138,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 110
+  },
+  "Lazy_C": {
+    "plotis_cm": 100.8,
+    "gylis_cm": 150.2,
+    "aukstis_cm": 38.1,
+    "virsuniu": 35174,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 135
+  },
+  "Lazy_D": {
+    "plotis_cm": 125.1,
+    "gylis_cm": 125.3,
+    "aukstis_cm": 38.1,
+    "virsuniu": 48439,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 216
+  },
+  "Lazy_OP_1": {
+    "plotis_cm": 102.5,
+    "gylis_cm": 38.5,
+    "aukstis_cm": 59.9,
+    "virsuniu": 12698,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 53
+  },
+  "Lazy_OP_2": {
+    "plotis_cm": 102.5,
+    "gylis_cm": 39.3,
+    "aukstis_cm": 59.9,
+    "virsuniu": 12698,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 53
+  },
+  "Lazy_Bok_1": {
+    "plotis_cm": 35.9,
+    "gylis_cm": 103.1,
+    "aukstis_cm": 60.0,
+    "virsuniu": 15382,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 61
+  },
+  "Lazy_Bok_2": {
+    "plotis_cm": 35.9,
+    "gylis_cm": 135.9,
+    "aukstis_cm": 60.0,
+    "virsuniu": 15382,
+    "pasalinta_etikeciu_virsuniu": 22266,
+    "kb": 61
+  }
+}

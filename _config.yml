@@ -8,3 +8,6 @@ exclude:
   - .firebaserc
   - testai
   - LICENSE
+  - irankiai
+  - 3D-PLANAS.md
+  - KONFIGURATORIAUS-UZBAIGIMO-PLANAS.md

@@ -1,0 +1,150 @@
+{
+  "Muto_E15": {
+    "plotis_cm": 93.4,
+    "gylis_cm": 102.1,
+    "aukstis_cm": 68.2,
+    "dalys": {
+      "audinys": 42399,
+      "kojos": 15621
+    },
+    "iwc_virsuniu": 58020,
+    "kb": 184
+  },
+  "Muto_E15_L": {
+    "plotis_cm": 118.0,
+    "gylis_cm": 102.1,
+    "aukstis_cm": 68.2,
+    "dalys": {
+      "audinys": 66153,
+      "kojos": 17958
+    },
+    "iwc_virsuniu": 84111,
+    "kb": 267
+  },
+  "Muto_EN15_L": {
+    "plotis_cm": 119.3,
+    "gylis_cm": 102.2,
+    "aukstis_cm": 68.2,
+    "dalys": {
+      "audinys": 67137,
+      "kojos": 17958
+    },
+    "iwc_virsuniu": 85095,
+    "kb": 272
+  },
+  "Muto_EN_L": {
+    "plotis_cm": 102.6,
+    "gylis_cm": 102.2,
+    "aukstis_cm": 68.2,
+    "dalys": {
+      "audinys": 62709,
+      "kojos": 16986
+    },
+    "iwc_virsuniu": 79695,
+    "kb": 263
+  },
+  "Muto_CH15": {
+    "plotis_cm": 93.7,
+    "gylis_cm": 151.2,
+    "aukstis_cm": 68.2,
+    "dalys": {
+      "audinys": 51167,
+      "kojos": 17889
+    },
+    "iwc_virsuniu": 69056,
+    "kb": 210
+  },
+  "Muto_CH15_L": {
+    "plotis_cm": 118.3,
+    "gylis_cm": 151.1,
+    "aukstis_cm": 68.2,
+    "dalys": {
+      "audinys": 70006,
+      "kojos": 22563
+    },
+    "iwc_virsuniu": 97484,
+    "kb": 291
+  },
+  "Muto_PF1": {
+    "plotis_cm": 73.5,
+    "gylis_cm": 93.5,
+    "aukstis_cm": 41.6,
+    "dalys": {
+      "audinys": 18589,
+      "kojos": 15621
+    },
+    "iwc_virsuniu": 34210,
+    "kb": 105
+  },
+  "Muto_PF2": {
+    "plotis_cm": 93.5,
+    "gylis_cm": 73.5,
+    "aukstis_cm": 41.6,
+    "dalys": {
+      "audinys": 18589,
+      "kojos": 15621
+    },
+    "iwc_virsuniu": 34210,
+    "kb": 105
+  },
+  "Muto_STK45x21": {
+    "plotis_cm": 45.0,
+    "gylis_cm": 85.0,
+    "aukstis_cm": 20.9,
+    "dalys": {
+      "mediena": 888
+    },
+    "iwc_virsuniu": 888,
+    "kb": 6
+  },
+  "Muto_STK45x29": {
+    "plotis_cm": 45.0,
+    "gylis_cm": 85.0,
+    "aukstis_cm": 28.9,
+    "dalys": {
+      "mediena": 888
+    },
+    "iwc_virsuniu": 888,
+    "kb": 6
+  },
+  "Muto_STK85x21": {
+    "plotis_cm": 85.0,
+    "gylis_cm": 85.0,
+    "aukstis_cm": 20.9,
+    "dalys": {
+      "mediena": 888
+    },
+    "iwc_virsuniu": 888,
+    "kb": 6
+  },
+  "Muto_STK85x29": {
+    "plotis_cm": 85.0,
+    "gylis_cm": 85.0,
+    "aukstis_cm": 28.9,
+    "dalys": {
+      "mediena": 888
+    },
+    "iwc_virsuniu": 888,
+    "kb": 6
+  },
+  "Muto_STKS21": {
+    "plotis_cm": 60.0,
+    "gylis_cm": 83.6,
+    "aukstis_cm": 21.0,
+    "dalys": {
+      "mediena": 804
+    },
+    "iwc_virsuniu": 804,
+    "kb": 6
+  },
+  "Muto_STKS29": {
+    "plotis_cm": 60.0,
+    "gylis_cm": 83.6,
+    "aukstis_cm": 29.0,
+    "dalys": {
+      "mediena": 804
+    },
+    "iwc_virsuniu": 804,
+    "kb": 6
+  }
+}
