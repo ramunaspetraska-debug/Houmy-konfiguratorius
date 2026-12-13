@@ -17,6 +17,8 @@
 // vieneto kainos — ir kainos.pagalves [{ id, c, n, kiekis, vnt }] (Σ kainos.moduliai + Σ kainos.pagalves = kainos.moduliu).
 // CRM, kuri pagalvėles priima, rėmelio adrese nurodo &galimybes=pagalves; kitaip baldas su pagalvėlėmis neperkeliamas (kad jos
 // nedingtų). „ikelti" CRM gali atsiųsti išsaugotas „pagalves" (ir kainos.pagalves) — jos atkuriamos kartu su moduliais.
+// V1.91 (2026-12-13): DIZY KOJELĖS. CRM, kuri jas priima, nurodo &galimybes=…,kojeles: tada skydelyje yra pasirinkimas „DIZY kojelės", o perkeliant
+// siunčiama „kojeles" ('sviesios' / 'juodos'; nepasirinkta — lauko nėra, tik primenama). „ikelti" su „kojeles" jas atkuria. Kainos nekeičia.
 (function () {
     'use strict';
     const LEIDZIAMOS_KILMES = [
@@ -41,7 +43,9 @@
     const KUR = p.get('tikslas') === 'pasiulymas' ? 'pasiūlymą' : 'užsakymą';
     const PERKELTI = keisti ? 'Taikyti pakeitimus' : `Perkelti į ${KUR}`;
     // V1.79: ar ši CRM priima atskiras pagalvėles (&galimybes=pagalves rėmelio adrese).
-    const CRM_PAGALVES = (p.get('galimybes') || '').split(',').map(x => x.trim()).includes('pagalves');
+    const CRM_GALIMYBES = (p.get('galimybes') || '').split(',').map(x => x.trim());
+    const CRM_PAGALVES = CRM_GALIMYBES.includes('pagalves');
+    const CRM_KOJELES = CRM_GALIMYBES.includes('kojeles'); // V1.91
 
     document.documentElement.classList.add('houmy-crm');
     const siusti = (veiksmas, duomenys) => window.parent.postMessage({ tipas: TIPAS, veiksmas, duomenys: duomenys || null }, kilme);
@@ -56,7 +60,8 @@
       #crm-skydelis { border-top: 1px solid #ddd; margin-top: auto; padding: 10px 0 6px; display: flex; flex-direction: column; gap: 8px; font-size: 13px;
         position: sticky; bottom: 0; background: #fff; z-index: 2; }
       #crm-skydelis label { display: flex; flex-direction: column; gap: 3px; font-weight: bold; }
-      #crm-skydelis input { padding: 7px; border: 1px solid #ccc; border-radius: 4px; font: inherit; font-weight: normal; }
+      #crm-skydelis input, #crm-skydelis select { padding: 7px; border: 1px solid #ccc; border-radius: 4px; font: inherit; font-weight: normal; background: #fff; }
+      #crm-skydelis label[hidden] { display: none; }
       #crm-skydelis .crm-perkelti { background: #1f4d3d; color: #fff; border: 0; border-radius: 6px; padding: 11px; font-weight: bold; cursor: pointer; font-size: 14px; }
       #crm-skydelis .crm-perkelti:disabled { opacity: .6; cursor: wait; }
       #crm-skydelis .crm-antrinis { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 8px; cursor: pointer; }
@@ -161,9 +166,13 @@
     function atnaujintiInfo() {
         const info = document.getElementById('crm-pasiulymo-info');
         if (!info) return;
-        // V1.90: DIZY kojelių CRM dar nepriima — aiškiai pasakoma, kad užsakyme jos nedingtų tyliai
-        const kojeles = document.getElementById('crm-kojeles');
-        if (kojeles) kojeles.textContent = kojuTekstas(false) ? kojuTekstas(false) + '. CRM jų dar nepriima — įrašykite į užsakymą ranka.' : '';
+        // V1.91: DIZY kojelės — pasirinkimas skydelyje ir priminimas, kai nepasirinkta (perkelti galima). V1.90: CRM, kuri kojelių nepriima, —
+        // aiškiai pasakoma, kad užsakyme jos nedingtų tyliai.
+        const kojeles = document.getElementById('crm-kojeles'), kojuLaukas = document.getElementById('crm-kojeliu-laukas');
+        if (kojuLaukas) { kojuLaukas.hidden = !(CRM_KOJELES && yraDizy()); kojuLaukas.querySelector('select').value = dizyKojosPasirinktos(); }
+        if (kojeles) kojeles.textContent = CRM_KOJELES
+            ? (yraDizy() && !dizyKojosPasirinktos() ? 'Kojelės nepasirinktos — pasirinkite, jei spalva jau žinoma.' : '')
+            : kojuTekstas(false) ? kojuTekstas(false) + '. CRM jų dar nepriima — įrašykite į užsakymą ranka.' : '';
         if (!atidarytas) { info.innerHTML = ''; return; }
         const k = atidarytas.kainos;
         // V1.77: pasiūlyme 2+ baldai — CRM perkeliama po vieną; „sutarta" — tik komerciniam (su klientu sutarta bendra kaina).
@@ -269,6 +278,7 @@
             const duomenys = {
                 moduliai: moduliai(),
                 ...(pagalves.length ? { pagalves } : {}),
+                ...(CRM_KOJELES && dizyKojosPasirinktos() ? { kojeles: dizyKojosPasirinktos() } : {}), // V1.91
                 seka: generateModuleChainText(els, isMixed),
                 grupe: grupe(),
                 audinys: document.getElementById('crm-audinys').value.trim(),
@@ -330,8 +340,10 @@
         if (sel && g && Array.from(sel.options).some(o => o.value === String(g))) { sel.value = String(g); loadModel(modelSelect.value); updateOrderSummary(); updateLabels(); }
     }
     // V1.79: pagalves — CRM išsaugotos [{ id, c, kiekis }] (pasiūlymuose pagalvėlės jau yra modulių sąraše — tada nepaduodama).
-    function ikeltiModulius(m, pagalves) {
+    // V1.91: kojeles — CRM išsaugota DIZY kojelių spalva (pasiūlymuose ji — taip pat tarp modulių įrašų).
+    function ikeltiModulius(m, pagalves, kojeles) {
         const papildomos = [];
+        if (DIZY_KOJU_IRASAI[kojeles]) papildomos.push({ id: DIZY_KOJU_IRASAI[kojeles], c: 'dizy' });
         (Array.isArray(pagalves) ? pagalves : []).forEach(x => {
             const kiek = Math.min(PAGALVIU_RIBA, Math.max(0, parseInt(x && x.kiekis) || 0));
             for (let i = 0; i < kiek; i++) papildomos.push({ id: String(x.id), c: String(x.c) });
@@ -378,8 +390,9 @@
         d.id = 'crm-skydelis';
         d.innerHTML = `
           <label>Audinys <input id="crm-audinys" maxlength="120" placeholder="pvz. Loop 12"></label>
-          <div id="crm-pasiulymo-info"></div>
+          <label id="crm-kojeliu-laukas" hidden>DIZY kojelės <select><option value="">Nepasirinkta</option><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select></label>
           <div id="crm-kojeles"></div>
+          <div id="crm-pasiulymo-info"></div>
           <div id="crm-klaida" role="alert"></div>
           <div id="crm-pasiulymas" hidden>
             <b>Atidaryti pasiūlymą</b>
@@ -392,6 +405,7 @@
         document.getElementById('sidebar-right').appendChild(d);
         document.getElementById('crm-perkelti').onclick = () => perkelti(); // be argumentų — paspaudimas niekada nėra „automatinis"
         document.getElementById('crm-atidaryti').onclick = atidarytiPasiulyma;
+        document.querySelector('#crm-kojeliu-laukas select').addEventListener('change', e => { dizyKojos(e.target.value); atnaujintiInfo(); });
         document.getElementById('crm-pasiulymo-id').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); atidarytiPasiulyma(); } });
 
         // Įrankių juosta: „← Grįžti į užsakymą" pradžioje; 📂 — „Atidaryti pasiūlymą" (vietoj vietinio archyvo).
@@ -416,11 +430,13 @@
     // „Grįžti": neperkėlus pakeitimų — patvirtinimas (užsakymo forma CRM lieka nepakeista).
     function griztiIUzsakyma() {
         if (siunciama) return;
-        const pakeista = pradinisParasas !== null && parasas() !== pradinisParasas;
+        const pakeista = pradinisParasas !== null && keitimoParasas() !== pradinisParasas;
         if (pakeista && !confirm(`Sofos pakeitimai neperkelti į ${KUR}. Grįžti ir juos atmesti?`)) return;
         siusti('atsaukti');
     }
-    const prisimintiPradzia = () => setTimeout(() => { pradinisParasas = parasas(); }, 150);
+    // V1.91: ir kojelės (kainai jos įtakos neturi, todėl parasas() jų neskaičiuoja).
+    const keitimoParasas = () => parasas() + (CRM_KOJELES ? '|' + dizyKojosPasirinktos() : '');
+    const prisimintiPradzia = () => setTimeout(() => { pradinisParasas = keitimoParasas(); }, 150);
 
     // Čia sukurtas komercinio pasiūlymo nuoroda — perkeliama klientui pasiūlyta suma (kaip atidarius paruoštą pasiūlymą).
     function stebetiPasiulymoKurima() {
@@ -454,7 +470,7 @@
             const autoKlaida = automatinis ? automatinioIsdestymoKlaida(d.duomenys.moduliai) : null;
             nustatytiGrupe(d.duomenys.grupe);
             document.getElementById('crm-audinys').value = String(d.duomenys.audinys || '').slice(0, 120);
-            ikeltiModulius(d.duomenys.moduliai, d.duomenys.pagalves);
+            ikeltiModulius(d.duomenys.moduliai, d.duomenys.pagalves, d.duomenys.kojeles);
             atidarytas = null;
             const k = d.duomenys.kainos;
             if (k && k.sutarta && d.duomenys.pasiulymo_id) {
@@ -489,7 +505,8 @@
         prisimintiPradzia();
         // V1.78: CRM sužino, kad šis konfigūratorius moka pats perkelti CRM sudėtą išdėstymą (senesnės versijos tik įkelia).
         // V1.79: ir kad moka atskiras pagalvėles (CRM gali jas atsiųsti „ikelti" ir priimti „perkelti").
-        siusti('paruostas', { galimybes: ['automatinis', 'pagalves'] });
+        // V1.91: ir DIZY kojeles.
+        siusti('paruostas', { galimybes: ['automatinis', 'pagalves', 'kojeles'] });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pradeti); else pradeti();
 })();
