@@ -39,6 +39,52 @@ const createSVG = (w, h, c) => `<svg width="100%" height="100%" viewBox="0 0 ${w
 const getPrice = (w, h) => Math.floor((w + h) * 1.8 / 5) * 5;
 
 // Saugiai pašalina HTML iš vartotojo įvesto teksto (apsauga nuo XSS innerHTML laukuose)
+// ===== „i" PAAIŠKINIMAI (V1.89) =====
+// Ženklas bet kurioje vietoje: infoZenklas('tekstas') arba <button class="info-i" data-info="tekstas">i</button>.
+// Tekstas rodomas užvedus pele; paspaudus (telefone, klaviatūra) — lieka, kol paspaudžiama kitur, dar kartą ar Esc.
+function infoZenklas(tekstas) {
+    return `<button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="${escapeHtml(tekstas)}">i</button>`;
+}
+(function () {
+    let burbulas = null, rodomas = null, prisegtas = false;
+    const zenklas = (e) => (e.target instanceof Element ? e.target.closest('.info-i') : null);
+    const burbule = (e) => !!burbulas && burbulas.contains(e.target);
+    function slepti() {
+        if (burbulas) burbulas.remove();
+        if (rodomas) rodomas.setAttribute('aria-expanded', 'false');
+        rodomas = null; prisegtas = false;
+    }
+    function rodyti(z) {
+        if (rodomas === z || !z.dataset.info) return;
+        slepti();
+        if (!burbulas) { burbulas = document.createElement('div'); burbulas.id = 'info-burbulas'; burbulas.setAttribute('role', 'tooltip'); }
+        burbulas.textContent = z.dataset.info;
+        document.body.appendChild(burbulas);
+        rodomas = z;
+        z.setAttribute('aria-expanded', 'true');
+        // Po ženklu, o jei netelpa — virš jo; šonuose — per 8 px nuo lango krašto
+        const r = z.getBoundingClientRect(), w = burbulas.offsetWidth, h = burbulas.offsetHeight;
+        burbulas.style.left = Math.max(8, Math.min(r.left - 12, window.innerWidth - w - 8)) + 'px';
+        burbulas.style.top = (r.bottom + 6 + h <= window.innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+    }
+    document.addEventListener('mouseover', (e) => {
+        const z = zenklas(e);
+        if (z) rodyti(z);
+        else if (rodomas && !prisegtas && !burbule(e)) slepti();
+    });
+    document.addEventListener('click', (e) => {
+        const z = zenklas(e);
+        if (!z) { if (rodomas && !burbule(e)) slepti(); return; }
+        e.preventDefault();
+        if (rodomas === z && prisegtas) { slepti(); return; }
+        rodyti(z);
+        prisegtas = rodomas === z;
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rodomas) { e.stopPropagation(); slepti(); } }, true);
+    document.addEventListener('scroll', (e) => { if (rodomas && !burbule(e)) slepti(); }, true);
+    window.addEventListener('resize', () => { if (rodomas) slepti(); });
+})();
+
 function escapeHtml(str) {
     return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
@@ -468,7 +514,9 @@ function pagalviuTekstas(angliskai, misrus) {
         + (misrus ? x.c.toUpperCase() + ' ' : '') + (angliskai ? x.irasas.gamykla : x.irasas.trumpas)).join(' + ');
 }
 // Šoninis meniu (modulių sąrašo gale): pasirinktos kolekcijos pagalvėlės su „− kiekis +".
-// Kur pagalvėlės jau įeina į modulius — antraštė „Papildomos pagalvėlės" su paaiškinimu.
+// Kur pagalvėlės jau įeina į modulius (visos kolekcijos, išskyrus LAZY) — „Papildomos pagalvėlės": nuo V1.89 išskleidžiama
+// skiltis (iš pradžių suskleista, pakeitus kolekciją — vėl), paaiškinimas — po „i". Kliento puslapyje — kaip iki šiol.
+let pagalvesIsskleistos = ''; // kolekcija, kurios papildomos pagalvėlės dabar išskleistos
 function pagalviuMeniu(modelKey) {
     const list = document.getElementById('module-list');
     const katalogas = pagalviuKatalogas(modelKey);
@@ -476,9 +524,30 @@ function pagalviuMeniu(modelKey) {
     const atskirai = typeof PAGALVES_ATSKIRAI !== 'undefined' && PAGALVES_ATSKIRAI.includes(modelKey);
     const antraste = document.createElement('div');
     antraste.className = 'pagalves-antraste';
-    antraste.innerHTML = atskirai ? 'Pagalvėlės'
-        : 'Papildomos pagalvėlės<small>Su moduliais esančios pagalvėlės jau įskaičiuotos į jų kainą.</small>';
+    const paaiskinimas = 'Su moduliais esančios pagalvėlės jau įskaičiuotos į jų kainą.';
+    let vieta = list; // kur dedamos pagalvėlių eilutės
+    if (atskirai) antraste.innerHTML = 'Pagalvėlės';
+    else if (window.HOUMY_KLIENTO_REZIMAS) antraste.innerHTML = `Papildomos pagalvėlės<small>${paaiskinimas}</small>`;
+    else {
+        antraste.classList.add('isskleidziama');
+        antraste.innerHTML = '<button type="button" class="pagalves-mygtukas">Papildomos pagalvėlės<span class="pagalves-viso"></span></button>' + infoZenklas(paaiskinimas);
+        vieta = document.createElement('div');
+        vieta.className = 'pagalves-sarasas';
+        const mygtukas = antraste.querySelector('.pagalves-mygtukas');
+        if (pagalvesIsskleistos !== modelKey) pagalvesIsskleistos = '';
+        const rodyti = () => {
+            mygtukas.setAttribute('aria-expanded', String(pagalvesIsskleistos === modelKey));
+            vieta.classList.toggle('suskleista', pagalvesIsskleistos !== modelKey);
+        };
+        mygtukas.onclick = () => {
+            pagalvesIsskleistos = pagalvesIsskleistos === modelKey ? '' : modelKey;
+            rodyti();
+            if (pagalvesIsskleistos) antraste.scrollIntoView({ block: 'start', inline: 'start', behavior: 'smooth' });
+        };
+        rodyti();
+    }
     list.appendChild(antraste);
+    if (vieta !== list) list.appendChild(vieta);
     katalogas.forEach(p => {
         const el = document.createElement('div');
         el.className = 'pagalve-item';
@@ -493,17 +562,21 @@ function pagalviuMeniu(modelKey) {
             + `<button type="button" class="pagalve-didinti" title="Daugiau">+</button></span>`;
         el.querySelector('.pagalve-mazinti').onclick = () => keistiPagalve(modelKey, p.id, -1);
         el.querySelector('.pagalve-didinti').onclick = () => keistiPagalve(modelKey, p.id, 1);
-        list.appendChild(el);
+        vieta.appendChild(el);
     });
     atnaujintiPagalviuMeniu();
 }
 function atnaujintiPagalviuMeniu() {
+    let viso = 0;
     document.querySelectorAll('#module-list .pagalve-item').forEach(el => {
         const kiekis = pagalviuKiekiai[el.dataset.c + ':' + el.dataset.id] || 0;
+        viso += kiekis;
         el.querySelector('.pagalve-kiekis b').textContent = kiekis;
         el.classList.toggle('pasirinkta', kiekis > 0);
         el.querySelector('.pagalve-mazinti').disabled = kiekis === 0;
     });
+    const zyma = document.querySelector('#module-list .pagalves-viso');
+    if (zyma) zyma.textContent = viso || ''; // pasirinktų kiekis matomas ir suskleidus
     piestiPagalviuEile(); // V1.80: ir brėžinyje
 }
 
@@ -2355,7 +2428,22 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.88'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.89'); }
+
+// DIZY kojelės 3D vaizde: šviesus ąžuolas (pradinis) arba juodos (Ramūnas, 2026-12-13). Pasirenkama 3D ir pasiūlymo languose,
+// galioja greitajam ir tikroviškam vaizdui. Tik vaizdui: kainai ir brėžiniui įtakos neturi.
+const DIZY_KOJU_RAKTAS = 'houmyDizyKojos';
+let dizyKojuSpalva = null;
+function dizyKojos(nauja) {
+    if (nauja === 'juodos' || nauja === 'sviesios') {
+        dizyKojuSpalva = nauja;
+        try { localStorage.setItem(DIZY_KOJU_RAKTAS, nauja); } catch (e) { }
+    } else if (!dizyKojuSpalva) {
+        try { dizyKojuSpalva = localStorage.getItem(DIZY_KOJU_RAKTAS); } catch (e) { }
+    }
+    return dizyKojuSpalva === 'juodos' ? 'juodos' : 'sviesios';
+}
+const yraDizy = () => !!document.querySelector('.canvas-module[data-collection="dizy"]');
 
 // Varnelė „Pridėti 3D vaizdą (2 lapas)" pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -2390,6 +2478,8 @@ function openClientModal() {
     if (v3) v3.checked = false;
     const p3 = document.getElementById('client-3d-pastaba');
     if (p3) p3.textContent = '';
+    const kojos = document.getElementById('client-dizy-kojos');
+    if (kojos) { kojos.style.display = yraDizy() ? '' : 'none'; kojos.querySelector('select').value = dizyKojos(); }
     rodytiTikroviskoMygtuka();
 }
 
@@ -2731,36 +2821,56 @@ function rodytiTikroviskoMygtuka() {
     const btn = document.getElementById('pdf-blender-btn');
     if (!btn) return;
     btn.style.display = 'none';
-    const info = document.getElementById('pdf-blender-info');
+    const aplinka = document.getElementById('pdf-blender-aplinka');
+    if (aplinka) aplinka.style.display = 'none';
+    const info = document.getElementById('pdf-blender-info'), zenklas = document.getElementById('pdf-blender-i');
     if (info) { info.style.display = 'none'; info.textContent = ''; }
+    if (zenklas) zenklas.style.display = 'none';
     if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
     fetch('/blender/busena', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((j) => {
             if (!j || j.galima !== true) return;
             btn.style.display = '';
+            if (aplinka) aplinka.style.display = '';
             tikroviskoAudiniai = Array.isArray(j.audiniai) ? j.audiniai : [];
             atnaujintiTikroviskoInfo();
         })
         .catch(() => {});
 }
 
-// Po mygtuku — ką tikroviškas vaizdas parodys su dabartiniu baldu ir įrašytu audiniu (keičiasi rašant audinį).
+// Ką tikroviškas vaizdas parodys su dabartiniu baldu ir įrašytu audiniu (keičiasi rašant audinį) — po „i“ šalia mygtuko;
+// matoma eilutė lieka tik tada, kai reikia atkreipti dėmesį (negalima, audinys neatpažintas, baldas netelpa į kambarį).
 let tikroviskoAudiniai = [], tikroviskoInfoKlausosi = false;
 async function atnaujintiTikroviskoInfo() {
     const btn = document.getElementById('pdf-blender-btn'), info = document.getElementById('pdf-blender-info');
+    const zenklas = document.getElementById('pdf-blender-i');
     const laukas = document.getElementById('client-fabric');
     if (!btn || !info || btn.style.display === 'none') return;
     if (laukas && !tikroviskoInfoKlausosi) { laukas.addEventListener('input', atnaujintiTikroviskoInfo); tikroviskoInfoKlausosi = true; }
     try {
-        const a = (await ikelti3D()).tikroviskoVaizdoAprasas(laukas ? laukas.value : '', tikroviskoAudiniai);
-        info.textContent = a.tekstas;
-        info.style.color = a.galima ? '#5a3e8a' : '#b35c00';
-        info.style.display = '';
+        const m3 = await ikelti3D();
+        const aplinka = document.getElementById('pdf-blender-aplinka');
+        if (aplinka) aplinka.value = m3.tikroviskoAplinka();
+        btn.textContent = 'Generuoti PDF su tikrovišku 3D (~' + (m3.tikroviskoAplinka() === 'kambarys' ? '3–4' : 2) + ' min)';
+        const a = m3.tikroviskoVaizdoAprasas(laukas ? laukas.value : '', tikroviskoAudiniai);
+        info.textContent = a.demesio;
+        info.style.display = a.demesio ? '' : 'none';
+        if (zenklas) {
+            zenklas.dataset.info = a.tekstas + '.\n\nKambaryje — sienos pagal 🏠 „Mano kambarys“ matmenis, o jei jie neįvesti — standartinis kambarys; ant sienos HOUMY paveikslas.';
+            zenklas.style.display = '';
+        }
     } catch (e) {
         console.error('3D:', e);
         info.style.display = 'none';
+        if (zenklas) zenklas.style.display = 'none';
     }
+}
+
+// Tikroviško vaizdo aplinka: kambarys su HOUMY paveikslu arba baltas fonas (įsimenama; ta pati ir 3D lange).
+async function keistiTikroviskoAplinka(aplinka) {
+    try { (await ikelti3D()).tikroviskoAplinka(aplinka); } catch (e) { console.error('3D:', e); }
+    atnaujintiTikroviskoInfo();
 }
 
 // Surenka dabartinį pasiūlymą į objektą, kurį galima įrašyti į debesį (kliento nuorodai).
@@ -3213,6 +3323,8 @@ async function ruostiPDF(nustatymai) {
             (vaizdas3D.suskleista ? ' Miegama dalis parodyta suskleista.' : '') +
             // audinys įrašytas, bet vaizde jo nėra (tekstūros nėra arba greitasis vaizdas) — klientui tai turi būti aišku
             (cFabric && !vaizdas3D.audinys ? ' Pasirinkto audinio faktūra ir tikslus atspalvis vaizde neparodyti — audinys nurodytas pasiūlyme.' : '') +
+            // tikroviškas vaizdas kambaryje: aplinka — tik fonas, į pasiūlymą neįeina
+            (vaizdas3D.kambarys ? ' Kambarys' + (vaizdas3D.kambarys.matmenys ? ' (' + escapeHtml(vaizdas3D.kambarys.matmenys) + ')' : '') + ', kilimas ir kitos interjero detalės — tik vaizdui, į pasiūlymą neįeina.' : '') +
             '<br>Vaizdas iliustracinis — tikslūs matmenys nurodyti brėžinyje (1 lapas).';
         const img3D = document.getElementById('pdf-3d-img');
         img3D.src = vaizdas3D.vaizdas;

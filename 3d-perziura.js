@@ -207,10 +207,13 @@ function stiliai() {
 #perziura-3d .p3d-pastaba.svarbi { border-color:#f0c36d; background:rgba(255,248,225,0.95); }
 #perziura-3d .p3d-tikroviskas { background:#5a3e8a; color:#fff; }
 #perziura-3d .p3d-tikroviskas:disabled { background:#b3a6c9; cursor:default; }
-#perziura-3d .p3d-audinys { padding:8px 6px; border:1px solid #ccc; border-radius:4px; font-size:13px; max-width:200px; background:#fff; font-family:inherit; }
+#perziura-3d .p3d-audinys, #perziura-3d .p3d-aplinka { margin:0; padding:8px 6px; border:1px solid #ccc; border-radius:4px; font-size:13px; max-width:200px; background:#fff; font-family:inherit; }
+#perziura-3d .p3d-aplinka { width:auto; }
+#perziura-3d .p3d-kojos { position:absolute; left:10px; top:10px; z-index:1; display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.92); border:1px solid #e2e2e2; border-radius:4px; padding:4px 6px 4px 9px; font-size:13px; color:#444; }
+#perziura-3d .p3d-kojos select { width:auto; height:auto; margin:0; padding:4px 6px; font-size:13px; font-family:inherit; }
 #perziura-3d .p3d-rezultatas { position:absolute; inset:0; z-index:5; background:#fff; display:none; flex-direction:column; }
 #perziura-3d .p3d-rezultatas.atviras { display:flex; }
-#perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-audinys, #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-tikroviskas,
+#perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-audinys, #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-aplinka, #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-tikroviskas,
 #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-saugoti { display:none !important; }
 #perziura-3d .p3d-rez-juosta { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid #eee; flex:0 0 auto; flex-wrap:wrap; }
 #perziura-3d .p3d-rez-info { flex:1 1 260px; font-size:13px; color:#444; }
@@ -235,11 +238,13 @@ function kurtiLanga() {
 <div class="p3d-juosta">
   <div class="p3d-pav">3D peržiūra<small>sukite pirštu ar pele, artinkite dviem pirštais ar ratuku</small></div>
   <select class="p3d-audinys" title="Audinys tikroviškam vaizdui" style="display:none"></select>
+  <select class="p3d-aplinka" title="Tikroviško vaizdo aplinka. Kambaryje — sienos pagal 🏠 „Mano kambarys“ matmenis, o jei jie neįvesti — standartinis kambarys" style="display:none"><option value="kambarys">Kambaryje</option><option value="baltas">Baltas fonas</option></select>
   <button type="button" class="p3d-tikroviskas" style="display:none" title="Suskaičiuoti tikrovišką vaizdą (Blender) tuo kampu, kuriuo dabar pasukta sofa — apie 2–4 min">✨ Tikroviškas vaizdas</button>
   <button type="button" class="p3d-saugoti" disabled>Išsaugoti vaizdą</button>
   <button type="button" class="p3d-uzdaryti">✖ Uždaryti</button>
 </div>
 <div class="p3d-vieta">
+  <label class="p3d-kojos" style="display:none">DIZY kojelės <select><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select></label>
   <div class="p3d-busena"></div>
   <div class="p3d-pastabos"></div>
   <div class="p3d-rezultatas">
@@ -255,7 +260,9 @@ function kurtiLanga() {
     langas.querySelector('.p3d-uzdaryti').addEventListener('click', uzdaryti3D);
     langas.querySelector('.p3d-saugoti').addEventListener('click', issaugotiVaizda);
     langas.querySelector('.p3d-tikroviskas').addEventListener('click', tikroviskasVaizdasLange);
+    langas.querySelector('.p3d-kojos select').addEventListener('change', (e) => { window.dizyKojos(e.target.value); perdazyti(); });
     langas.querySelector('.p3d-audinys').addEventListener('change', (e) => { langoAudinys = e.target.value; });
+    langas.querySelector('.p3d-aplinka').addEventListener('change', (e) => { tikroviskoAplinka(e.target.value); });
     langas.querySelector('.p3d-rez-saugoti').addEventListener('click', issaugotiTikroviska);
     langas.querySelector('.p3d-rez-grizti').addEventListener('click', sleptiRezultata);
     document.addEventListener('keydown', (e) => {
@@ -340,8 +347,11 @@ const KITOS_MEDZIAGOS = {
     mediena: { color: 0xb5966d, roughness: 0.62, metalness: 0 }, // natūralus ąžuolas (pagal IWC nuotraukas)
     tamsi_mediena: { color: 0x2f2c2a, roughness: 0.5, metalness: 0 }, // STONE B2 ir D2 porankių viršus (IWC nuotraukose beveik juodas)
 };
+// DIZY kojelės — šviesus ąžuolas arba juodos (funkcijos.js dizyKojos; IWC kataloge yra ir tokios, ir tokios). MUTO staliukai — visada ąžuolas.
+const dizyKojuPasirinkimas = () => (typeof window.dizyKojos === 'function' ? window.dizyKojos() : 'sviesios');
 const medziagos = new Map();
 function medziaga(kas) {
+    if (kas === 'dizy_kojos') kas = dizyKojuPasirinkimas() === 'juodos' ? 'kojos' : 'mediena';
     const spalva = kas === 'audinys' ? audinioSpalva().spalva : null;
     const raktas = spalva ? 'audinys:' + spalva.getHexString() : kas;
     if (!medziagos.has(raktas)) {
@@ -473,8 +483,9 @@ async function surinkti(moduliai) {
         modulis.userData.failas = info.failas;
         if (info.veidrodis) modulis.scale.x = -1;
         for (const { geo, kas } of dalys) {
-            const mesh = new THREE.Mesh(geo, medziaga(kas));
-            mesh.userData.kas = kas;
+            const dalis = m.c === 'dizy' && kas === 'mediena' ? 'dizy_kojos' : kas;
+            const mesh = new THREE.Mesh(geo, medziaga(dalis));
+            mesh.userData.kas = dalis;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             modulis.add(mesh);
@@ -555,6 +566,9 @@ async function atidaryti3D() {
     rodytiTikroviskaMygtuka(false);
     atidarytoRaktas = '';
     const visi = lauko_moduliai();
+    const kojos = langas.querySelector('.p3d-kojos');
+    kojos.querySelector('select').value = dizyKojuPasirinkimas();
+    kojos.style.display = visi.some((m) => m.c === 'dizy') ? '' : 'none';
     const su3d = visi.filter((m) => MODELIAI[m.c]?.[m.id]);
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (!su3d.length) {
@@ -641,11 +655,15 @@ function piestiVaizda(taikinys, kryptis, uzrasas, fonas) {
 }
 
 // Užrašas vaizdo apačioje (tas pats greitajam ir tikroviškam vaizdui)
-function uzrasyti(ctx, uzrasas) {
+function uzrasyti(ctx, uzrasas, antVaizdo = false) { // antVaizdo — kambaryje: po užrašu šviesi juostelė, kad būtų įskaitomas
     if (!uzrasas) return;
     const srifta = (getComputedStyle(document.body).fontFamily || '').trim() || 'sans-serif';
     ctx.font = `24px ${srifta}`;
-    ctx.fillStyle = '#6f6a63';
+    if (antVaizdo) {
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.fillRect(20, VAIZDO_AUKSTIS - 64, ctx.measureText(uzrasas).width + 32, 44);
+    }
+    ctx.fillStyle = antVaizdo ? '#4a4640' : '#6f6a63';
     ctx.textBaseline = 'alphabetic';
     ctx.fillText(uzrasas, 36, VAIZDO_AUKSTIS - 32);
 }
@@ -705,8 +723,9 @@ function pasiulymoKadras(visi) {
 // ---------- Tikroviškas vaizdas (F2): Blender'is pardavėjo kompiuteryje ----------
 // Scena Blender'iui: tie patys moduliai (failas, vieta, pasukimas, veidrodis), kadras, šviesos kryptis ir spalva,
 // kaip greitajame pasiūlymo vaizde. Vietinis serveris (irankiai/vietinis-serveris.mjs) ją perduoda Blender'iui.
-// audinys — turimos IWC tekstūros id (pvz. 'cini-01') arba null (tada — viena spalva, kaip iki šiol).
-function blenderScena(taikinys, kryptis, audinys = null) {
+// audinys — turimos audinio tekstūros id (pvz. 'cini-01', DESO — 'puente-09') arba null (tada — viena spalva, kaip iki šiol).
+// kambarys — kambarioScena() arba null (baltas fonas).
+function blenderScena(taikinys, kryptis, audinys = null, kambarys3D = null) {
     const kam = kamera.clone();
     kam.aspect = VAIZDO_PLOTIS / VAIZDO_AUKSTIS;
     kam.updateProjectionMatrix();
@@ -720,19 +739,82 @@ function blenderScena(taikinys, kryptis, audinys = null) {
         kamera: { pozicija: kam.position.toArray(), taikinys: taikinys.toArray(), fov: kam.fov, plotis: VAIZDO_PLOTIS, aukstis: VAIZDO_AUKSTIS },
         saule: saule.position.toArray(), uzpildas: uzpildas ? uzpildas.position.toArray() : null,
         sviesa: { aplinka: sviesa.aplinka, saule: sviesa.saule, uzpildas: sviesa.uzpildas },
-        spalva: [spalva.r, spalva.g, spalva.b], neutrali, audinys,
+        spalva: [spalva.r, spalva.g, spalva.b], neutrali, audinys, kambarys: kambarys3D,
+        dizyKojos: dizyKojuPasirinkimas(),
         uzrasas: vaizdoUzrasas(pasirinktosPagalves()),
     };
 }
 
+// ---------- Tikroviško vaizdo aplinka: kambarys arba baltas fonas ----------
+// Pasirinkimas bendras PDF langui ir 3D langui, įsimenamas šiame kompiuteryje. Pradinis — kambarys (Ramūnas, 2026-12-13).
+// Tik tikroviškam vaizdui pardavėjo įrankyje: svetainėje kambario nėra ir greitasis 3D nesikeičia.
+const APLINKOS_RAKTAS = 'houmyTikroviskoAplinka';
+function tikroviskoAplinka(nauja) {
+    if (nauja === 'kambarys' || nauja === 'baltas') try { localStorage.setItem(APLINKOS_RAKTAS, nauja); } catch (e) { }
+    let v = nauja;
+    if (!v) try { v = localStorage.getItem(APLINKOS_RAKTAS); } catch (e) { }
+    return v === 'baltas' ? 'baltas' : 'kambarys';
+}
+
+// „Mano kambarys“ (2D, funkcijos.js: kambarys = { w, h, x, y } cm) arba null
+function ivestasKambarys() {
+    try { return kambarys && kambarys.w > 0 && kambarys.h > 0 ? kambarys : null; } catch (e) { return null; }
+}
+// Ar baldas telpa — ta pati 2D patikra, kuri rašoma po brėžiniu, kad PDF langas, vaizdas ir brėžinys sakytų tą patį
+const telpaKambaryje = () => !/netelpa/.test(kambarioInfoEilutes().join(' '));
+
+// Kambarys Blender'iui (irankiai/blender_kambarys.py). Jei įvesti „Mano kambarys“ matmenys ir baldas telpa — sienos pagal juos,
+// ten pat, kur 2D plane; kitaip — standartinis kambarys pagal baldo dydį. Kampas: jei 3D lange baldas nepasuktas — akių
+// aukščio interjero kampas, jei pasuktas — tiksliai taip, kaip pasukta. Grąžina { scena, matmenys: '400 × 300 cm' | '', netelpa }.
+function kambarioScena(kryptis) {
+    const visi = lauko_moduliai();
+    const pagrindinis = visi.find((m) => MODELIAI[m.c]?.[m.id]?.atlosas) || visi[0];
+    const k = ivestasKambarys();
+    let sienos = null, netelpa = false;
+    if (k) {
+        const p = sofa.position; // 3D modelis gali būti keliais cm didesnis už 2D — tada skriptas sieną patraukia
+        if (telpaKambaryje()) sienos = [k.x / 100 + p.x, k.y / 100 + p.z, (k.x + k.w) / 100 + p.x, (k.y + k.h) / 100 + p.z];
+        else netelpa = true;
+    }
+    return {
+        scena: {
+            priekis: sofa.userData.priekioKampas || 0,
+            posukis: THREE.MathUtils.degToRad((((pagrindinis ? pagrindinis.kampas : 0) % 90) + 90) % 90),
+            sienos, numatyta: kryptis.clone().normalize().dot(numatytasKadras().kryptis) > 0.9999,
+        },
+        matmenys: sienos ? k.w + ' × ' + k.h + ' cm' : '', netelpa,
+    };
+}
+// Ką apie kambarį pasakyti pardavėjui (ruošiant ir rezultate)
+const kambarioTekstas = (kb) => (!kb ? 'baltas fonas' : kb.matmenys ? 'kambarys ' + kb.matmenys
+    : kb.netelpa ? 'standartinis kambarys (į įvestą kambarį baldas netelpa)' : 'standartinis kambarys');
+
+// Audiniai pagal baldo gamintoją: DESO siuva Wersal, kitas kolekcijas — IWC. savi — baldo gamintojo, kiti — likę.
+function audiniaiBaldui(sarasas) {
+    const gamintojai = new Set(lauko_moduliai().map((m) => (m.c === 'deso' ? 'Wersal' : 'IWC HOME')));
+    const visi = (sarasas || []).filter(Boolean);
+    const arSavas = (a) => !a.gamintojas || !gamintojai.size || gamintojai.has(a.gamintojas);
+    return { savi: visi.filter(arSavas), kiti: visi.filter((a) => !arSavas(a)) };
+}
+
 // Audinys iš pasiūlymo lauko „Audinys“ (laisvas tekstas, pvz. „IWC Cini 01, šviesiai pilkas“) → turima tekstūra
-// ({ id, pavadinimas } iš GET /blender/busena) arba null. Pirmas atpažintas „pavadinimas + numeris“, kuriam yra tekstūra.
+// ({ id, pavadinimas, gamintojas } iš GET /blender/busena) arba null. Pirmas atpažintas „pavadinimas + numeris“, kuriam
+// yra tekstūra; jei numerio nėra — „pavadinimas + spalva“ („Allegro Ash“). Pirmiau — baldo gamintojo audiniai, kad IWC
+// kolekcijos CLOUD pavadinimas nebūtų palaikytas Wersal audiniu Cloud.
 function atpazintiAudini(tekstas, sarasas) {
-    const t = String(tekstas || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    for (const m of t.matchAll(/([a-z]+)[\s._-]*(\d{1,3})(?!\d)/g)) {
-        const id = m[1] + '-' + String(parseInt(m[2], 10)).padStart(2, '0');
-        const rastas = (sarasas || []).find((a) => a && a.id === id);
-        if (rastas) return rastas;
+    const paprastas = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const t = paprastas(tekstas), { savi, kiti } = audiniaiBaldui(sarasas);
+    for (const dalis of [savi, kiti]) {
+        for (const m of t.matchAll(/([a-z]+)[\s._-]*(\d{1,3})(?!\d)/g)) {
+            const id = m[1] + '-' + String(parseInt(m[2], 10)).padStart(2, '0');
+            const rastas = dalis.find((a) => a.id === id);
+            if (rastas) return rastas;
+        }
+        const pagalSpalva = dalis.find((a) => {
+            const z = paprastas(a.pavadinimas).match(/^([a-z]+) \d+ ([a-z ]+)$/);
+            return z && new RegExp('(^|[^a-z])' + z[1] + '[\\s._-]+' + z[2].replace(/ /g, '[\\s._-]+') + '(?![a-z])').test(t);
+        });
+        if (pagalSpalva) return pagalSpalva;
     }
     return null;
 }
@@ -742,6 +824,7 @@ function atpazintiAudini(tekstas, sarasas) {
 // pavadinimas ir etapai — kitam darbui (3D lango „Tikroviškas vaizdas“); be jų — kaip pasiūlymui.
 const ETAPAI = ['Ruošiamas baldas', 'Skaičiuojamas tikroviškas vaizdas', 'Ruošiamas PDF'];
 function pasiulymoEiga({ pavadinimas = 'Ruošiamas pasiūlymas su tikrovišku 3D', etapai = ETAPAI } = {}) {
+    const trukme = tikroviskoAplinka() === 'kambarys' ? '3–4' : '2';
     const d = document.createElement('div');
     d.className = 'p3d-eiga';
     d.setAttribute('role', 'dialog');
@@ -752,7 +835,7 @@ function pasiulymoEiga({ pavadinimas = 'Ruošiamas pasiūlymas su tikrovišku 3D
         '<ol class="etapai" style="margin:0 0 8px; padding-left:22px; font-size:14px; line-height:1.7;">' + etapai.map(() => '<li></li>').join('') + '</ol>' +
         '<div class="audinys" style="font-size:13px; color:#333; margin:0 0 6px;"></div>' +
         '<div class="laikas" style="font-size:26px; text-align:center; margin:4px 0;">0 s</div>' +
-        '<div style="font-size:13px; color:#555; text-align:center;">Paprastai užtrunka apie 2 min. Kol ruošiama, baldo keisti negalima.</div>' +
+        '<div style="font-size:13px; color:#555; text-align:center;">Paprastai užtrunka apie ' + trukme + ' min. Kol ruošiama, baldo keisti negalima.</div>' +
         '<div style="text-align:center; margin-top:14px;"><button type="button" class="atsaukti" style="padding:8px 16px; background:#6c757d; color:#fff; border:none; border-radius:4px; cursor:pointer;">Atšaukti</button></div></div>';
     d.querySelector('.pavadinimas').textContent = pavadinimas;
     document.body.appendChild(d);
@@ -830,8 +913,16 @@ async function uzsakytiBlender(scena, signalas) {
 
 // Blender'io vaizdas (permatomas fonas) → baltas fonas, kaip greitajame pasiūlymo vaizde, išblukinti šešėlio kraštai
 // ir užrašas apačioje. Grąžina 1600 × 1000 drobę.
-async function sudetiTikroviskaVaizda(duomenys, uzrasas) {
+async function sudetiTikroviskaVaizda(duomenys, uzrasas, kambaryje = false) {
     const paveikslas = await createImageBitmap(duomenys);
+    if (kambaryje) { // pilnas vaizdas su aplinka — fono ir blukinimo nereikia
+        const d = document.createElement('canvas');
+        d.width = VAIZDO_PLOTIS; d.height = VAIZDO_AUKSTIS;
+        const c = d.getContext('2d');
+        c.drawImage(paveikslas, 0, 0, VAIZDO_PLOTIS, VAIZDO_AUKSTIS);
+        uzrasyti(c, uzrasas, true);
+        return d;
+    }
     const sluoksnis = document.createElement('canvas');
     sluoksnis.width = VAIZDO_PLOTIS; sluoksnis.height = VAIZDO_AUKSTIS;
     const sctx = sluoksnis.getContext('2d', { willReadFrequently: true });
@@ -860,15 +951,26 @@ function uzrasasSuAudiniu(audinys) {
 // kompiuteryje (3d-audiniai/), vaizde — tas audinys (tada grąžinama ir audinys: pavadinimas); kitaip — spalva.
 // Ką tikroviškas vaizdas parodys su dabartiniu baldu ir įrašytu audiniu — pasiūlymo lange, prieš paspaudžiant mygtuką
 // (Codex planas, 2026-12-11). Tos pačios taisyklės kaip pasiulymoVaizdasBlender. sarasas — /blender/busena audiniai.
+// demesio — trumpas įspėjimas, kuris lange lieka matomas (visas tekstas — po „i“); '' — viskas kaip tikėtasi.
 function tikroviskoVaizdoAprasas(audinioTekstas, sarasas) {
     const g = ar3DGalimas();
-    if (!g.galima) return { galima: false, tekstas: 'Tikroviškas 3D šiam baldui negalimas. ' + g.priezastis };
+    if (!g.galima) {
+        const t = 'Tikroviškas 3D šiam baldui negalimas. ' + g.priezastis;
+        return { galima: false, tekstas: t.replace(/\.$/, ''), demesio: t };
+    }
     const kolekcijos = [...new Set(lauko_moduliai().map((m) => String(m.c || '').toUpperCase()))].join(' + ');
     const audinys = atpazintiAudini(audinioTekstas, sarasas);
-    if (audinys) return { galima: true, tekstas: 'Tikroviškame 3D: ' + kolekcijos + ' su ' + audinys.pavadinimas + ' gamintojo tekstūra' };
-    return { galima: true, tekstas: 'Tikroviškame 3D: ' + kolekcijos + ' — ' +
-        (String(audinioTekstas || '').trim() ? 'šio audinio tekstūros nėra, ' : 'audinys nenurodytas, ') +
-        (audinioSpalva().neutrali ? 'bus neutrali spalva' : 'bus pasirinkta spalva (orientacinė)') };
+    const k = tikroviskoAplinka() === 'kambarys' ? ivestasKambarys() : null;
+    const telpa = k && telpaKambaryje();
+    const kur = tikroviskoAplinka() === 'baltas' ? '' : ' · ' + kambarioTekstas({ matmenys: telpa ? k.w + ' × ' + k.h + ' cm' : '', netelpa: k && !telpa });
+    const irasytas = !!String(audinioTekstas || '').trim();
+    const spalva = audinioSpalva().neutrali ? 'neutrali spalva' : 'pasirinkta spalva (orientacinė)';
+    const demesio = [];
+    if (!audinys && irasytas) demesio.push('Šio audinio tekstūros nėra — tikroviškame 3D bus ' + spalva + '.');
+    if (k && !telpa) demesio.push('Į įvestą kambarį baldas netelpa — tikroviškame 3D bus standartinis kambarys.');
+    return { galima: true, demesio: demesio.join(' '), tekstas: 'Tikroviškame 3D: ' + kolekcijos +
+        (audinys ? ' su ' + audinys.pavadinimas + ' gamintojo tekstūra'
+            : ' — ' + (irasytas ? 'šio audinio tekstūros nėra' : 'audinys nenurodytas') + ', bus ' + spalva) + kur };
 }
 
 async function pasiulymoVaizdasBlender(eiga, audinioTekstas = '') {
@@ -884,11 +986,12 @@ async function pasiulymoVaizdasBlender(eiga, audinioTekstas = '') {
     } catch (e) {
         if (eiga.signalas.aborted) throw atsauktaKlaida(); // kitaip — be audinio; serverio klaidą parodys užklausa žemiau
     }
-    const scena = blenderScena(taikinys, kryptis, audinys ? audinys.id : null);
+    const kb = tikroviskoAplinka() === 'kambarys' ? kambarioScena(kryptis) : null;
+    const scena = blenderScena(taikinys, kryptis, audinys ? audinys.id : null, kb ? kb.scena : null);
     if (audinys) scena.uzrasas = uzrasasSuAudiniu(audinys);
-    eiga.audinys(audinys ? 'Audinys vaizde: ' + audinys.pavadinimas + ' (gamintojo tekstūra)'
+    eiga.audinys((audinys ? 'Audinys vaizde: ' + audinys.pavadinimas + ' (gamintojo tekstūra)'
         : (String(audinioTekstas || '').trim() ? 'Šio audinio tekstūros nėra — vaizde ' : 'Audinys nenurodytas — vaizde ') +
-          (scena.neutrali ? 'neutrali spalva' : 'pasirinkta spalva'));
+          (scena.neutrali ? 'neutrali spalva' : 'pasirinkta spalva')) + ' · ' + kambarioTekstas(kb));
     const pradinis = isdestymoRaktas(visi) + '#' + spalvosRaktas();
     if (eiga.signalas.aborted) throw atsauktaKlaida();
     eiga.etapas(2);
@@ -898,11 +1001,11 @@ async function pasiulymoVaizdasBlender(eiga, audinioTekstas = '') {
         throw new Error('kol ruoštas vaizdas, baldas ar spalva buvo pakeisti — paspauskite mygtuką dar kartą');
     }
     eiga.etapas(3);
-    const galutine = await sudetiTikroviskaVaizda(duomenys, scena.uzrasas);
+    const galutine = await sudetiTikroviskaVaizda(duomenys, scena.uzrasas, !!kb);
     return {
         vaizdas: galutine.toDataURL('image/jpeg', 0.92), pagalves: pasirinktosPagalves().length > 0, papildomosPagalves: papildomosPagalves(pasirinktosPagalves()), kampasIsLango: isLango,
         neutrali: audinys ? false : scena.neutrali, audinys: audinys ? audinys.pavadinimas : null, suskleista: yraIsskleistu(),
-        sekundes,
+        sekundes, kambarys: kb ? { matmenys: kb.matmenys } : null,
     };
 }
 
@@ -912,7 +1015,7 @@ async function pasiulymoVaizdasBlender(eiga, audinioTekstas = '') {
 // jį galima išsaugoti JPG. Pasiūlymo laukas „Audinys“ nekeičiamas (iš jo tik parenkamas pradinis audinys).
 // Svetainėje internete mygtuko nėra: rodomas tik localhost, kai vietinis serveris sako, kad Blender'is yra.
 const LANGO_ETAPAI = ['Ruošiamas baldas', 'Skaičiuojamas tikroviškas vaizdas', 'Rodomas vaizdas'];
-let tikroviskoSarasas = null; // /blender/busena audiniai ({ id, pavadinimas })
+let tikroviskoSarasas = null; // /blender/busena audiniai ({ id, pavadinimas, gamintojas })
 let langoAudinys = '', laukoAudinys = null; // 3D lange pasirinktas audinio id ('' — be faktūros); paskutinis lauko audinys
 let tikroviskasRuosiamas = false, tikroviskaDrobe = null;
 
@@ -928,8 +1031,8 @@ async function tikroviskoBusena() {
 // rodyti: false — paslėpti; true — parodyti, jei šiame kompiuteryje veikia įrankis su Blender'iu.
 // galima: false — visi moduliai turi turėti 3D (kitaip vaizdas rodytų kitokį baldą), mygtukas tada neaktyvus.
 async function rodytiTikroviskaMygtuka(rodyti, galima = true) {
-    const btn = langas.querySelector('.p3d-tikroviskas'), sel = langas.querySelector('.p3d-audinys');
-    if (!rodyti) { btn.style.display = 'none'; sel.style.display = 'none'; return; }
+    const btn = langas.querySelector('.p3d-tikroviskas'), sel = langas.querySelector('.p3d-audinys'), apl = langas.querySelector('.p3d-aplinka');
+    if (!rodyti) { btn.style.display = 'none'; sel.style.display = 'none'; apl.style.display = 'none'; return; }
     const sarasas = await tikroviskoBusena();
     if (!sarasas || !langas.classList.contains('atvira')) return;
     tikroviskoSarasas = sarasas;
@@ -937,18 +1040,23 @@ async function rodytiTikroviskaMygtuka(rodyti, galima = true) {
     let lauke = '';
     try { const a = atpazintiAudini(document.getElementById('client-fabric')?.value, sarasas); lauke = a ? a.id : ''; } catch (e) { }
     if (lauke !== laukoAudinys) { laukoAudinys = lauke; langoAudinys = lauke; }
-    if (langoAudinys && !sarasas.some((a) => a.id === langoAudinys)) langoAudinys = '';
+    // Sąraše — baldo gamintojo audiniai (ir lauke įrašytas, jei jis kito gamintojo)
+    const { savi, kiti } = audiniaiBaldui(sarasas);
+    const rodomi = [...savi, ...kiti.filter((a) => a.id === lauke)];
+    if (langoAudinys && !rodomi.some((a) => a.id === langoAudinys)) langoAudinys = rodomi.some((a) => a.id === lauke) ? lauke : '';
     sel.innerHTML = '';
     const be = document.createElement('option');
     be.value = '';
     be.textContent = audinioSpalva().neutrali ? 'Be audinio (neutrali spalva)' : 'Be audinio (paletės spalva)';
     sel.appendChild(be);
-    sarasas.forEach((a) => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.pavadinimas; sel.appendChild(o); });
+    rodomi.forEach((a) => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.pavadinimas; sel.appendChild(o); });
     sel.value = langoAudinys;
     btn.disabled = !galima;
     btn.title = galima ? 'Suskaičiuoti tikrovišką vaizdą (Blender) tuo kampu, kuriuo dabar pasukta sofa — apie 2–4 min'
         : 'Ne visi moduliai turi 3D — tikroviškas vaizdas rodytų kitokį baldą';
+    apl.value = tikroviskoAplinka();
     sel.style.display = '';
+    apl.style.display = '';
     btn.style.display = '';
 }
 
@@ -974,19 +1082,20 @@ async function tikroviskasVaizdasLange() {
     const kryptis = kamera.position.clone().sub(valdymas.target).normalize();
     const eiga = pasiulymoEiga({ pavadinimas: 'Ruošiamas tikroviškas 3D vaizdas', etapai: LANGO_ETAPAI });
     try {
-        const scena = blenderScena(taikinys, kryptis, audinys ? audinys.id : null);
+        const kb = tikroviskoAplinka() === 'kambarys' ? kambarioScena(kryptis) : null;
+        const scena = blenderScena(taikinys, kryptis, audinys ? audinys.id : null, kb ? kb.scena : null);
         if (audinys) scena.uzrasas = uzrasasSuAudiniu(audinys);
-        const kas = audinys ? 'audinys ' + audinys.pavadinimas + ' (gamintojo tekstūra)' : (scena.neutrali ? 'be audinio, neutrali spalva' : 'be audinio, paletės spalva');
+        const kas = (audinys ? 'audinys ' + audinys.pavadinimas + ' (gamintojo tekstūra)' : (scena.neutrali ? 'be audinio, neutrali spalva' : 'be audinio, paletės spalva')) + ' · ' + kambarioTekstas(kb);
         eiga.audinys('Vaizde: ' + kas);
         if (eiga.signalas.aborted) throw atsauktaKlaida();
         eiga.etapas(2);
         const { duomenys, sekundes } = await uzsakytiBlender(scena, eiga.signalas);
         eiga.etapas(3);
-        tikroviskaDrobe = await sudetiTikroviskaVaizda(duomenys, scena.uzrasas);
+        tikroviskaDrobe = await sudetiTikroviskaVaizda(duomenys, scena.uzrasas, !!kb);
         const r = langas.querySelector('.p3d-rezultatas');
         r.querySelector('img').src = tikroviskaDrobe.toDataURL('image/jpeg', 0.92);
         const trukme = sekundes ? ' · skaičiuota ' + (sekundes >= 60 ? Math.floor(sekundes / 60) + ' min ' : '') + Math.round(sekundes % 60) + ' s' : '';
-        r.querySelector('.p3d-rez-info').textContent = 'Tikroviškas vaizdas · ' + kas + trukme + '. Kampas — kaip pasukote 3D lange.';
+        r.querySelector('.p3d-rez-info').textContent = 'Tikroviškas vaizdas · ' + kas + trukme + (kb && kb.scena.numatyta ? '. Kampas — interjero (3D lange baldo nepasukote).' : '. Kampas — kaip pasukote 3D lange.');
         r.classList.add('atviras');
         langas.classList.add('rodomas-rezultatas');
     } catch (e) {
@@ -1017,6 +1126,6 @@ function issaugotiTikroviska() {
 
 // Kraunama tik paspaudus „3D" arba pažymėjus „Pridėti 3D vaizdą" (funkcijos.js: ikelti3D()),
 // kad Three.js nelėtintų konfigūratoriaus.
-export { atidaryti3D, uzdaryti3D, ar3DGalimas, pasiulymoVaizdas3D, pasiulymoVaizdasBlender, pasiulymoEiga, atpazintiAudini, tikroviskoVaizdoAprasas };
+export { atidaryti3D, uzdaryti3D, ar3DGalimas, pasiulymoVaizdas3D, pasiulymoVaizdasBlender, pasiulymoEiga, atpazintiAudini, tikroviskoVaizdoAprasas, tikroviskoAplinka };
 window.atidaryti3D = atidaryti3D;
 window.uzdaryti3D = uzdaryti3D;

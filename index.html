@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=1.81">
+    <link rel="stylesheet" href="styles.css?v=1.89">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -278,13 +278,20 @@
             <input type="text" id="client-delivery" placeholder="Pristatymo sąlygos" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
             <textarea id="client-additional" placeholder="Papildoma informacija" rows="3" style="padding:10px; border:1px solid #ccc; border-radius:4px; font-family: inherit; resize: vertical;"></textarea>
             <!-- 3D lapas pasiūlyme -->
-            <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; cursor:pointer; line-height:1.35;">
-                <input type="checkbox" id="client-3d" onchange="pasiulymo3DVarnele(this)" style="margin-top:2px;">
-                <span>Pridėti 3D vaizdą (2 lapas)
-                    <small style="display:block; color:#888;">Tik PDF. Kampas — kaip paskutinį kartą pasukote 3D lange, kitaip — iš priekio.</small>
-                    <small id="client-3d-pastaba" style="display:block; color:#b35c00;"></small>
-                </span>
-            </label>
+            <div style="font-size:13px; line-height:1.35;">
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                        <input type="checkbox" id="client-3d" onchange="pasiulymo3DVarnele(this)" style="margin:0;">
+                        <span>Pridėti 3D vaizdą (2 lapas)</span>
+                    </label>
+                    <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="Tik PDF. Kampas — kaip paskutinį kartą pasukote 3D lange, kitaip — iš priekio.">i</button>
+                    <!-- V1.89: tik kai darbo lauke yra DIZY -->
+                    <label id="client-dizy-kojos" style="display:none; margin-left:auto;">DIZY kojelės vaizde
+                        <select onchange="dizyKojos(this.value)" style="width:auto; height:auto; margin:0 0 0 4px; font-weight:normal; padding:4px 6px; border:1px solid #ccc; border-radius:4px; background:#fff; font-family:inherit;"><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select>
+                    </label>
+                </div>
+                <small id="client-3d-pastaba" style="display:block; color:#b35c00;"></small>
+            </div>
 
             <div id="proposal-link-result" style="display:none; background:#eef7ff; border:1px solid #b8daff; border-radius:6px; padding:12px;">
                 <div style="font-size:12px; font-weight:bold; color:#0056b3; margin-bottom:6px;">✅ Nuoroda klientui sukurta (nukopijuota į iškarpinę):</div>
@@ -300,10 +307,12 @@
                 <button id="create-proposal-link-btn" onclick="createClientProposalLink(this)" style="padding:10px 15px; background:#007bff; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">☁️ Sukurti nuorodą klientui</button>
                 <button onclick="generatePDFWithDetails()" style="padding:10px 15px; background:#28a745; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Generuoti PDF</button>
                 <!-- F2: tik pardavėjo kompiuteryje, kai veikia vietinis serveris su Blender'iu -->
-                <button id="pdf-blender-btn" onclick="generatePDFWithDetails({ blender: true })" title="PDF su 3D vaizdu, suskaičiuotu Blender'yje (tas pats 2 lapas, apie 2 min)" style="display:none; padding:10px 15px; background:#5a3e8a; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Generuoti PDF su tikrovišku 3D (~2 min)</button>
+                <select id="pdf-blender-aplinka" onchange="keistiTikroviskoAplinka(this.value)" aria-label="Tikroviško vaizdo aplinka" style="display:none; width:auto; height:auto; margin:0; font-weight:normal; padding:9px 6px; border:1px solid #ccc; border-radius:4px; background:#fff; font-family:inherit;"><option value="kambarys">Kambaryje</option><option value="baltas">Baltas fonas</option></select>
+                <button id="pdf-blender-btn" onclick="generatePDFWithDetails({ blender: true })" title="PDF su 3D vaizdu, suskaičiuotu Blender'yje (tas pats 2 lapas, apie 2–4 min)" style="display:none; padding:10px 15px; background:#5a3e8a; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Generuoti PDF su tikrovišku 3D (~2 min)</button>
+                <!-- Ką tikroviškas vaizdas parodys — po „i“; eilutėje žemiau lieka tik tai, į ką reikia atkreipti dėmesį -->
+                <button type="button" id="pdf-blender-i" class="info-i" aria-label="Ką parodys tikroviškas vaizdas" aria-expanded="false" style="display:none; align-self:center;">i</button>
             </div>
-            <!-- F2: ką tikroviškas vaizdas parodys — rodoma tik kartu su mygtuku aukščiau -->
-            <div id="pdf-blender-info" style="display:none; font-size:12px; color:#5a3e8a; text-align:right;"></div>
+            <div id="pdf-blender-info" style="display:none; font-size:12px; color:#b35c00; text-align:right;"></div>
         </div>
     </div>
 
@@ -387,12 +396,12 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.88"></script>
+    <script src="duomenys.js?v=1.89"></script>
 
-    <script src="funkcijos.js?v=1.88"></script>
+    <script src="funkcijos.js?v=1.89"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=1.83"></script>
+    <script src="meniu-breziniai.js?v=1.89"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
