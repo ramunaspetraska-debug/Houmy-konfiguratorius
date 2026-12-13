@@ -447,6 +447,9 @@ function atvaizduotiKlientoPasiulyma(p) {
     let audinys = "";
     if (komercinis && p.fabricName) audinys += '<div><b>Audinys:</b> ' + saugusTekstas(p.fabricName) + '</div>';
     if (grupesTekstas) audinys += '<div><b>Audinio grupė:</b> ' + saugusTekstas(grupesTekstas) + '</div>';
+    // V1.90: pasirinktos DIZY kojelės (atkurtos kartu su deriniu) — kaip PDF
+    const kojeles = typeof kojuTekstas === "function" ? kojuTekstas(false).split(": ") : [];
+    if (kojeles.length === 2) audinys += '<div><b>' + saugusTekstas(kojeles[0]) + ':</b> ' + saugusTekstas(kojeles[1]) + '</div>';
 
     let terminai = "";
     if (komercinis && p.term) terminai += '<div style="margin-top:4px;">• Gamybos terminas: <b>' + saugusTekstas(p.term) + '</b></div>';

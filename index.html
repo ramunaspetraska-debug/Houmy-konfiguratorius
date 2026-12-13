@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=1.89">
+    <link rel="stylesheet" href="styles.css?v=1.90">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -285,9 +285,9 @@
                         <span>Pridėti 3D vaizdą (2 lapas)</span>
                     </label>
                     <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="Tik PDF. Kampas — kaip paskutinį kartą pasukote 3D lange, kitaip — iš priekio.">i</button>
-                    <!-- V1.89: tik kai darbo lauke yra DIZY -->
-                    <label id="client-dizy-kojos" style="display:none; margin-left:auto;">DIZY kojelės vaizde
-                        <select onchange="dizyKojos(this.value)" style="width:auto; height:auto; margin:0 0 0 4px; font-weight:normal; padding:4px 6px; border:1px solid #ccc; border-radius:4px; background:#fff; font-family:inherit;"><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select>
+                    <!-- V1.89: tik kai darbo lauke yra DIZY; V1.90: saugoma su deriniu, pasirinktos rašomos ir PDF -->
+                    <label id="client-dizy-kojos" style="display:none; margin-left:auto;">DIZY kojelės
+                        <select onchange="dizyKojos(this.value)" style="width:auto; height:auto; margin:0 0 0 4px; font-weight:normal; padding:4px 6px; border:1px solid #ccc; border-radius:4px; background:#fff; font-family:inherit;"><option value="">Nepasirinkta</option><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select>
                     </label>
                 </div>
                 <small id="client-3d-pastaba" style="display:block; color:#b35c00;"></small>
@@ -396,19 +396,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.89"></script>
+    <script src="duomenys.js?v=1.90"></script>
 
-    <script src="funkcijos.js?v=1.89"></script>
+    <script src="funkcijos.js?v=1.90"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=1.89"></script>
+    <script src="meniu-breziniai.js?v=1.90"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=1.79"></script>
+    <script src="crm-rezimas.js?v=1.90"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=1.84"></script>
+    <script type="module" src="firebase-init.js?v=1.90"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>

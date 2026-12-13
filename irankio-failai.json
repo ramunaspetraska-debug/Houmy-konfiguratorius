@@ -1,0 +1,742 @@
+{
+ "versija": "1.90",
+ "reikia": 1,
+ "failai": {
+  "3d-modeliai/cloud/Cloud_A.glb": {
+   "sha256": "484f58d237a2d2d2b72149d36b46eb10445d9fd9a72d08ff869cd52863540900",
+   "dydis": 144152
+  },
+  "3d-modeliai/cloud/Cloud_B.glb": {
+   "sha256": "146014fc4945adb8fea25e81c1525b17c70827ec8f9741217d4991eb22589a07",
+   "dydis": 145256
+  },
+  "3d-modeliai/cloud/Cloud_C.glb": {
+   "sha256": "49739f733fd6cf7c1ec46306a16880219f78e42c503cb1453a48515586fc8114",
+   "dydis": 152980
+  },
+  "3d-modeliai/cloud/Cloud_CH3.glb": {
+   "sha256": "904a93918057a0db599dc9e9e634757718b5ceff9d679dd4fd92c739fe6f7eae",
+   "dydis": 324208
+  },
+  "3d-modeliai/cloud/Cloud_CH4.glb": {
+   "sha256": "063844cefb5f63619546468f5b3dd6c9f1a16a89f09660188df5843e23bfe2e9",
+   "dydis": 324104
+  },
+  "3d-modeliai/cloud/Cloud_E1.glb": {
+   "sha256": "f9aa78d8c2efa4db71cb70c7bc82b81c633f2aa5009ef3ddcef3b0f1a745b10c",
+   "dydis": 337544
+  },
+  "3d-modeliai/cloud/Cloud_E15.glb": {
+   "sha256": "a92b24a67a524036ca831594869399539c6ec387ccce0cf41a46a63820c59821",
+   "dydis": 335116
+  },
+  "3d-modeliai/cloud/Cloud_E2.glb": {
+   "sha256": "ed82a4118733d12ac76c3a5d36a4eda63060c038f55f2ad90d106d15de95de05",
+   "dydis": 334736
+  },
+  "3d-modeliai/cloud/Cloud_EN.glb": {
+   "sha256": "ea74b564d7c1dce96d8cdbb583907ba50cc3be03829c815d32d903c62539419f",
+   "dydis": 370360
+  },
+  "3d-modeliai/cloud/Cloud_ES25.glb": {
+   "sha256": "4c0c48d059bc9a3c1b701e62a4dae7f277ded6dd1f8c4bbefc2d8d983b95a286",
+   "dydis": 328292
+  },
+  "3d-modeliai/cloud/Cloud_ES3.glb": {
+   "sha256": "2d2559baf023cdccbd8793d5fef177f9828312c454e3b8151083eaded6a8453d",
+   "dydis": 403024
+  },
+  "3d-modeliai/cloud/Cloud_ES4.glb": {
+   "sha256": "92ea50e7e7d2e06ffd2972395a41c4349abf83e14dd52197d4b40ef31910670e",
+   "dydis": 398472
+  },
+  "3d-modeliai/cloud/Cloud_PF100.glb": {
+   "sha256": "fbaae339223827646d3da1798dbf3ccbea6f596bf1bd76786c82480d31478b8b",
+   "dydis": 204508
+  },
+  "3d-modeliai/cloud/Cloud_PF3.glb": {
+   "sha256": "ebbe7b0cf3beb67af52fedcd3c6a46738238e80da5fb9616d70a23c728aabe86",
+   "dydis": 218976
+  },
+  "3d-modeliai/cloud/Cloud_PF4.glb": {
+   "sha256": "27e848d15e8a44e4468d39f5c1599756739398f2e68c18dfbf280358d5ec64f4",
+   "dydis": 217396
+  },
+  "3d-modeliai/cloud/Cloud_PF5.glb": {
+   "sha256": "b64b8ceaab8ded4bd7be67e2c389e2fb1b34c29d2e1c357a54fbd669f7dc15c9",
+   "dydis": 218712
+  },
+  "3d-modeliai/cloud/Cloud_PF80.glb": {
+   "sha256": "eb2672a16a45f47f6ab1a60952b975fd92d24d6874f0525a2dc1aee3c56f53ab",
+   "dydis": 86056
+  },
+  "3d-modeliai/cloud/moduliai.json": {
+   "sha256": "14183460be8a8fa610ad554988618fe562bc62e2930aeabdb3871b611c10bc6c",
+   "dydis": 3392
+  },
+  "3d-modeliai/core/Core_CH1.glb": {
+   "sha256": "2e82bf25bd98cd428e23ccd0631283b7c80ab4d32952cdc8d60593d978cbcd04",
+   "dydis": 310896
+  },
+  "3d-modeliai/core/Core_CH15.glb": {
+   "sha256": "9146e50465a856a050fbf0344c511f4fab04b164b919e977fe8ba50afb1a58e4",
+   "dydis": 304448
+  },
+  "3d-modeliai/core/Core_CH15_A.glb": {
+   "sha256": "f76df19e40409020490c41ac5d1876e4e6492773b1a4c2ceaa03a96d0b8f883e",
+   "dydis": 328820
+  },
+  "3d-modeliai/core/Core_CH15_B.glb": {
+   "sha256": "20ece8b129042dc2d3362de99f70d78b586717e2e8877d6db6b924f5a87309a2",
+   "dydis": 330700
+  },
+  "3d-modeliai/core/Core_CH15_K.glb": {
+   "sha256": "bb305a387dcb8dfaef03e585a2e68f9c317973d831d1507ee624491f9c35d56a",
+   "dydis": 307292
+  },
+  "3d-modeliai/core/Core_CH1_A.glb": {
+   "sha256": "50c98b0f2683532a97678ef82bd342754dfb68da699baf09995ff29348120be6",
+   "dydis": 334112
+  },
+  "3d-modeliai/core/Core_CH1_B.glb": {
+   "sha256": "03fa20d7df29ae7a7e338222a2e8b01616e8905c55a07b80b22b05fcb64dda0c",
+   "dydis": 335772
+  },
+  "3d-modeliai/core/Core_CH1_K.glb": {
+   "sha256": "49b1af428aea63c457393a9c29a67df76e874b23db3a589dd1644a5e16b80d4c",
+   "dydis": 310408
+  },
+  "3d-modeliai/core/Core_EN.glb": {
+   "sha256": "11e446eb5a1030e36fa31a7e3153944324c15cbab411ec266c84f4e80d0e3ee5",
+   "dydis": 352624
+  },
+  "3d-modeliai/core/Core_EN2.glb": {
+   "sha256": "63ea86340c60c696c62b75c8cc21aa75269fa2189b660a3b4685b49e97a4bbc0",
+   "dydis": 349368
+  },
+  "3d-modeliai/core/Core_ES15.glb": {
+   "sha256": "4b472e1f6143b1f7c287085ff5ef9da98abd149a273733bf0da6af85cdbbaa46",
+   "dydis": 316764
+  },
+  "3d-modeliai/core/Core_ES15_A.glb": {
+   "sha256": "4aa59c94f134835ff1debb8a36bbf9c0084dbc305edbf4460d4bdc72bd6a3981",
+   "dydis": 341032
+  },
+  "3d-modeliai/core/Core_ES15_B.glb": {
+   "sha256": "4a2b144acfdb723d869133fae544551e902747d7fb3fc0bea6ebf5e35eb47a98",
+   "dydis": 345052
+  },
+  "3d-modeliai/core/Core_ES15_K.glb": {
+   "sha256": "e9b6b4f639150f27a4fbd7275052eadd1daef7bf902a51ad96baeb2642aae34b",
+   "dydis": 317456
+  },
+  "3d-modeliai/core/Core_ESF2.glb": {
+   "sha256": "abe64feef3d97060ce959f19af89eb1d368496e988c81dbab68ab874bec8d0a0",
+   "dydis": 324388
+  },
+  "3d-modeliai/core/Core_ESF25.glb": {
+   "sha256": "25a6d88e3d34c49ef987e36e68751771be244c6a8263d588c6cfba15df5852e1",
+   "dydis": 315768
+  },
+  "3d-modeliai/core/Core_ESF25_A.glb": {
+   "sha256": "30dc7460358714a343f8d0b03dce333d6c8f470d5c4513918beb7dfd9a49526f",
+   "dydis": 332420
+  },
+  "3d-modeliai/core/Core_ESF25_B.glb": {
+   "sha256": "893a1414586154e3d04c05a46784bc780dbe6e687a273bc20da57332d4639b15",
+   "dydis": 335592
+  },
+  "3d-modeliai/core/Core_ESF25_K.glb": {
+   "sha256": "0699ade45b77eb6d7e8c46edd0d7c69f49356ee63a5326890a5c6ad8e45a15d8",
+   "dydis": 315700
+  },
+  "3d-modeliai/core/Core_ESF2_A.glb": {
+   "sha256": "92fcde3a4c3e7ef17a89fa4dfe2b08fe8e822888b92c8c04d7f735790480baf2",
+   "dydis": 339944
+  },
+  "3d-modeliai/core/Core_ESF2_B.glb": {
+   "sha256": "99acc343c521a84dafd2b43894598cfe787df87b9adc3bf5dc25e2030709e612",
+   "dydis": 343072
+  },
+  "3d-modeliai/core/Core_ESF2_K.glb": {
+   "sha256": "781ab895d31458948b24b02187ec3f6c2b2c9f7c0fe67a041a5ca60d9bde0869",
+   "dydis": 322468
+  },
+  "3d-modeliai/core/Core_PF15.glb": {
+   "sha256": "53dc240fe3fe8891614d7386a67780b77468c35ab56252cc7a7469a96ea9a515",
+   "dydis": 122752
+  },
+  "3d-modeliai/core/moduliai.json": {
+   "sha256": "cc2fe42cfbd6ca9e0ec2159fe8e2e963b7d9984601748748b61f0881bcd68f40",
+   "dydis": 4648
+  },
+  "3d-modeliai/cushy/Cushy_CH15_L.glb": {
+   "sha256": "bdb2d99aa5cc222989e46d51b59a7200988147602430f27abb7049d542b61ab8",
+   "dydis": 254804
+  },
+  "3d-modeliai/cushy/Cushy_EN.glb": {
+   "sha256": "41df63cbb5591db7b2e1cc153ee8d6a72bf5490c456142bfc037f7ce76badfac",
+   "dydis": 318092
+  },
+  "3d-modeliai/cushy/Cushy_ES15.glb": {
+   "sha256": "1d54800012ae025ce88b46f84c92e9502f76ccdaf67170f47ab93a157a4c5d33",
+   "dydis": 158196
+  },
+  "3d-modeliai/cushy/Cushy_ES15_L.glb": {
+   "sha256": "586695b776190d401ac715eb2f324243a8a9eac226ded96e7fffd503d617adc2",
+   "dydis": 223320
+  },
+  "3d-modeliai/cushy/Cushy_PF1.glb": {
+   "sha256": "74b292f33fb2d06c8aac740f9faca039ef0b6aaa3bf2a21975fdae62a0c8149e",
+   "dydis": 102908
+  },
+  "3d-modeliai/cushy/Cushy_PF2.glb": {
+   "sha256": "3528f14f40d7efb4747a3d4a995e6b25658e45a53e3bd619e2408a05246753c7",
+   "dydis": 104300
+  },
+  "3d-modeliai/cushy/Cushy_PF3.glb": {
+   "sha256": "1963fa14057c800284e1660cdbdff20582363f3b5d7e632778445ca6b4a2eb68",
+   "dydis": 113172
+  },
+  "3d-modeliai/cushy/moduliai.json": {
+   "sha256": "6cc7392c6014e932a23b49562f284c66815c5880e078ce953ef5052f3b0e7d7c",
+   "dydis": 1402
+  },
+  "3d-modeliai/deso/Deso_1BB_A.glb": {
+   "sha256": "7b6cc0cbd2f6f115241f7a873d37996f0f5e1bd39fe72ce4a394a5335acf0a3b",
+   "dydis": 57144
+  },
+  "3d-modeliai/deso/Deso_1BB_B.glb": {
+   "sha256": "31b28235412d082373d370ee3eafd27cae69035e660ca20ba32b5d85bdabde65",
+   "dydis": 56908
+  },
+  "3d-modeliai/deso/Deso_1L_A.glb": {
+   "sha256": "d5f53695cc632a20540e86ade75eaf7c1d3d55c2156d803b5f07695cedeee1b2",
+   "dydis": 68816
+  },
+  "3d-modeliai/deso/Deso_1L_B.glb": {
+   "sha256": "ac000ea9553053564bbf57008144189052554c496f004da8cdbfb583737b2bff",
+   "dydis": 68812
+  },
+  "3d-modeliai/deso/Deso_2BB_A.glb": {
+   "sha256": "b40aa15528a542d2bc02e748ad72c888222441cf7510bf5f7d06e15f210d6228",
+   "dydis": 105988
+  },
+  "3d-modeliai/deso/Deso_2BB_B.glb": {
+   "sha256": "29e0d149b89e3bc7444510a805a120a1f6194600a5a86a8344379bb9b6d36d05",
+   "dydis": 105828
+  },
+  "3d-modeliai/deso/Deso_2L_A.glb": {
+   "sha256": "b6940bd12f65a1e8adaee123e7129936f3696925301644cf3ae79edc52e88eea",
+   "dydis": 114676
+  },
+  "3d-modeliai/deso/Deso_2L_B.glb": {
+   "sha256": "fb6bddd2b312e00205a08cdbcad40a0f1bdf219f570bcc86923bcaad2cfc13dc",
+   "dydis": 114992
+  },
+  "3d-modeliai/deso/Deso_C_A.glb": {
+   "sha256": "889c28f2536789b228ff96f8c81d0604daa821dca582f41fcd9cdd8041a384f2",
+   "dydis": 72044
+  },
+  "3d-modeliai/deso/Deso_C_B.glb": {
+   "sha256": "ed0b5b4fb0a03ead599fbc1f1426a9ba0d8368a377ea9ff9777a1b91e09e9e96",
+   "dydis": 71700
+  },
+  "3d-modeliai/deso/Deso_OTM1S_A.glb": {
+   "sha256": "47f84ce10acbc65ff610926fc814c61418e70691d97a975144517f026f5b5c7b",
+   "dydis": 96984
+  },
+  "3d-modeliai/deso/Deso_OTM1S_B.glb": {
+   "sha256": "ea266ca8a4080f12c1a7e22ba9e41c2fdc5544a055bc258bbaf7a70236fd4e82",
+   "dydis": 96892
+  },
+  "3d-modeliai/deso/Deso_OTM_A.glb": {
+   "sha256": "7ae49a2f1ff3f29642562dd16f2555b84ea2f667a764ff9bbf5c2c08d7f9ffc7",
+   "dydis": 102480
+  },
+  "3d-modeliai/deso/Deso_OTM_B.glb": {
+   "sha256": "79c00631c67a985188127be6281b70cc3898ffc1338dc205a6e8fabe362162d9",
+   "dydis": 102024
+  },
+  "3d-modeliai/deso/Deso_PF80.glb": {
+   "sha256": "1a098f22a5ec319784fca669488d29c5ce0322892a75c94a0670e613a37bb428",
+   "dydis": 44436
+  },
+  "3d-modeliai/deso/Deso_PF90.glb": {
+   "sha256": "f7c3933d1da2fab36ac1ee62bfccef05c7089b1429f7f04671e3a278d6c9d636",
+   "dydis": 43672
+  },
+  "3d-modeliai/deso/moduliai.json": {
+   "sha256": "9c64a0b00bb245ba8b749ad8f93b410e0095ea42dc87f05e33a41473f50340a9",
+   "dydis": 3171
+  },
+  "3d-modeliai/dizy/Dizy_CH1.glb": {
+   "sha256": "767596e872c4f6975fa49086457e0c4f19d582d36f70abb89a4ef637de541ccc",
+   "dydis": 347096
+  },
+  "3d-modeliai/dizy/Dizy_CH15.glb": {
+   "sha256": "4b8a292bad73409cbddb8be4493d14fa5fd61f4b713136dc92e8efc383f228e2",
+   "dydis": 342012
+  },
+  "3d-modeliai/dizy/Dizy_CH15_L.glb": {
+   "sha256": "d464a65831713fb890ddbd7b1defc317a2c1d9b83c34ff29d479f756417c74e8",
+   "dydis": 347408
+  },
+  "3d-modeliai/dizy/Dizy_CH1_L.glb": {
+   "sha256": "e52a7cf426eaa46548077c86234a38b7f3516a98a985f2ce743d2e091893df2e",
+   "dydis": 351100
+  },
+  "3d-modeliai/dizy/Dizy_EN.glb": {
+   "sha256": "0b67c2724a98c8af8dff6f669bee7ceac2acac41a96f2f5c6aa66692eb051090",
+   "dydis": 344188
+  },
+  "3d-modeliai/dizy/Dizy_ENS_L.glb": {
+   "sha256": "c707058a849fc623f176226f19cd4485a832302f3dc65ae811d22e750e9ef398",
+   "dydis": 366248
+  },
+  "3d-modeliai/dizy/Dizy_ES1.glb": {
+   "sha256": "1a65498ab8d3a45971686cb7be79cea90c3371c79596c22b2e81e046cee8d3bf",
+   "dydis": 335764
+  },
+  "3d-modeliai/dizy/Dizy_ES15.glb": {
+   "sha256": "3964aaec9c931a662d5696696bfc13903d080d3b73e2e99bf4dcd5589af1e66c",
+   "dydis": 325552
+  },
+  "3d-modeliai/dizy/Dizy_ES15_L.glb": {
+   "sha256": "285f6128c6b6f8ae5039a89777f61b71fd4d5048a653219e9cc1174fc0727b2a",
+   "dydis": 325524
+  },
+  "3d-modeliai/dizy/Dizy_ES1_L.glb": {
+   "sha256": "2a7d4065754c931a3b961a52f618cf02a124f370b0d716a4d16b189d9f2124b1",
+   "dydis": 337020
+  },
+  "3d-modeliai/dizy/Dizy_PF1.glb": {
+   "sha256": "aabdecd917fea0446cd450760b1115c7220855f7817da09785a0d4c9a36f8439",
+   "dydis": 85392
+  },
+  "3d-modeliai/dizy/Dizy_PF2.glb": {
+   "sha256": "94ca1af61bd85d0cd16f9b54da64cb02c880833b073d82c5f76088c7e228ebc2",
+   "dydis": 84284
+  },
+  "3d-modeliai/dizy/Dizy_PF3.glb": {
+   "sha256": "387abe4d93a52624e43f1c3413c49e41d4c4bdfe321af06d3f67409080ea64c6",
+   "dydis": 90668
+  },
+  "3d-modeliai/dizy/Dizy_PF4.glb": {
+   "sha256": "90ab1095d4709d8a54de47d189bcb85ba8afe653b1e15be7c5dd190468ff7641",
+   "dydis": 93728
+  },
+  "3d-modeliai/dizy/moduliai.json": {
+   "sha256": "b256a369118e8f5f0e2acb2472e4af135f3ab40a690321f94a30fd1ab585bd21",
+   "dydis": 2825
+  },
+  "3d-modeliai/dream/Dream_A.glb": {
+   "sha256": "aa76d6ec83bd89aefea3d773f0adbce0645c37462f5e8ae5f324fa6a2db5dcc4",
+   "dydis": 46360
+  },
+  "3d-modeliai/dream/Dream_B.glb": {
+   "sha256": "aa7a1dd126f9aef65c6405b5abbc4e9501127442d9d5d03fc1adf1f45ccf8976",
+   "dydis": 49372
+  },
+  "3d-modeliai/dream/Dream_CH3.glb": {
+   "sha256": "064ab9c0631f2ed67f14f82cbbac3f5bfcf466dc7a00894652de0d7ea83af157",
+   "dydis": 189780
+  },
+  "3d-modeliai/dream/Dream_ES3.glb": {
+   "sha256": "258e7b55f9ca9234d413e7d9452674ea7529b2ae58f3be87019b446b741e21fb",
+   "dydis": 285612
+  },
+  "3d-modeliai/dream/Dream_ES4.glb": {
+   "sha256": "1a7765e223fc67b2c48ebbd005aae2192d865c273d4d6e5156882fe20af248dd",
+   "dydis": 279316
+  },
+  "3d-modeliai/dream/Dream_PF1.glb": {
+   "sha256": "522f9b37a59c60639db8c4aaa578fb059720cd51fefdfa02c43032d8f4fe7e8c",
+   "dydis": 50296
+  },
+  "3d-modeliai/dream/moduliai.json": {
+   "sha256": "72384274c0dfba2b21f5f03fb1d016cbb98a3ac8d5e0836eb35515bd735f62c6",
+   "dydis": 1188
+  },
+  "3d-modeliai/hola/Hola_A.glb": {
+   "sha256": "a605d52ea024d4c90bb6c9e693de0b1d6aaa779aba63e85cedb5f2f890bf4a10",
+   "dydis": 122112
+  },
+  "3d-modeliai/hola/Hola_B.glb": {
+   "sha256": "10d846ebe6ffc4218be17b7a9b6cbe942a7cf3431494379c1d5ef37fa9177d42",
+   "dydis": 148648
+  },
+  "3d-modeliai/hola/Hola_CH3.glb": {
+   "sha256": "aa90e2a91b248d4b06c99b70ed89ed3cd4522cbb0f57e87e99ed7408422388a9",
+   "dydis": 335996
+  },
+  "3d-modeliai/hola/Hola_ES3.glb": {
+   "sha256": "0e62c1555faedb9ebc7f67487a42a09fb6c8481fe128aaa342d6d2829c92d607",
+   "dydis": 340348
+  },
+  "3d-modeliai/hola/Hola_ES4.glb": {
+   "sha256": "84046b38ca2db29bcb1ca5ca0b872a965715b3816e9aa95842df7c46e46f6831",
+   "dydis": 363012
+  },
+  "3d-modeliai/hola/Hola_PF1.glb": {
+   "sha256": "65330c25df1dc51163804c1173a3b9b8f011cd69eb0fce65a0f967c13a79d22e",
+   "dydis": 180304
+  },
+  "3d-modeliai/hola/moduliai.json": {
+   "sha256": "56a1319a83d7198981d847d838161725493b43b64622f6c5336cc6da04010391",
+   "dydis": 1190
+  },
+  "3d-modeliai/lazy/Lazy_A.glb": {
+   "sha256": "5a995c573c7b2d42e6d4003c882a829dcb37c1a30ee491e59caaca829070ff21",
+   "dydis": 105696
+  },
+  "3d-modeliai/lazy/Lazy_B.glb": {
+   "sha256": "d759fe6ac44d52da49c3e2407ac4220e93d6b7bbd147bde473e2f89adec893d2",
+   "dydis": 112448
+  },
+  "3d-modeliai/lazy/Lazy_Bok_1.glb": {
+   "sha256": "0c238870b70e8b014727a7b0a6b509d22cdcfa98067ad50157c47ad8607f0267",
+   "dydis": 62732
+  },
+  "3d-modeliai/lazy/Lazy_Bok_2.glb": {
+   "sha256": "a8a0da54314a23835942b4973470c4e9d2c9ddbf28697a1a7ed1d750b4c68140",
+   "dydis": 62288
+  },
+  "3d-modeliai/lazy/Lazy_C.glb": {
+   "sha256": "6fce8f0d61ebd0ab871d93d0261fb4855dba67e27ccd339ff51ad0c9400bda9e",
+   "dydis": 138144
+  },
+  "3d-modeliai/lazy/Lazy_D.glb": {
+   "sha256": "244abc9d674ba2895ec120761607c0f6ab16fac3739f997b4ecc974af40c951b",
+   "dydis": 221356
+  },
+  "3d-modeliai/lazy/Lazy_OP_1.glb": {
+   "sha256": "b9ed0171f1333372876be11a693986f1d097b2e6cae1995c108daf04a43591cc",
+   "dydis": 53940
+  },
+  "3d-modeliai/lazy/Lazy_OP_2.glb": {
+   "sha256": "63bb6b5579b2640738c0966a582bb6426073fb0979124dd00ef4e1bc6dedbaf2",
+   "dydis": 54092
+  },
+  "3d-modeliai/lazy/moduliai.json": {
+   "sha256": "ca641f12963d0392bee3f7d0bd1678fba9f6251965c9ac15137603f989108ee5",
+   "dydis": 1360
+  },
+  "3d-modeliai/mint/Mint_CH_L.glb": {
+   "sha256": "c2206ccda924a560651922e39392c4b36d58bce45bf6c32a4f16c4992ef87293",
+   "dydis": 313780
+  },
+  "3d-modeliai/mint/Mint_ES15_L.glb": {
+   "sha256": "a3f8dfd9e11b6eef88b7d29af73bdc71fa72d93425de59db97c9dc9b4fdbe803",
+   "dydis": 315040
+  },
+  "3d-modeliai/mint/Mint_S4.glb": {
+   "sha256": "3decb12bc77a2f10f3eaad79aa271ad94e0fa59e50f93af04b22692f0a30ad71",
+   "dydis": 337920
+  },
+  "3d-modeliai/mint/moduliai.json": {
+   "sha256": "d739648e25dd5124b28315f40fde4201bd5fbcbbff3ccb59751224234c2f0fc5",
+   "dydis": 605
+  },
+  "3d-modeliai/muto/Muto_CH15.glb": {
+   "sha256": "de642ecb9109e1b50e4ef085b4ca8803d0e7ee2e54070b6fb7d3fce3216e47d5",
+   "dydis": 214656
+  },
+  "3d-modeliai/muto/Muto_CH15_L.glb": {
+   "sha256": "35aa77c0d5c5aba324f6875208f889d7f7dee2f3ce327910374daa036a7d1bb7",
+   "dydis": 298224
+  },
+  "3d-modeliai/muto/Muto_E15.glb": {
+   "sha256": "cf1956a3d313ffa7309114f82335d0720e91ef0dc6e805eeefac95491a486c44",
+   "dydis": 188880
+  },
+  "3d-modeliai/muto/Muto_E15_L.glb": {
+   "sha256": "6342590edd4bcacbe1ec58b522b596040badedeade077d2ffb605179acaff7d0",
+   "dydis": 273592
+  },
+  "3d-modeliai/muto/Muto_EN15_L.glb": {
+   "sha256": "14bf269f1b93cc03454e3e6e1f7601a834c13be22b676ae66bd913958989f9e8",
+   "dydis": 278296
+  },
+  "3d-modeliai/muto/Muto_EN_L.glb": {
+   "sha256": "892027a7d39d2bf5fb8ac794dbac082aa7ef563c2fca7876687a1b36af601a89",
+   "dydis": 269724
+  },
+  "3d-modeliai/muto/Muto_PF1.glb": {
+   "sha256": "f0af670027a17d3bb7372663200866e733a5bc24c49a2fa5436a4832c1e10fe7",
+   "dydis": 107672
+  },
+  "3d-modeliai/muto/Muto_PF2.glb": {
+   "sha256": "0566f13fdb77e25d679d83805e7763f6abd4930833dc1be03344d12ed3d284d3",
+   "dydis": 107760
+  },
+  "3d-modeliai/muto/Muto_STK45x21.glb": {
+   "sha256": "c3c8578208f97b5562f1727e5196dc0cc6f5316ca52d51511118d6a55f33f5d6",
+   "dydis": 6336
+  },
+  "3d-modeliai/muto/Muto_STK45x29.glb": {
+   "sha256": "b32c054f1239ea94e28abf86e3fc3a605ed07bd67376ee93820b84b26b8813fc",
+   "dydis": 6388
+  },
+  "3d-modeliai/muto/Muto_STK85x21.glb": {
+   "sha256": "f709bf295fb66d671d9391fee435f0437f5355acc91bb06963509414e51b5cca",
+   "dydis": 6320
+  },
+  "3d-modeliai/muto/Muto_STK85x29.glb": {
+   "sha256": "9744ac27a16e3c2ea7a18fdd499bc47fbab0197b847abdbfbaeec81c6bf1055f",
+   "dydis": 6324
+  },
+  "3d-modeliai/muto/Muto_STKS21.glb": {
+   "sha256": "7910f67c079281d12a83734e7b81278165cb15dfa4918b305517c2573745c27a",
+   "dydis": 6420
+  },
+  "3d-modeliai/muto/Muto_STKS29.glb": {
+   "sha256": "f30796288be008beb06a0ec6da30912a1f63473ab3a172b521359cef57ef652b",
+   "dydis": 6384
+  },
+  "3d-modeliai/muto/moduliai.json": {
+   "sha256": "361281476044a4a8c982a3429c57a67ae1b81805b5cb3c7121d28665633133d8",
+   "dydis": 2652
+  },
+  "3d-modeliai/pillove/Pillove_A.glb": {
+   "sha256": "e8038d68845272cbc2802d8c10e19667a9b3f0a3d29195ade96b9be85301f25b",
+   "dydis": 70404
+  },
+  "3d-modeliai/pillove/Pillove_B.glb": {
+   "sha256": "1b4516823a345fcb2f6dbd00998c236cf94d0472d2f80a42dbd352712499bac0",
+   "dydis": 86536
+  },
+  "3d-modeliai/pillove/Pillove_CH1.glb": {
+   "sha256": "896f3e02805c7d4bfaca6ef8f45cdb1cbf49c876ffbac25143cc6246821fc4e0",
+   "dydis": 214300
+  },
+  "3d-modeliai/pillove/Pillove_CH15.glb": {
+   "sha256": "b7f14bf9349258188309d4c208747662c9414b0f94fc3be482841ed1802cd5a5",
+   "dydis": 212240
+  },
+  "3d-modeliai/pillove/Pillove_ES1.glb": {
+   "sha256": "9be8d73b934487a78a6417448c82713971a1baaa4cac9e106b3a703832e8d70d",
+   "dydis": 208052
+  },
+  "3d-modeliai/pillove/Pillove_ES15.glb": {
+   "sha256": "410f5e847f3ad0fa46071ce1722e6cc8cf5f24fecf3b2f71a5073576986913ec",
+   "dydis": 203448
+  },
+  "3d-modeliai/pillove/Pillove_PF1.glb": {
+   "sha256": "6d662ada6479eb58653029d42d0aa76eb147af894509ae2c206fdd5f90d18807",
+   "dydis": 153636
+  },
+  "3d-modeliai/pillove/Pillove_PF15.glb": {
+   "sha256": "75039930387b3371fafdf790f6fb63998662c2f737cec14337e3d49010334d5e",
+   "dydis": 152756
+  },
+  "3d-modeliai/pillove/Pillove_PF3.glb": {
+   "sha256": "2e77e7fddf39e10c80bf4f55593867dadad3ff0d296e478d943fcaf143307fc7",
+   "dydis": 164420
+  },
+  "3d-modeliai/pillove/Pillove_PF4.glb": {
+   "sha256": "3171a7121b520f31c232c1a06f45a4444e2128ef95d9404180fd8c814ceed5cc",
+   "dydis": 167800
+  },
+  "3d-modeliai/pillove/moduliai.json": {
+   "sha256": "ec2bdf019250a7c0fb9d9a9b66f48dba6c7da462de9723ab9612aeba9cec0cc5",
+   "dydis": 2002
+  },
+  "3d-modeliai/stone/Stone_A.glb": {
+   "sha256": "87790b55a9df21f5bb73f61c14a623b9ce885dfe1cc04f0042a430af615b5daf",
+   "dydis": 55132
+  },
+  "3d-modeliai/stone/Stone_B.glb": {
+   "sha256": "ef5637c91e29b09bb2f447aeed2c18bcaa936c418e60b0a993e161cf366804b7",
+   "dydis": 61056
+  },
+  "3d-modeliai/stone/Stone_B2.glb": {
+   "sha256": "5c9ff395cbe451dbdd5408116539114b10d99fd86579438e0d8a302121643ae6",
+   "dydis": 84196
+  },
+  "3d-modeliai/stone/Stone_C.glb": {
+   "sha256": "db8419b3449caa4eaa41930e648a39372eaf4d29f173396666b476dcc5d02880",
+   "dydis": 61340
+  },
+  "3d-modeliai/stone/Stone_CH3.glb": {
+   "sha256": "4f14bf7116cb347226770ffc24166e51cc1339ad2168f6d17a173953ddf4a8a9",
+   "dydis": 233880
+  },
+  "3d-modeliai/stone/Stone_CH4.glb": {
+   "sha256": "294ee673091ebb82ad3bdeead8590ec1604171c9ec5e9c7ec2eb9aeb1a81e05e",
+   "dydis": 234608
+  },
+  "3d-modeliai/stone/Stone_D1.glb": {
+   "sha256": "46775cd2173c6488f16b231d6501e143236abc5e278c8cfbc7f0cd65857c55a4",
+   "dydis": 59672
+  },
+  "3d-modeliai/stone/Stone_D2.glb": {
+   "sha256": "2a5ece2d2dc395d162d66f5af91cf8b33971afa062b9546d7b654fd8f6cb0f8a",
+   "dydis": 206104
+  },
+  "3d-modeliai/stone/Stone_E1.glb": {
+   "sha256": "7e1a251aedc884b2565e7d35a66328b9b1221100af966b1a2fed50e0c463c8e0",
+   "dydis": 215672
+  },
+  "3d-modeliai/stone/Stone_E15.glb": {
+   "sha256": "3e93e6d947cad5070e42ecfd0c3f148db37f096eca837cdd01f52cf249cfa238",
+   "dydis": 222328
+  },
+  "3d-modeliai/stone/Stone_E2.glb": {
+   "sha256": "3d256687e1fcec3c68a3016d4f6c77a0abad5d8bcd28c75104ee30beb81bd91a",
+   "dydis": 231524
+  },
+  "3d-modeliai/stone/Stone_EN.glb": {
+   "sha256": "b9b4623325c4a603eb57e9353ab5a2b5f6f3a86a1e99b4566a1771ff502fe7c7",
+   "dydis": 308536
+  },
+  "3d-modeliai/stone/Stone_ES3.glb": {
+   "sha256": "fe1b8a8dd960051ed4357eae12e80f3b675907d1ce88cf3f71ca55f4d7a2749e",
+   "dydis": 299652
+  },
+  "3d-modeliai/stone/Stone_ES4.glb": {
+   "sha256": "2ec5bb1bef88fea7a2e413f62ce8562cce0ae8e29277767c58dd4612d77385f2",
+   "dydis": 294552
+  },
+  "3d-modeliai/stone/Stone_PF3.glb": {
+   "sha256": "c2cbfd0f7a8fe96c81309afddb0e425d21aae14d15d5b306dfdaf8a29c2326f7",
+   "dydis": 85476
+  },
+  "3d-modeliai/stone/Stone_PF4.glb": {
+   "sha256": "2579624e615d8cf3c38c94cd880ada02f8e174c7b9fd54356317d16e8a4f17ff",
+   "dydis": 89564
+  },
+  "3d-modeliai/stone/Stone_PF5.glb": {
+   "sha256": "08203a13b0343d189535779e1c3326c301f9cdd34c8e504e6882637c05ca0231",
+   "dydis": 94248
+  },
+  "3d-modeliai/stone/moduliai.json": {
+   "sha256": "f5c68f2382ec566cc9d6801b81756e0a08439f7c4c4da2bed4e851dfac8eb775",
+   "dydis": 3425
+  },
+  "3d-perziura.js": {
+   "sha256": "5970eb3d97f408fe1872d7106167ce2677cef9afe0f3d0f104b0ff9e4c0c82ad",
+   "dydis": 67638
+  },
+  "crm-rezimas.js": {
+   "sha256": "fc10afeaeef9f6e465646725b4f7b779605918e704ab382634392b0ea1340e04",
+   "dydis": 35991
+  },
+  "duomenys.js": {
+   "sha256": "a3fc7bcc3f64364e27c75bc269c1346baa3505c2e89fbc5e5d905fda2110aecc",
+   "dydis": 313095
+  },
+  "firebase-init.js": {
+   "sha256": "e54fb0b365d266a7c67090ec00bc5023b5440db2c8d6784c0bab62235d00e167",
+   "dydis": 27170
+  },
+  "fonts/Montserrat-OFL.txt": {
+   "sha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e",
+   "dydis": 4400
+  },
+  "fonts/montserrat-900-latin-ext.woff2": {
+   "sha256": "f4fcedc59ae41e24d67bcbd406c7a5f0b6e21ab57d2f4c198e1b1486f3832330",
+   "dydis": 32420
+  },
+  "fonts/montserrat-900-latin.woff2": {
+   "sha256": "5b6958520638bb8609f9eacb17c4d189563efeae96d5da49f7c2043988697205",
+   "dydis": 18020
+  },
+  "funkcijos.js": {
+   "sha256": "bc8de7dda4716843482bf42404c3f019852e7c6c50fb30a8c8f45d6e31abee85",
+   "dydis": 259239
+  },
+  "img/apple-touch-icon.png": {
+   "sha256": "9829c5a39ed4bd54700bfa733d0e0101ad259be26392903c7f40a82305a387b1",
+   "dydis": 2185
+  },
+  "img/favicon-32.png": {
+   "sha256": "4ad8fbffa1a566436eb8cbc09edfd4d9c8ee71a884522d5ebe3de3094a9818f3",
+   "dydis": 398
+  },
+  "img/houmy-logo-email.png": {
+   "sha256": "cb35751059da999e57c36c31b44252654b56b8e83c63a5645744f1581647c8cd",
+   "dydis": 8829
+  },
+  "img/houmy-logo.svg": {
+   "sha256": "b151f916969610c41c4502c412ed84359682c71ec0792a420d4e0351a6b67369",
+   "dydis": 1143
+  },
+  "img/ikona-192.png": {
+   "sha256": "dc169ca1207b117e28a02698205cc68677d8441ce81ae21ad750ec641b25b792",
+   "dydis": 2479
+  },
+  "img/og-houmy.png": {
+   "sha256": "424d8a651bcd54d97c8899ed6a46ab17e36bee7a2491a9962e7bf192646a7231",
+   "dydis": 32570
+  },
+  "index.html": {
+   "sha256": "8c3963c31f0ad2f42597fee608d1f46d833a82e3804d8b7e52857a089b84fc26",
+   "dydis": 31634
+  },
+  "meniu-breziniai.js": {
+   "sha256": "da715c60e7439527720fceaea9296c58a2d6c1a0f0981d648a9f72462f7e8de9",
+   "dydis": 26070
+  },
+  "privatumas.html": {
+   "sha256": "ca1e400fd483cbf2bcdaa1ee8a31cac868d6f0fcfe5bd36529114183d41053c8",
+   "dydis": 4325
+  },
+  "styles.css": {
+   "sha256": "5ee973d211ff0043ad57980bba175345f59ae452a43e75a3d8f68b87a2e60dfb",
+   "dydis": 19469
+  },
+  "vendor/three/LICENSE": {
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   "dydis": 1081
+  },
+  "vendor/three/README-HOUMY.txt": {
+   "sha256": "585b959375fd92faf1527ee4fe88694f84bd30f45c33fa2ac8fa391ae2b7a5ea",
+   "dydis": 136
+  },
+  "vendor/three/build/three.core.js": {
+   "sha256": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+   "dydis": 1474799
+  },
+  "vendor/three/build/three.module.js": {
+   "sha256": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
+   "dydis": 658900
+  },
+  "vendor/three/examples/jsm/controls/OrbitControls.js": {
+   "sha256": "e7fca2fe9e7670a828af9b28084669a5909445b7f36f1f26cee9bf8f2961c32c",
+   "dydis": 40918
+  },
+  "vendor/three/examples/jsm/environments/RoomEnvironment.js": {
+   "sha256": "55f466192cc84298755a424c5e040345006b2ee1455589b3b54126c2ea4123f4",
+   "dydis": 4960
+  },
+  "vendor/three/examples/jsm/libs/draco/gltf/draco_decoder.js": {
+   "sha256": "8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f",
+   "dydis": 512465
+  },
+  "vendor/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm": {
+   "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac",
+   "dydis": 192420
+  },
+  "vendor/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js": {
+   "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6",
+   "dydis": 58456
+  },
+  "vendor/three/examples/jsm/loaders/DRACOLoader.js": {
+   "sha256": "344684542690b7381d86970bbc428a87c89293730f9e9ec8be592b9e5b3263a9",
+   "dydis": 19155
+  },
+  "vendor/three/examples/jsm/loaders/GLTFLoader.js": {
+   "sha256": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
+   "dydis": 119861
+  },
+  "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": {
+   "sha256": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
+   "dydis": 39153
+  },
+  "vendor/three/examples/jsm/utils/SkeletonUtils.js": {
+   "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+   "dydis": 11535
+  }
+ }
+}

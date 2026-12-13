@@ -244,7 +244,7 @@ function kurtiLanga() {
   <button type="button" class="p3d-uzdaryti">✖ Uždaryti</button>
 </div>
 <div class="p3d-vieta">
-  <label class="p3d-kojos" style="display:none">DIZY kojelės <select><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select></label>
+  <label class="p3d-kojos" style="display:none">DIZY kojelės <select><option value="">Nepasirinkta</option><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select></label>
   <div class="p3d-busena"></div>
   <div class="p3d-pastabos"></div>
   <div class="p3d-rezultatas">
@@ -347,7 +347,7 @@ const KITOS_MEDZIAGOS = {
     mediena: { color: 0xb5966d, roughness: 0.62, metalness: 0 }, // natūralus ąžuolas (pagal IWC nuotraukas)
     tamsi_mediena: { color: 0x2f2c2a, roughness: 0.5, metalness: 0 }, // STONE B2 ir D2 porankių viršus (IWC nuotraukose beveik juodas)
 };
-// DIZY kojelės — šviesus ąžuolas arba juodos (funkcijos.js dizyKojos; IWC kataloge yra ir tokios, ir tokios). MUTO staliukai — visada ąžuolas.
+// DIZY kojelės — šviesus ąžuolas (ir nepasirinkus) arba juodos (funkcijos.js dizyKojos — saugoma su deriniu). MUTO staliukai — visada ąžuolas.
 const dizyKojuPasirinkimas = () => (typeof window.dizyKojos === 'function' ? window.dizyKojos() : 'sviesios');
 const medziagos = new Map();
 function medziaga(kas) {
@@ -567,7 +567,7 @@ async function atidaryti3D() {
     atidarytoRaktas = '';
     const visi = lauko_moduliai();
     const kojos = langas.querySelector('.p3d-kojos');
-    kojos.querySelector('select').value = dizyKojuPasirinkimas();
+    kojos.querySelector('select').value = typeof window.dizyKojosPasirinktos === 'function' ? window.dizyKojosPasirinktos() : '';
     kojos.style.display = visi.some((m) => m.c === 'dizy') ? '' : 'none';
     const su3d = visi.filter((m) => MODELIAI[m.c]?.[m.id]);
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);

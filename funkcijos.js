@@ -42,28 +42,41 @@ const getPrice = (w, h) => Math.floor((w + h) * 1.8 / 5) * 5;
 // ===== „i" PAAIŠKINIMAI (V1.89) =====
 // Ženklas bet kurioje vietoje: infoZenklas('tekstas') arba <button class="info-i" data-info="tekstas">i</button>.
 // Tekstas rodomas užvedus pele; paspaudus (telefone, klaviatūra) — lieka, kol paspaudžiama kitur, dar kartą ar Esc.
+// V1.90: tas pats burbulas — ir pagalvėlės vietai modulyje (.pagalve-vieta, meniu-breziniai.js pagalvesVietosVaizdas).
 function infoZenklas(tekstas) {
     return `<button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="${escapeHtml(tekstas)}">i</button>`;
 }
 (function () {
     let burbulas = null, rodomas = null, prisegtas = false;
-    const zenklas = (e) => (e.target instanceof Element ? e.target.closest('.info-i') : null);
+    const zenklas = (e) => {
+        const z = e.target instanceof Element ? e.target.closest('.info-i, .pagalve-vieta') : null;
+        return z && z.matches('.pagalve-vieta') ? z.closest('.pagalve-item').querySelector('.pagalve-vieta') : z; // paveikslėlis ir pavadinimas — vienas ženklas
+    };
+    const turinys = (z) => (z.classList.contains('info-i') ? escapeHtml(z.dataset.info || '')
+        : typeof pagalvesVietosVaizdas === 'function' ? pagalvesVietosVaizdas(z.dataset.vieta) : '');
     const burbule = (e) => !!burbulas && burbulas.contains(e.target);
     function slepti() {
         if (burbulas) burbulas.remove();
-        if (rodomas) rodomas.setAttribute('aria-expanded', 'false');
+        if (rodomas && rodomas.matches('.info-i')) rodomas.setAttribute('aria-expanded', 'false');
         rodomas = null; prisegtas = false;
     }
     function rodyti(z) {
-        if (rodomas === z || !z.dataset.info) return;
+        const html = rodomas === z ? '' : turinys(z);
+        if (!html) return;
         slepti();
         if (!burbulas) { burbulas = document.createElement('div'); burbulas.id = 'info-burbulas'; burbulas.setAttribute('role', 'tooltip'); }
-        burbulas.textContent = z.dataset.info;
+        burbulas.innerHTML = html;
         document.body.appendChild(burbulas);
         rodomas = z;
-        z.setAttribute('aria-expanded', 'true');
+        if (z.matches('.info-i')) z.setAttribute('aria-expanded', 'true');
         // Po ženklu, o jei netelpa — virš jo; šonuose — per 8 px nuo lango krašto
-        const r = z.getBoundingClientRect(), w = burbulas.offsetWidth, h = burbulas.offsetHeight;
+        const kortele = z.closest('.pagalve-item'); // pagalvėlės vieta — kortelės dešinėje, telefone — po ja, kad neuždengtų kiekio mygtukų
+        const r = (kortele || z).getBoundingClientRect(), w = burbulas.offsetWidth, h = burbulas.offsetHeight;
+        if (kortele && window.innerWidth > 768) {
+            burbulas.style.left = Math.min(r.right + 8, window.innerWidth - w - 8) + 'px';
+            burbulas.style.top = Math.max(8, Math.min(r.top + r.height / 2 - h / 2, window.innerHeight - h - 8)) + 'px';
+            return;
+        }
         burbulas.style.left = Math.max(8, Math.min(r.left - 12, window.innerWidth - w - 8)) + 'px';
         burbulas.style.top = (r.bottom + 6 + h <= window.innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
     }
@@ -107,9 +120,11 @@ function getArchive() {
 // Normalizuoja archyvo įrašą: palaiko ir seną formatą (masyvas), ir naują ({modules, group})
 function getArchiveEntry(archive, name) {
     let raw = archive[name];
-    if (Array.isArray(raw)) return { modules: raw, group: null, kambarys: null };          // senas formatas
-    if (raw && Array.isArray(raw.modules)) return { modules: raw.modules, group: raw.group || null, kambarys: raw.kambarys || null };
-    return { modules: [], group: null, kambarys: null };
+    // spalva (V1.90): '' — spalva nepasirinkta, null — įrašas iki V1.90 (spalva nežinoma)
+    if (Array.isArray(raw)) return { modules: raw, group: null, kambarys: null, spalva: null };          // senas formatas
+    if (raw && Array.isArray(raw.modules)) return { modules: raw.modules, group: raw.group || null, kambarys: raw.kambarys || null,
+        spalva: typeof raw.spalva === 'string' ? raw.spalva : null };
+    return { modules: [], group: null, kambarys: null, spalva: null };
 }
 
 // Randa laisvą pavadinimą su priesaga, pvz. „26/77" → „26/77 (2)" → „26/77 (3)"
@@ -397,7 +412,7 @@ function specifikacijaPagalBaldus(modules) {
 // V1.79: pasirinktos pagalvėlės — atskira eilutė gale („Pagalvėlės: P1 + 2× P2 + volelis"; angliškai — gamintojo pavadinimai).
 function specifikacijosTekstas(modules, angliskai) {
     const b = specifikacijaPagalBaldus(modules);
-    const pagalves = pagalviuTekstas(angliskai, kolekcijuSkaicius(modules) > 1);
+    const pagalves = [pagalviuTekstas(angliskai, kolekcijuSkaicius(modules) > 1), kojuTekstas(angliskai)].filter(Boolean).join('\n'); // V1.90: ir kojelės
     let tekstas = '';
     const antraste = x => `${x.kolekcijos.join(' + ')} · ${x.w} × ${x.h} cm`;
     if (!b.length) tekstas = '';
@@ -497,6 +512,39 @@ function nustatytiPagalves(data) {
     });
     atnaujintiPagalviuMeniu();
 }
+// ===== DIZY KOJELĖS (V1.90) =====
+// Pasirinkimas priklauso DERINIUI, ne naršyklei (V1.89 — naršyklei: likdavo kitam klientui ir dingdavo archyve bei nuorodose).
+// Būsenoje — atskiras įrašas { id, n, c } be padėties po modulių, kaip pagalvėlės: todėl keliauja visur kartu su deriniu (atmintis,
+// „Atšaukti", archyvas, nuorodos, 📤, pasiūlymai), tinka esamos duomenų bazės taisyklės, o senesnės versijos jį tiesiog praleidžia.
+// '' — nepasirinkta: 3D vaizde šviesios, specifikacijoje ir PDF neminima (kaip iki šiol).
+const DIZY_KOJU_IRASAI = { sviesios: 'kojos_sviesios', juodos: 'kojos_juodos' };
+const DIZY_KOJU_VARDAI = { sviesios: ['šviesios', 'light'], juodos: ['juodos', 'black'] };
+var dizyKojuSpalva = '';
+const yraDizy = () => !!document.querySelector('.canvas-module[data-collection="dizy"]');
+const dizyKojosPasirinktos = () => (dizyKojuSpalva && yraDizy() ? dizyKojuSpalva : '');
+function kojuBusena() {
+    const k = dizyKojosPasirinktos();
+    return k ? [{ id: DIZY_KOJU_IRASAI[k], n: 'DIZY kojelės: ' + DIZY_KOJU_VARDAI[k][0], c: 'dizy' }] : [];
+}
+function nustatytiKojas(data) {
+    const id = (Array.isArray(data) ? data : []).filter(d => d && d.c === 'dizy').map(d => String(d.id));
+    dizyKojuSpalva = Object.keys(DIZY_KOJU_IRASAI).find(k => id.includes(DIZY_KOJU_IRASAI[k])) || '';
+}
+// Pasirinkimas 3D ir pasiūlymo languose (dizyKojos('juodos')); be argumento — kokias rodyti 3D vaizde.
+function dizyKojos(nauja) {
+    if (nauja !== undefined) {
+        const k = DIZY_KOJU_IRASAI[nauja] ? nauja : '';
+        if (k !== dizyKojuSpalva) { dizyKojuSpalva = k; saveState(); }
+    }
+    return dizyKojuSpalva === 'juodos' ? 'juodos' : 'sviesios';
+}
+// Eilutė specifikacijai (PDF, gamybos brėžinys, šoninė juosta) — tik pasirinkus.
+function kojuTekstas(angliskai) {
+    const k = dizyKojosPasirinktos();
+    return k ? (angliskai ? 'DIZY legs: ' : 'DIZY kojelės: ') + DIZY_KOJU_VARDAI[k][angliskai ? 1 : 0] : '';
+}
+try { localStorage.removeItem('houmyDizyKojos'); } catch (e) { /* V1.89 naršyklės pasirinkimas — nebenaudojamas */ }
+
 // „− / +" meniu: keičia kiekį ir įrašo būseną (sąmata, „Atšaukti", naršyklės atmintis).
 function keistiPagalve(c, id, pokytis) {
     if (!pagalvesIrasas(c, id)) return;
@@ -876,7 +924,7 @@ function validateWorkspace() {
 
 let saveStateTimeout = null;
 // Dabartinė darbo lauko būsena (tekstu) — tas pats formatas visur.
-// V1.79: po modulių — pagalvėlės (po vieną įrašą { id, n, p, c } be padėties, žr. pagalviuBusena).
+// V1.79: po modulių — pagalvėlės (po vieną įrašą { id, n, p, c } be padėties, žr. pagalviuBusena); V1.90 — ir DIZY kojelės (kojuBusena).
 function dabartineBusena() {
     return JSON.stringify(Array.from(document.querySelectorAll('.canvas-module')).map(m=>({
         id:m.dataset.id, n:m.dataset.name, p:m.dataset.price, c:m.dataset.collection, w:m.dataset.w, h:m.dataset.h,
@@ -884,7 +932,7 @@ function dabartineBusena() {
         t: (parseFloat(m.style.top) || 0) / scale,
         a:m.dataset.angle, z:m.style.zIndex, exp: m.dataset.isExpanded,
         j: m.dataset.jungtys || ''
-    })).concat(pagalviuBusena()));
+    })).concat(pagalviuBusena(), kojuBusena()));
 }
 // Įrašo būseną į naršyklės atmintį (po 500 ms; jei atmintis neleidžiama — tyliai)
 function issaugotiBusenaAtmintyje(stateStr) {
@@ -894,6 +942,7 @@ function issaugotiBusenaAtmintyje(stateStr) {
     }, 500);
 }
 function saveState() {
+    if (dizyKojuSpalva && !yraDizy()) dizyKojuSpalva = ''; // DIZY nebėra — kitam baldui kojelės renkamos iš naujo
     const stateStr = dabartineBusena();
 
     historyStack.push(stateStr);
@@ -908,12 +957,15 @@ function saveState() {
 // ankstesnio, visai kito projekto, o pirmą veiksmą būtų galima atšaukti.
 function pradetiIstorijaIsNaujo() {
     historyStack = [dabartineBusena()];
+    spalvaPriesIsvalyma = '';
 }
 
 function undo() {
     if(historyStack.length>1){
-        historyStack.pop();
+        const atsaukta = historyStack.pop();
         const ankstesne = historyStack[historyStack.length-1];
+        if (atsaukta === '[]' && spalvaPriesIsvalyma && !derinioSpalva()) nustatytiDerinioSpalva(spalvaPriesIsvalyma); // atšauktas „Išvalyti viską"
+        spalvaPriesIsvalyma = atsaukta === '[]' ? '' : spalvaPriesIsvalyma;
         const eilesVieta = pagalviuEilesVieta; // V1.81: pagalvėlių eilė lieka ten, kur buvo
         restoreState(JSON.parse(ankstesne), false);
         if (eilesVieta && pagalviuEilesVienetai().length) { pagalviuEilesVieta = eilesVieta; piestiPagalviuEile(); }
@@ -928,6 +980,7 @@ function restoreState(data, centerView = false) {
     pagalviuEilesVieta = null; // V1.81: kitas išdėstymas — pagalvėlių eilė padedama po baldu iš naujo
     // V1.79: pagalvėlių įrašai — kiekiai (ne brėžinyje); seni LAZY p1 … walek moduliai tampa pagalvėlėmis.
     nustatytiPagalves(data);
+    nustatytiKojas(data); // V1.90
     data.forEach(d=>{
         let modBase = furnitureModels[d.c]?.find(x=>x.id===d.id);
         if (!modBase) return;
@@ -1181,6 +1234,9 @@ function clearWorkspace() {
         canvasArea.innerHTML = '';
         piestiKambari(); // kambarys lieka — išvalomi tik baldai
         nustatytiPagalves([]); // ir pagalvėlės
+        nustatytiKojas([]);    // V1.90: naujas baldas — be ankstesnio kojelių ir spalvos
+        spalvaPriesIsvalyma = derinioSpalva() || spalvaPriesIsvalyma;
+        nustatytiDerinioSpalva('');
         currentPanX = 0; currentPanY = 0;
         document.getElementById('canvas-wrapper').style.transform = `translate(0px, 0px)`;
         document.getElementById('workspace').style.backgroundPosition = `0px 0px`;
@@ -2399,7 +2455,7 @@ function saveToArchive() {
         }
     }
     
-    archive[name] = { modules: state, group: curGroup, kambarys: kambarys, savedAt: Date.now() };
+    archive[name] = { modules: state, group: curGroup, kambarys: kambarys, spalva: derinioSpalva(), savedAt: Date.now() };
     localStorage.setItem('houmyArchive', JSON.stringify(archive)); 
     document.getElementById('archive-name').value = ''; 
     renderArchiveList(); 
@@ -2415,6 +2471,7 @@ function loadFromArchive(name) {
         document.getElementById('model-select').value = entry.modules[0].c;
         loadModel(entry.modules[0].c);
         nustatytiKambariIsDuomenu(entry.kambarys, true); // kambarys išsaugomas kartu su projektu
+        nustatytiDerinioSpalva(entry.spalva || ''); // V1.90: ir spalva; senesniame įraše jos nėra — pradinė, ne ankstesnio baldo
         restoreState(entry.modules, true);
         // Naujas projektas — nauja „Atšaukti" istorija (negrįš į ankstesnį projektą),
         // ir jis tampa dabartiniu (išlieka perkrovus puslapį)
@@ -2428,22 +2485,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.89'); }
-
-// DIZY kojelės 3D vaizde: šviesus ąžuolas (pradinis) arba juodos (Ramūnas, 2026-12-13). Pasirenkama 3D ir pasiūlymo languose,
-// galioja greitajam ir tikroviškam vaizdui. Tik vaizdui: kainai ir brėžiniui įtakos neturi.
-const DIZY_KOJU_RAKTAS = 'houmyDizyKojos';
-let dizyKojuSpalva = null;
-function dizyKojos(nauja) {
-    if (nauja === 'juodos' || nauja === 'sviesios') {
-        dizyKojuSpalva = nauja;
-        try { localStorage.setItem(DIZY_KOJU_RAKTAS, nauja); } catch (e) { }
-    } else if (!dizyKojuSpalva) {
-        try { dizyKojuSpalva = localStorage.getItem(DIZY_KOJU_RAKTAS); } catch (e) { }
-    }
-    return dizyKojuSpalva === 'juodos' ? 'juodos' : 'sviesios';
-}
-const yraDizy = () => !!document.querySelector('.canvas-module[data-collection="dizy"]');
+function ikelti3D() { return import('./3d-perziura.js?v=1.90'); }
 
 // Varnelė „Pridėti 3D vaizdą (2 lapas)" pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -2479,7 +2521,7 @@ function openClientModal() {
     const p3 = document.getElementById('client-3d-pastaba');
     if (p3) p3.textContent = '';
     const kojos = document.getElementById('client-dizy-kojos');
-    if (kojos) { kojos.style.display = yraDizy() ? '' : 'none'; kojos.querySelector('select').value = dizyKojos(); }
+    if (kojos) { kojos.style.display = yraDizy() ? '' : 'none'; kojos.querySelector('select').value = dizyKojosPasirinktos(); }
     rodytiTikroviskoMygtuka();
 }
 
@@ -2503,15 +2545,22 @@ function tikrintiIrankioVersija() {
         .then((r) => (r.ok ? r.json() : null))
         .then((v) => {
             if (!v || (v.tikrinta && v.sutampa)) return;
-            const tekstas = v.tikrinta
+            // Įdiegtas įrankis (HOUMY.exe) paleidžiamas atsinaujina pats (irankiai/atnaujinimas.mjs). naujesnis — įrankis gavo versiją anksčiau už svetainę.
+            const tekstas = v.naujesnis
+                ? 'Įrankyje naujesnė programos versija (' + v.vietine + ') nei svetainėje (' + v.gyva + ').'
+                : v.tikrinta && v.idiegtas
+                ? 'Svetainėje — naujesnė programa (' + v.gyva + '), čia — ' + v.vietine + '. Prieš ruošdami pasiūlymą ' +
+                  (v.atnaujinimas === 'reikia-diegiklio' ? 'įdiekite naują įrankio versiją (paprašykite Ramūno) — pats jis šį kartą atsinaujinti negali.'
+                    : 'uždarykite šį skirtuką ir vėl paleiskite „HOUMY pardavėjo įrankis“ — atsinaujins pats. Jei pranešimas kartosis — kreipkitės į Ramūną.')
+                : v.tikrinta
                 ? 'Šis vietinis įrankis (' + v.vietine + ') nesutampa su veikiančia programa (' + v.gyva + '): ' +
                   (v.skirtumai || []).join(', ') + '. Kainos, moduliai ar pasiūlymo išvaizda gali skirtis — prieš ruošdami pasiūlymą atnaujinkite įrankį.'
                 : 'Nepavyko patikrinti, ar vietinis įrankis sutampa su veikiančia programa (nėra interneto ryšio?). Be ryšio ir kainos gali būti senos.';
             const d = document.createElement('div');
             d.id = 'irankio-versija';
             d.style.cssText = 'position:fixed; left:12px; bottom:12px; max-width:440px; z-index:100000; padding:10px 34px 10px 12px; ' +
-                'border-radius:6px; font:13px/1.4 sans-serif; color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); background:' + (v.tikrinta ? '#b02a37' : '#b35c00');
-            d.textContent = '⚠ ' + tekstas;
+                'border-radius:6px; font:13px/1.4 sans-serif; color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); background:' + (v.naujesnis ? '#5f6b76' : v.tikrinta ? '#b02a37' : '#b35c00');
+            d.textContent = (v.naujesnis ? '' : '⚠ ') + tekstas;
             const x = document.createElement('button');
             x.textContent = '✕';
             x.title = 'Paslėpti (perkrovus puslapį vėl bus parodyta)';
@@ -2536,22 +2585,22 @@ tikrintiIrankioVersija();
 //   tokia pat nuoroda (pasiulymasINuoroda): moduliai, pagalvėlės, sujungimai, grupė, kambarys; spalva ir audinys — po atidarymo.
 //   Kliento duomenys, kaina ir sąlygos neperkeliami (jas įveda pardavėjas);
 // - svetainės mygtukas „📤 3D įrankyje“ (žr. žemiau) atsiunčia derinį adreso gale: #is-svetaines=…
-const IRANKIO_NUORODOS_PARAMETRAI = ['s', 'share', 'g', 'k', 'kolekcija'];
+const IRANKIO_NUORODOS_PARAMETRAI = ['s', 'share', 'g', 'k', 'spalva', 'kolekcija'];
 // Atidarius nuorodą jos duomenys iš adreso pašalinami (žr. „Iš adreso pašalinam“) — todėl pradinis adresas įsimenamas čia.
 const IRANKIO_PRADINIS_ADRESAS = new URLSearchParams(location.search);
 const IRANKIO_ATMINTIS = 'houmyIrankioPasiulymas'; // ką rodyti po perkrovimo (sessionStorage)
 const GRUPIU_ROMENISKI = ['I', 'II', 'III', 'IV', 'V'];
 
-// Kiek modulių ir pagalvėlių yra „Dalintis nuoroda“ kode (s=)
+// Kiek modulių ir pagalvėlių yra „Dalintis nuoroda“ kode (s=); kojos — ar pasirinktos DIZY kojelės
 function derinioSkaicius(s) {
-    let moduliu = 0, pagalviu = 0;
+    let moduliu = 0, pagalviu = 0, kojos = false;
     try {
         atob(s).split('~').forEach((kol) => (kol.split(':')[1] || '').split('!').forEach((d) => {
             if (!d) return;
-            if (d.includes(',')) moduliu++; else pagalviu++;
+            if (d.includes(',')) moduliu++; else if (Object.values(DIZY_KOJU_IRASAI).includes(d)) kojos = true; else pagalviu++;
         }));
     } catch (e) { /* netaisyklingas kodas — skaičiaus nerodome */ }
-    return { moduliu, pagalviu };
+    return { moduliu, pagalviu, kojos };
 }
 
 // Svetainės mygtukas „📤 3D įrankyje“ atveria šį įrankį su #is-svetaines=<derinys>: jis paverčiamas įprasta nuoroda
@@ -2609,6 +2658,7 @@ function kurtiIrankioMygtuka() {
     if (audinys && audinioVardas && !audinys.value) audinys.value = audinioVardas;
     const dalys = ['moduliai: ' + (is.moduliu || 0)];
     if (is.pagalviu) dalys.push('pagalvėlės: ' + is.pagalviu);
+    if (is.kojos && kojuTekstas(false)) dalys.push(kojuTekstas(false));
     dalys.push((GRUPIU_ROMENISKI[(parseInt(is.grupe) || 1) - 1] || 'I') + ' audinio grupė');
     if (is.kambarys) dalys.push('kambarys');
     if (is.spalva) dalys.push('spalva');
@@ -2789,23 +2839,12 @@ function perduotiIIranki() {
     const moduliai = Array.from(document.querySelectorAll('.canvas-module'));
     if (!moduliai.length) { alert('Sofa tuščia — nėra ką perduoti.'); return; }
     if (!validateWorkspace()) return;
-    // Toks pat kodas kaip „Dalintis nuoroda“ (shareConfiguration)
-    const cols = {};
-    moduliai.forEach((m) => {
-        const c = m.dataset.collection;
-        if (!cols[c]) cols[c] = [];
-        const x = Math.round((parseFloat(m.style.left) || 0) / scale);
-        const y = Math.round((parseFloat(m.style.top) || 0) / scale);
-        const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.dataset.jungtys || ''));
-        cols[c].push(`${m.dataset.id},${x},${y},${parseInt(m.dataset.angle) || 0},${m.dataset.isExpanded === 'true' ? 1 : 0},${j}`);
-    });
-    pagalviuBusena().forEach((p) => { if (!cols[p.c]) cols[p.c] = []; cols[p.c].push(p.id); });
     const audinys = document.getElementById('client-fabric');
     const d = {
-        s: btoa(Object.keys(cols).map((c) => `${c}:${cols[c].join('!')}`).join('~')),
+        s: derinioKodas(), // toks pat kodas kaip „Dalintis nuoroda“
         g: document.getElementById('fabric-group-select').value || '1',
         k: kambarys ? `${kambarys.w},${kambarys.h},${kambarys.x},${kambarys.y}` : '',
-        spalva: appSettings.fabricColor || '',
+        spalva: derinioSpalva(),
         audinys: audinys ? audinys.value.trim().slice(0, 100) : '',
         t: Date.now() // kiekvienas paspaudimas — naujas adresas (tas pats įrankio skirtukas perkraunamas)
     };
@@ -3610,6 +3649,26 @@ async function executeExportBlueprint() {
     houmyPrintIrSutvarkyti(_bpCleanup);
 }
 
+// Dabartinis derinys nuorodai (s=): „kolekcija:id,x,y,kampas,išskleista,jungtis!…~kolekcija:…“ (base64). Pagalvėlės (V1.79, po vieną
+// kiekvienam vienetui) ir DIZY kojelės (V1.90) — tik ID. Naudoja „Dalintis nuoroda“, „📤 3D įrankyje“ ir kliento „Per visą ekraną“.
+function derinioKodas() {
+    const cols = {};
+    const deti = (c, tekstas) => { if (!cols[c]) cols[c] = []; cols[c].push(tekstas); };
+    document.querySelectorAll('.canvas-module').forEach(m => {
+        const x = Math.round((parseFloat(m.style.left) || 0) / scale);
+        const y = Math.round((parseFloat(m.style.top) || 0) / scale);
+        const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.dataset.jungtys || ''));
+        deti(m.dataset.collection, `${m.dataset.id},${x},${y},${parseInt(m.dataset.angle) || 0},${m.dataset.isExpanded === 'true' ? 1 : 0},${j}`);
+    });
+    pagalviuBusena().concat(kojuBusena()).forEach(p => deti(p.c, p.id));
+    return btoa(Object.keys(cols).map(c => `${c}:${cols[c].join('!')}`).join('~'));
+}
+// &spalva=3b4a5a — tik pasirinkta spalva
+function spalvosDalis() {
+    const s = derinioSpalva();
+    return s ? '&spalva=' + s.slice(1) : '';
+}
+
 function shareConfiguration() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
     if (modules.length === 0) {
@@ -3619,30 +3678,14 @@ function shareConfiguration() {
 
     if (!validateWorkspace()) return;
 
-    const cols = {};
-    modules.forEach(m => {
-        const c = m.dataset.collection;
-        if (!cols[c]) cols[c] = [];
-        const i = m.dataset.id;
-        const x = Math.round((parseFloat(m.style.left) || 0) / scale);
-        const y = Math.round((parseFloat(m.style.top) || 0) / scale);
-        const a = parseInt(m.dataset.angle) || 0;
-        const e = m.dataset.isExpanded === 'true' ? 1 : 0;
-        const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.dataset.jungtys || ''));
-        cols[c].push(`${i},${x},${y},${a},${e},${j}`);
-    });
-    // V1.79: pagalvėlės — tik ID (be padėties), po vieną kiekvienam vienetui
-    pagalviuBusena().forEach(p => { if (!cols[p.c]) cols[p.c] = []; cols[p.c].push(p.id); });
-
-    const compressedString = Object.keys(cols).map(c => `${c}:${cols[c].join('!')}`).join('~');
-
-    const encodedState = btoa(compressedString);
+    const encodedState = derinioKodas();
     const baseUrl = nuorodosPagrindas();
     const kambarioDalis = kambarys ? `&k=${kambarys.w},${kambarys.h},${kambarys.x},${kambarys.y}` : '';
     // Audinio grupė keliauja kartu — kitaip gavėjas matytų I grupės kainas
     const grupe = document.getElementById('fabric-group-select').value || '1';
     const grupesDalis = grupe !== '1' ? `&g=${grupe}` : '';
-    const shareUrl = `${baseUrl}?s=${encodeURIComponent(encodedState)}${kambarioDalis}${grupesDalis}`;
+    // V1.90: ir spalva (jei pasirinkta) — kitaip gavėjas matytų savo naršyklės paskutinę spalvą
+    const shareUrl = `${baseUrl}?s=${encodeURIComponent(encodedState)}${kambarioDalis}${grupesDalis}${spalvosDalis()}`;
 
     navigator.clipboard.writeText(shareUrl).then(() => {
         const btn = document.getElementById('share-btn');
@@ -3746,10 +3789,20 @@ colorStyle.innerHTML = `
 `;
 document.head.appendChild(colorStyle);
 
-function changeSofaColor(hex) {
+// V1.90: DERINIO SPALVA — saugoma archyve ir nuorodoje kartu su deriniu. '' — nepasirinkta (2D balta, 3D neutrali).
+let spalvaPriesIsvalyma = ''; // „Išvalyti viską" ir spalvą grąžina į pradinę — „Atšaukti" ją sugrąžina
+function derinioSpalva() {
+    const hex = String(appSettings.fabricColor || '').toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(hex) && (appSettings.spalvaPasirinkta || hex !== '#ffffff') ? hex : '';
+}
+function nustatytiDerinioSpalva(hex) {
+    const pasirinkta = /^#[0-9a-f]{6}$/i.test(hex || '');
+    taikytiSpalva(pasirinkta ? hex.toLowerCase() : '#ffffff', pasirinkta);
+}
+function taikytiSpalva(hex, pasirinkta) {
     appSettings.fabricColor = hex;
-    appSettings.spalvaPasirinkta = true; // 3D: balta sofa rodoma balta tik pardavėjui pasirinkus spalvą pačiam
-    localStorage.setItem('houmySettings', JSON.stringify(appSettings));
+    appSettings.spalvaPasirinkta = pasirinkta; // 3D: balta sofa rodoma balta tik pardavėjui pasirinkus spalvą pačiam
+    try { localStorage.setItem('houmySettings', JSON.stringify(appSettings)); } catch (e) { /* atmintis neleidžiama */ }
     document.documentElement.style.setProperty('--sofa-color', hex);
     
     document.querySelectorAll('.color-dot').forEach(d => {
@@ -3759,7 +3812,10 @@ function changeSofaColor(hex) {
             d.classList.remove('active');
         }
     });
+}
 
+function changeSofaColor(hex) {
+    taikytiSpalva(hex, true);
     document.getElementById('mobile-color-modal').classList.remove('active');
     document.getElementById('mobile-color-overlay').classList.remove('active');
 }
@@ -3932,7 +3988,7 @@ if (sharedStateNew || sharedStateOld) {
                     const pavadinimas = nextAvailableName(archyvas, `Automatiškai išsaugota ${dabar.getFullYear()}-${String(dabar.getMonth()+1).padStart(2,'0')}-${String(dabar.getDate()).padStart(2,'0')} ${String(dabar.getHours()).padStart(2,'0')}:${String(dabar.getMinutes()).padStart(2,'0')}`);
                     const jauYra = Object.keys(archyvas).some(n => JSON.stringify(getArchiveEntry(archyvas, n).modules) === JSON.stringify(ankstesnis));
                     if (!jauYra) {
-                        archyvas[pavadinimas] = { modules: ankstesnis, group: null, kambarys: null, savedAt: Date.now() };
+                        archyvas[pavadinimas] = { modules: ankstesnis, group: null, kambarys: null, spalva: derinioSpalva(), savedAt: Date.now() };
                         localStorage.setItem('houmyArchive', JSON.stringify(archyvas));
                     }
                 }
@@ -3940,6 +3996,9 @@ if (sharedStateNew || sharedStateOld) {
         }
 
         loadModel(modelSelect.value);
+
+        // V1.90: spalva iš nuorodos (&spalva=3b4a5a); jei jos nėra — pradinė, o ne ankstesnio šios naršyklės baldo
+        nustatytiDerinioSpalva('#' + (urlParams.get('spalva') || ''));
 
         // Kambarys iš nuorodos (?k=plotis,gylis,x,y) — jei jo nėra, lieka vietinis
         const kParam = urlParams.get('k');
@@ -3954,6 +4013,7 @@ if (sharedStateNew || sharedStateOld) {
         piestiKambari();
         // V1.79: pagalvėlės (ir seni LAZY p1 … walek moduliai) — kiekiai, ne brėžinyje
         nustatytiPagalves(parsedState.map(d => ({ c: d.c, id: d.i })));
+        nustatytiKojas(parsedState.map(d => ({ c: d.c, id: d.i })));
 
         parsedState.forEach(d => {
             let modBase = furnitureModels[d.c]?.find(x => x.id === d.i);
@@ -3987,7 +4047,7 @@ if (sharedStateNew || sharedStateOld) {
         // puslapį lieka ir po atidarymo padaryti pakeitimai, o ne vėl pradinė nuoroda.
         try {
             const svarus = new URL(location.href);
-            ['s', 'share', 'k', 'g'].forEach(p => svarus.searchParams.delete(p));
+            ['s', 'share', 'k', 'g', 'spalva'].forEach(p => svarus.searchParams.delete(p));
             history.replaceState(null, '', svarus.pathname + svarus.search + svarus.hash);
         } catch (e) {}
 
@@ -4388,7 +4448,7 @@ async function generateMultiVariantPDF() {
         if (disc > 100) disc = 100;
         let entry = getArchiveEntry(archive, name);
         if (name && entry.modules.length > 0) {
-            selected.push({ name: name, modules: entry.modules, group: entry.group, kambarys: entry.kambarys, discount: disc });
+            selected.push({ name: name, modules: entry.modules, group: entry.group, kambarys: entry.kambarys, spalva: entry.spalva, discount: disc });
         }
     });
 
@@ -4409,6 +4469,7 @@ async function generateMultiVariantPDF() {
     let savedCurrent = JSON.parse(dabartineBusena());
     let savedPanX = currentPanX, savedPanY = currentPanY;
     let savedKambarys = kambarys; // kiekvienas variantas gali turėti savo kambarį
+    let savedSpalva = derinioSpalva(); // V1.90: kiekvienas variantas — savo spalva (senesni įrašai, kaip iki šiol, — dabartinė)
     let savedPagalviuVieta = pagalviuEilesVieta; // V1.81: kiekvieno varianto eilė — po jo baldu, savo — grąžinama
 
     document.getElementById('multi-modal').style.display = 'none';
@@ -4435,6 +4496,7 @@ async function generateMultiVariantPDF() {
             let v = selected[i];
 
             nustatytiKambariIsDuomenu(v.kambarys, false); // šio varianto kambarys (jei buvo)
+            nustatytiDerinioSpalva(v.spalva === null ? savedSpalva : v.spalva);
             restoreState(v.modules, false);
             await new Promise(r => setTimeout(r, 120));
 
@@ -4554,6 +4616,7 @@ async function generateMultiVariantPDF() {
     } finally {
         pdfTemplate.style.display = 'none';
         nustatytiKambariIsDuomenu(savedKambarys, false); // grąžinam savo kambarį
+        nustatytiDerinioSpalva(savedSpalva);
         restoreState(savedCurrent, false);
         if (savedPagalviuVieta && pagalviuEilesVienetai().length) { pagalviuEilesVieta = savedPagalviuVieta; piestiPagalviuEile(); }
         currentPanX = savedPanX; currentPanY = savedPanY;

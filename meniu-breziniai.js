@@ -43,6 +43,33 @@ const PAGALVIU_PIKTOGRAMOS = {
     'mint:pag_s4': { vb: '23 28 100 26', bendra: 'stroke="#252525" stroke-width="1.45" stroke-linejoin="round" fill="white"', svg: '<rect x="26" y="31" width="94" height="20" rx="6" fill="#fff" stroke="#111" stroke-width="1.5" />' },
     'stone:pag_lumbar': { vb: '9 26 80 18', bendra: 'stroke="#252525" stroke-width="1.45" stroke-linejoin="round" fill="white"', svg: '<rect x="12" y="29" width="74" height="12" rx="4" fill="#fff" stroke="#222" />' },
 };
+// V1.90: KUR PAGALVĖLĖ YRA MODULYJE — užvedus ant pagalvėlės (telefone — palietus) rodomas programos modulio piešinys, kuriame ji
+// nuspalvinta. [modulio id, kelintas piešinio elementas (nuo 0), pastaba]. Pagal „HOUMY 2D v3“: visi 16 brėžinių sutapo su programos
+// modulių piešiniais, todėl atskirų failų nereikia. Pakeitus modulio piešinį — testai/pagalves.test.js praneš, jei elementas nebe tas.
+// Vietos brėžinio neturi LAZY (perkamos atskirai) ir voleliai.
+const PAGALVES_VIETOJE_SPALVA = '#99dfc9';
+const PAGALVIU_VIETA = {
+    'cloud:pag_lumbar': ['e2', 4], 'stone:pag_lumbar': ['e2', 4],
+    'dizy:pag_front90': ['es15', 8], 'dizy:pag_fronten': ['en', 9],
+    'dizy:pag_back110': ['ensl', 3, 'orientacinis'], 'dizy:pag_back86': ['es1', 4, 'orientacinis'], 'dizy:pag_back985': ['es15', 6, 'orientacinis'],
+    'dream:pag_largeback': ['ch3', 2], 'dream:pag_smallback': ['es3', 2, 'viena iš dviejų'], 'dream:pag_front': ['ch3', 3],
+    'hola:pag_ch3': ['ch3', 4], 'hola:pag_es3': ['es3', 4], 'hola:pag_es4': ['es4', 5, 'viena iš dviejų'],
+    'mint:pag_es15l': ['es15l', 5], 'mint:pag_es15p': ['es15p', 5], 'mint:pag_s4': ['s4', 7, 'viena iš dviejų'],
+};
+// Burbulo turinys (funkcijos.js „i“ burbulas). raktas — 'dizy:pag_front90'.
+function pagalvesVietosVaizdas(raktas) {
+    const [kolekcija, id] = String(raktas).split(':'), vieta = PAGALVIU_VIETA[raktas];
+    const modulis = vieta && typeof furnitureModels !== 'undefined' && (furnitureModels[kolekcija] || []).find(m => m.id === vieta[0]);
+    const pagalve = typeof pagalvesIrasas === 'function' && pagalvesIrasas(kolekcija, id);
+    if (!modulis || !pagalve) return '';
+    let nr = -1;
+    const svg = modulis.svg.replace(/<(path|rect|line|circle|ellipse|polygon|polyline)\b/g, (z) => (++nr === vieta[1] ? z + ` style="fill:${PAGALVES_VIETOJE_SPALVA}"` : z));
+    const K = Math.min(190 / modulis.w, 170 / modulis.h); // px / cm
+    return `<b>${escapeHtml(pagalve.name)}</b>` +
+        `<div style="position:relative; width:${(modulis.w * K).toFixed(1)}px; height:${(modulis.h * K).toFixed(1)}px; margin:9px auto 8px;">${svg}</div>` +
+        `<small>Modulyje ${escapeHtml(modulis.name)}${vieta[2] ? ' · ' + vieta[2] : ''}</small>`;
+}
+
 const PIKTOGRAMOS_STULPELIS = 58, PIKTOGRAMOS_AUKSTIS = 34; // px — didžiausia kolekcijos piktograma
 
 // Paprastas pagalvėlės eilutes (funkcijos.js pagalviuMeniu, be p.svg) paverčia kortelėmis su piktograma ir trumpu pavadinimu;
@@ -66,7 +93,10 @@ function pagalviuPiktogramos(kolekcija, mobilus) {
         vieta.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${z.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" ${z.bendra} ` +
             `style="display:block; width:${(d.w * K).toFixed(1)}px; height:${(d.h * K).toFixed(1)}px;">${z.svg}</svg>`;
         vardas.innerHTML = `${p.trumpas.charAt(0).toUpperCase() + p.trumpas.slice(1)}<span class="menu-price">${getModulePrice(kolekcija, p.id)}€</span>`;
-        el.title = p.name;
+        if (PAGALVIU_VIETA[el.dataset.c + ':' + el.dataset.id]) {
+            vieta.classList.add('pagalve-vieta'); vardas.classList.add('pagalve-vieta');
+            vieta.dataset.vieta = vardas.dataset.vieta = el.dataset.c + ':' + el.dataset.id;
+        } else el.title = p.name;
         el.classList.add('pagalve-kortele');
         el.prepend(vieta);
     });

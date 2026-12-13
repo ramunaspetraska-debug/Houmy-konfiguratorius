@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.89 (pagalvėlių brėžinukai)";
+const APP_VERSION = "V1.90 (pagalvėlės vieta modulyje, kojelės su deriniu)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

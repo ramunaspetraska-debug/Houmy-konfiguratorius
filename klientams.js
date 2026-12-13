@@ -138,23 +138,11 @@ function pilnoEkranoNuoroda() {
     const kolekcijosRaktas = document.getElementById('model-select').value;
     let url = baseUrl + '?kolekcija=' + encodeURIComponent(kolekcijosRaktas);
 
-    const moduleEls = Array.from(document.querySelectorAll('.canvas-module'));
-    if (moduleEls.length > 0) {
-        const cols = {};
-        moduleEls.forEach(m => {
-            const c = m.dataset.collection;
-            if (!cols[c]) cols[c] = [];
-            const x = Math.round((parseFloat(m.style.left) || 0) / scale);
-            const y = Math.round((parseFloat(m.style.top) || 0) / scale);
-            const a = parseInt(m.dataset.angle) || 0;
-            const e = m.dataset.isExpanded === 'true' ? 1 : 0;
-            const j = (typeof JUNGCIU_SEKA !== 'undefined') ? Math.max(0, JUNGCIU_SEKA.indexOf(m.dataset.jungtys || '')) : 0;
-            cols[c].push(`${m.dataset.id},${x},${y},${a},${e},${j}`);
-        });
-        const suspausta = Object.keys(cols).map(c => `${c}:${cols[c].join('!')}`).join('~');
+    if (document.querySelector('.canvas-module')) {
+        // Tas pats kodas kaip „Dalintis nuoroda“ (funkcijos.js derinioKodas) — V1.90: kartu ir pagalvėlės bei spalva, kurios iki tol dingdavo.
         // encodeURIComponent BŪTINAS: base64 gali turėti +/= simbolius,
         // kurie be kodavimo URL'e virstų tarpais ir sugadintų atkūrimą.
-        url += '&s=' + encodeURIComponent(btoa(suspausta));
+        url += '&s=' + encodeURIComponent(derinioKodas()) + spalvosDalis();
     }
     // Kambarys keliauja kartu su dėlione
     if (typeof kambarys !== 'undefined' && kambarys) {

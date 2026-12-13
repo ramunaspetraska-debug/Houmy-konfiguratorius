@@ -65,6 +65,8 @@
       #crm-pasiulymas b { display: block; margin-bottom: 6px; }
       #crm-pasiulymo-info { background: #eef5f1; border-radius: 6px; padding: 8px; line-height: 1.45; }
       #crm-pasiulymo-info:empty { display: none; }
+      #crm-kojeles { background: #fff4e0; border-radius: 6px; padding: 8px; line-height: 1.45; }
+      #crm-kojeles:empty { display: none; }
       #crm-klaida { color: #b42318; }
       #crm-klaida:empty { display: none; }`;
     document.head.appendChild(stilius);
@@ -159,6 +161,9 @@
     function atnaujintiInfo() {
         const info = document.getElementById('crm-pasiulymo-info');
         if (!info) return;
+        // V1.90: DIZY kojelių CRM dar nepriima — aiškiai pasakoma, kad užsakyme jos nedingtų tyliai
+        const kojeles = document.getElementById('crm-kojeles');
+        if (kojeles) kojeles.textContent = kojuTekstas(false) ? kojuTekstas(false) + '. CRM jų dar nepriima — įrašykite į užsakymą ranka.' : '';
         if (!atidarytas) { info.innerHTML = ''; return; }
         const k = atidarytas.kainos;
         // V1.77: pasiūlyme 2+ baldai — CRM perkeliama po vieną; „sutarta" — tik komerciniam (su klientu sutarta bendra kaina).
@@ -374,6 +379,7 @@
         d.innerHTML = `
           <label>Audinys <input id="crm-audinys" maxlength="120" placeholder="pvz. Loop 12"></label>
           <div id="crm-pasiulymo-info"></div>
+          <div id="crm-kojeles"></div>
           <div id="crm-klaida" role="alert"></div>
           <div id="crm-pasiulymas" hidden>
             <b>Atidaryti pasiūlymą</b>
