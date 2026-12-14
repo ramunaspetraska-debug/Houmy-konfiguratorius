@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.92 (3D peržiūra ir klientų puslapyje)";
+const APP_VERSION = "V1.93 (kamera kambaryje pardavėjo įrankyje)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
