@@ -35,6 +35,17 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 #info-burbulas small { display: block; text-align: center; color: #777; font-size: 11px; }
 .pagalve-vieta { cursor: help; }
 @media print { #info-burbulas { display: none !important; } }
+/* V1.94: „Yra nauja versija“ po modulių sąrašu — tik įdiegtame pardavėjo įrankyje (funkcijos.js siulytiNaujinima) */
+#irankio-naujinimas { flex-shrink: 0; padding-top: 8px; font-size: 12px; line-height: 1.45; }
+#irankio-naujinimas > button { width: 100%; padding: 7px 10px; border: 1px solid #b8daff; border-radius: 4px; background: #eef5ff; color: #0056b3; font-family: inherit; font-size: 12px; font-weight: bold; text-align: left; cursor: pointer; }
+#irankio-naujinimas > button[aria-expanded]::after { content: '▸'; float: right; }
+#irankio-naujinimas > button[aria-expanded="true"]::after { content: '▾'; }
+#irankio-naujinimas > div { max-height: 45vh; overflow-y: auto; padding: 8px 10px 10px; border: 1px solid #b8daff; border-top: 0; border-radius: 0 0 4px 4px; }
+#irankio-naujinimas ol { margin: 6px 0; padding-left: 18px; }
+#irankio-naujinimas a { display: block; padding: 7px 10px; border-radius: 4px; background: #007bff; color: #fff; font-weight: bold; text-align: center; text-decoration: none; }
+#irankio-naujinimas small { display: block; margin-top: 6px; color: #666; font-size: 11px; line-height: 1.4; }
+#irankio-naujinimas [hidden] { display: none; }
+@media print { #irankio-naujinimas { display: none !important; } }
 .pagalve-item { border: 1px solid #ccc; background: #fff; padding: 6px 8px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; font-weight: bold; }
 .pagalve-item.pasirinkta { border-color: #007bff; background: #f0f6ff; }
 .pagalve-vardas { min-width: 0; line-height: 1.35; }

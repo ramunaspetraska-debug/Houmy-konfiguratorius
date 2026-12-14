@@ -2565,7 +2565,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.93'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.94'); }
 
 // Varnelė „Pridėti 3D vaizdą (2 lapas)" pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -2624,13 +2624,14 @@ function tikrintiIrankioVersija() {
     fetch('/blender/versija', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((v) => {
+            if (v && v.tikrinta && v.sutampa && v.idiegtas === true) siulytiNaujinima(); // puslapis naujausias — ar toks ir pats įrankis?
             if (!v || (v.tikrinta && v.sutampa)) return;
             // Įdiegtas įrankis (HOUMY.exe) paleidžiamas atsinaujina pats (irankiai/atnaujinimas.mjs). naujesnis — įrankis gavo versiją anksčiau už svetainę.
             const tekstas = v.naujesnis
                 ? 'Įrankyje naujesnė programos versija (' + v.vietine + ') nei svetainėje (' + v.gyva + ').'
                 : v.tikrinta && v.idiegtas
                 ? 'Svetainėje — naujesnė programa (' + v.gyva + '), čia — ' + v.vietine + '. Prieš ruošdami pasiūlymą ' +
-                  (v.atnaujinimas === 'reikia-diegiklio' ? 'įdiekite naują įrankio versiją (paprašykite Ramūno) — pats jis šį kartą atsinaujinti negali.'
+                  (v.atnaujinimas === 'reikia-diegiklio' ? 'įdiekite naują įrankio versiją — pats jis šį kartą atsinaujinti negali. '
                     : 'uždarykite šį skirtuką ir vėl paleiskite „HOUMY pardavėjo įrankis“ — atsinaujins pats. Jei pranešimas kartosis — kreipkitės į Ramūną.')
                 : v.tikrinta
                 ? 'Šis vietinis įrankis (' + v.vietine + ') nesutampa su veikiančia programa (' + v.gyva + '): ' +
@@ -2641,6 +2642,13 @@ function tikrintiIrankioVersija() {
             d.style.cssText = 'position:fixed; left:12px; bottom:12px; max-width:440px; z-index:100000; padding:10px 34px 10px 12px; ' +
                 'border-radius:6px; font:13px/1.4 sans-serif; color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.3); background:' + (v.naujesnis ? '#5f6b76' : v.tikrinta ? '#b02a37' : '#b35c00');
             d.textContent = (v.naujesnis ? '' : '⚠ ') + tekstas;
+            if (v.tikrinta && v.idiegtas && v.atnaujinimas === 'reikia-diegiklio' && arGalimaSiulytiDiegikli()) {
+                const a = document.createElement('a');
+                a.href = NAUJINIMO_NUORODA; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                a.textContent = 'Atsisiųsti';
+                a.style.cssText = 'color:#fff; font-weight:bold;';
+                d.appendChild(a);
+            }
             const x = document.createElement('button');
             x.textContent = '✕';
             x.title = 'Paslėpti (perkrovus puslapį vėl bus parodyta)';
@@ -2655,6 +2663,56 @@ function tikrintiIrankioVersija() {
         .catch(() => {});
 }
 tikrintiIrankioVersija();
+
+// „Yra nauja versija“ (V1.94). Iš svetainės įdiegtas įrankis pats pasiima tik puslapio dalį; serverį ir Blender skriptus pakeičia tik diegiklis.
+// Kai puslapis jau moka daugiau nei įrankis, po modulių sąrašu — trumpas įrašas, o jį paspaudus — kas naujo ir kaip įsidiegti.
+// Pats įrankis nieko nesiunčia ir nepaleidžia. Svetainėje, klientų puslapyje, kūrėjo serveryje ir atidarytame pasiūlyme — niekada.
+// Nuoroda pastovi: privatus įmonės „Google Drive“ failas, kurio turinys perrašomas (irankiai/diegiklis/README.md); be suteiktos prieigos jo neatidaro.
+const NAUJINIMO_NUORODA = 'https://drive.google.com/file/d/1v_lFmwK_-Db7j5Td6WPYDF8JpcCO8R-o/view';
+const IRANKIO_NAUJINIMAS = { lygis: 2, kas: 'kamera kambaryje, langai ir durys', dydis: '28 MB' };
+// Ką moka veikiantis įrankis (/blender/busena): 1 — iki V1.92, 2 — kamera. null — neaišku (neatsako, ne HOUMY, kūrėjo serveris): tada nieko nesiūloma.
+function irankioLygis(b) {
+    if (!b || b.houmy !== true || typeof b.versija !== 'string' || !b.versija) return null;
+    return Number.isInteger(b.lygis) ? b.lygis : b.kamera === true ? 2 : 1;
+}
+// Diegiklio nuoroda — tik pardavėjo darbo lange: ne svetainėje, ne klientų puslapyje ir ne atidarytame pasiūlyme
+function arGalimaSiulytiDiegikli() {
+    return arVietinisIrankis() && !window.HOUMY_KLIENTO_REZIMAS && !IRANKIO_PRADINIS_ADRESAS.has('proposal');
+}
+async function siulytiNaujinima() {
+    const vieta = document.getElementById('irankio-naujinimas');
+    if (!vieta || !arGalimaSiulytiDiegikli()) return;
+    const busena = async () => { try { const r = await fetch('/blender/busena', { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const b = await busena(), lygis = irankioLygis(b);
+    if (lygis === null || lygis >= IRANKIO_NAUJINIMAS.lygis || vieta.childElementCount) return;
+    vieta.innerHTML = `<button type="button" aria-expanded="false">Yra nauja versija</button>
+        <div hidden><b>Kas naujo:</b> ${IRANKIO_NAUJINIMAS.kas}.
+        <ol><li>Atsisiųskite failą (${IRANKIO_NAUJINIMAS.dydis}).</li><li>Paleiskite jį ir spauskite „Atnaujinti“.</li><li>Spauskite „Pradėti darbą“.</li></ol>
+        <a href="${NAUJINIMO_NUORODA}" target="_blank" rel="noopener noreferrer">Atsisiųsti</a>
+        <small data-dirba hidden>Dabar ruošiamas PDF — diekite jam pasibaigus.</small>
+        <small>Failas neatsidaro? Prisijunkite el. paštu, kuriam suteikta prieiga.</small>
+        <small>„Windows“ įspėja apie šį, iš čia atsisiųstą, failą? „Daugiau informacijos“ → „Vis tiek paleisti“.</small></div>`;
+    const mygtukas = vieta.querySelector('button'), turinys = vieta.querySelector('div'), ruosiama = vieta.querySelector('[data-dirba]');
+    mygtukas.onclick = async () => {
+        const atverti = turinys.hidden;
+        turinys.hidden = !atverti;
+        mygtukas.setAttribute('aria-expanded', String(atverti));
+        if (atverti) { const d = await busena(); ruosiama.hidden = !(d && d.dirba > 0); }
+    };
+    vieta.style.display = '';
+    // Grįžus į šį skirtuką po diegimo: pats puslapis nepersikrauna (kad nedingtų darbas), tik pasiūlo
+    const tikrinti = async () => {
+        if (document.hidden) return;
+        const dabar = irankioLygis(await busena());
+        if (dabar === null || dabar < IRANKIO_NAUJINIMAS.lygis) return;
+        document.removeEventListener('visibilitychange', tikrinti); window.removeEventListener('focus', tikrinti);
+        turinys.remove();
+        mygtukas.removeAttribute('aria-expanded');
+        mygtukas.textContent = 'Nauja versija įdiegta — perkrauti';
+        mygtukas.onclick = () => location.reload();
+    };
+    document.addEventListener('visibilitychange', tikrinti); window.addEventListener('focus', tikrinti);
+}
 
 // Vietiniame įrankyje: mygtukas „📥“ įrankių juostoje (šalia „Archyvas“) atveria langelį nuorodai iš svetainės
 // įklijuoti. Internete jo nėra.
