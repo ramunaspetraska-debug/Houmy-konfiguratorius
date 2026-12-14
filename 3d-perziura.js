@@ -1,4 +1,4 @@
-// HOUMY 3D peržiūra — tik vidinėje versijoje (index.html).
+// HOUMY 3D peržiūra — pardavėjo (index.html) ir klientų (klientams.html) versijose.
 // Mygtukas „3D" įrankių juostoje → visame ekrane atsiveria dabar sudėliotas baldas 3D vaizde.
 // Taisyklė (patikrinta 1A, 3D-PLANAS.md): kiekvienas modulis dedamas taip, kad jo 3D pėdsako centras sutaptų su
 // 2D stačiakampio centru, apačia — ant grindų; 2D pasukimas → pasukimas apie vertikalią ašį; P moduliai — veidrodžiu.
@@ -222,6 +222,7 @@ function stiliai() {
 #perziura-3d .p3d-rez-vaizdas { position:relative; flex:1 1 auto; min-height:0; }
 #perziura-3d .p3d-rez-vaizdas img { position:absolute; left:10px; top:10px; width:calc(100% - 20px); height:calc(100% - 20px); object-fit:contain; }
 @media (max-width: 600px) { #perziura-3d .p3d-pav small { display:none; } #perziura-3d button { padding:9px 10px; } }
+@media (max-width: 330px) { #perziura-3d .p3d-pav { font-size:0; } #perziura-3d .p3d-pav::before { content:'3D'; font-size:15px; } }
 `;
     document.head.appendChild(s);
 }
@@ -567,8 +568,8 @@ async function atidaryti3D() {
     atidarytoRaktas = '';
     const visi = lauko_moduliai();
     const kojos = langas.querySelector('.p3d-kojos');
-    kojos.querySelector('select').value = typeof window.dizyKojosPasirinktos === 'function' ? window.dizyKojosPasirinktos() : '';
-    kojos.style.display = visi.some((m) => m.c === 'dizy') ? '' : 'none';
+    kojos.querySelector('select').value = typeof dizyKojosPasirinktos === 'function' ? dizyKojosPasirinktos() : '';
+    kojos.style.display = visi.some((m) => m.c === 'dizy') ? '' : 'none'; // ir klientui: juodų ir šviesių kaina vienoda (Ramūnas, 2026-12-14)
     const su3d = visi.filter((m) => MODELIAI[m.c]?.[m.id]);
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (!su3d.length) {
@@ -595,7 +596,7 @@ async function atidaryti3D() {
         if (visi.some((m) => m.isskleistas)) p.push({ tekstas: 'Miegama dalis 3D vaizde parodyta suskleista.', svarbi: true });
         p.push({ tekstas: audinioSpalva().neutrali
             ? 'Audinys parodytas neutralia spalva, tikra spalva gali skirtis.'
-            : 'Atspalvis orientacinis — pagal paletėje pasirinktą spalvą; tikro audinio spalva gali skirtis.' });
+            : 'Atspalvis orientacinis' + (window.HOUMY_KLIENTO_REZIMAS ? '' : ' — pagal paletėje pasirinktą spalvą') + '; tikro audinio spalva gali skirtis.' });
         pastabos(p);
         vaizdoPrierasas = vaizdoUzrasas(pagalves);
         saugoti.disabled = be3d.length > 0;
@@ -1020,7 +1021,7 @@ let langoAudinys = '', laukoAudinys = null; // 3D lange pasirinktas audinio id (
 let tikroviskasRuosiamas = false, tikroviskaDrobe = null;
 
 async function tikroviskoBusena() {
-    if (!['localhost', '127.0.0.1'].includes(location.hostname)) return null;
+    if (window.HOUMY_KLIENTO_REZIMAS || !['localhost', '127.0.0.1'].includes(location.hostname)) return null;
     try {
         const r = await fetch('/blender/busena', { cache: 'no-store' });
         const j = r.ok ? await r.json() : null;

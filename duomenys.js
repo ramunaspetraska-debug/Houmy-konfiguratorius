@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.91 (DIZY kojelės perkeliamos į CRM)";
+const APP_VERSION = "V1.92 (3D peržiūra ir klientų puslapyje)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

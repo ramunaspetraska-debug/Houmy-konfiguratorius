@@ -172,6 +172,30 @@ function rodytiZinute(tekstas, trukmeMs) {
     z._laikmatis = setTimeout(() => { z.style.display = 'none'; }, trukmeMs || 4000);
 }
 
+// 3D peržiūra: tas pats langas kaip pardavėjo versijoje (3d-perziura.js), be pardavėjo pasirinkimų.
+// Three.js ir modeliai kraunami tik paspaudus — puslapis nuo to nelėtėja.
+async function atidarytiKliento3D() {
+    if (!document.querySelector('.canvas-module')) {
+        return rodytiZinute('Pirmiausia sudėliokite baldą — tada galėsite jį pamatyti 3D.');
+    }
+    const btn = document.getElementById('btn-3d');
+    btn.disabled = true; // lėtame ryšyje langas atsidaro ne iškart — kad nebūtų spaudžiama kelis kartus
+    const laukiama = setTimeout(() => rodytiZinute('Kraunama 3D peržiūra…', 15000), 600);
+    try {
+        const m = await ikelti3D();
+        clearTimeout(laukiama);
+        const zinute = document.getElementById('houmy-zinute');
+        if (zinute) zinute.style.display = 'none'; // toliau eigą rodo pats 3D langas
+        await m.atidaryti3D();
+    } catch (e) {
+        clearTimeout(laukiama);
+        console.error('3D:', e);
+        rodytiZinute('Nepavyko atidaryti 3D peržiūros. Patikrinkite interneto ryšį ir bandykite dar kartą.', 6000);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 // Nukopijuoja dabartinės dėlionės nuorodą (redaguojamą) į iškarpinę
 function kopijuotiDalinimosiNuoroda(btn) {
     if (document.querySelectorAll('.canvas-module').length === 0) {

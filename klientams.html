@@ -21,7 +21,7 @@
     <!-- Kliento režimas: firebase-init.js neįkelia administratoriaus prisijungimo -->
     <script>window.HOUMY_KLIENTO_REZIMAS = true;</script>
 
-    <link rel="stylesheet" href="styles.css?v=1.91">
+    <link rel="stylesheet" href="styles.css?v=1.92">
 
     <!-- KLIENTO režimas: supaprastinta versija houmy.lt lankytojams.
          Redagavimo variklis tas pats, bet paslėpti vidiniai įrankiai
@@ -65,6 +65,8 @@
       .action-btn, #uzklausa-siusti-btn { background: #1e7e34 !important; }
       .action-btn:hover, #uzklausa-siusti-btn:hover { background: #19692c !important; }
       #dalintis-btn { background: #5a6268 !important; }
+      #btn-3d { background: #111; border-color: #111; color: #fff; }
+      #btn-3d:disabled { opacity: 0.6; cursor: default; }
       #uzklausa-modal input, #uzklausa-modal textarea { font-size: 16px; }
       .uzklausa-pranesimas { display: none; font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 4px; }
       #uzklausa-klaida { background: #fdecea; color: #a71d2a; }
@@ -95,6 +97,13 @@
         #dalintis-btn .tekstas { display: none; }
         #dalintis-btn .ikona { font-size: 18px; }
       }
+      /* Siauras telefonas (įterptas langas ~280 px): visi mygtukai, ir „3D", telpa be slinkimo į šoną */
+      @media (max-width: 335px) {
+        #toolbar { gap: 3px; }
+        #toolbar .tool-btn { min-width: 32px; }
+        #toolbar #arrow-toggle-btn { padding-left: 2px; padding-right: 2px; }
+        #toolbar > div:not([id]):empty { margin: 0 !important; }
+      }
       /* Įterptame lange telefone: vienas pirštas tuščioje vietoje slenka puslapį,
          moduliai tempiami kaip įprasta (žr. klientams.js) */
       html.vienas-pirstas-slenka #workspace { touch-action: pan-y; }
@@ -106,6 +115,10 @@
          failą CDN serveryje, naršyklė jo nevykdys. Keičiant versiją — perskaičiuoti kodą. -->
     <script type="importmap">
     {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      },
       "integrity": {
         "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js": "sha384-RJIsoe0CFvPanuqLw3NPVreeQfBNBS6DotHoCTfrxasRhbZXK3oIK/kWJLO/hCaU",
         "https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js": "sha384-35iDGIZOr0cYhiPK1qFT/m2v7RKuqWHT/9GeUEBsbkIl1rA/ms7k3uYCGymJRiug",
@@ -164,6 +177,7 @@
             <button class="tool-btn" id="jungtys-btn" onclick="cycleJungtys()" title="Sujungimai" style="color:#dc3545; font-weight:bold;">❚❚</button>
             <button class="tool-btn" id="kambario-btn" onclick="atidarytiKambarioLanga()" title="Mano kambarys — įveskite kambario matmenis ir matykite, kiek lieka vietos">🏠</button>
             <button class="tool-btn danger-btn" onclick="deleteSelected()" title="Ištrinti">🗑️</button>
+            <button class="tool-btn" id="btn-3d" onclick="atidarytiKliento3D()" title="Pamatyti baldą 3D" aria-label="3D peržiūra">3D</button>
             <button class="tool-btn" onclick="openAdmin()" title="Nustatymai" style="margin-left: 10px;">⚙️</button>
             <div style="flex-grow:1;"></div>
             <button class="tool-btn danger-btn" onclick="clearWorkspace()" title="Išvalyti viską">🧹</button>
@@ -401,17 +415,17 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.91"></script>
+    <script src="duomenys.js?v=1.92"></script>
 
-    <script src="funkcijos.js?v=1.91"></script>
+    <script src="funkcijos.js?v=1.92"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su vidine programa) -->
-    <script src="meniu-breziniai.js?v=1.91"></script>
+    <script src="meniu-breziniai.js?v=1.92"></script>
 
     <!-- Kliento režimo pritaikymai (paslepia vidinius įrankius, užklausos siuntimas) -->
-    <script src="klientams.js?v=1.91"></script>
+    <script src="klientams.js?v=1.92"></script>
 
     <!-- Firebase ryšys: kainos + užklausų siuntimas -->
-    <script type="module" src="firebase-init.js?v=1.91"></script>
+    <script type="module" src="firebase-init.js?v=1.92"></script>
 </body>
 </html>
