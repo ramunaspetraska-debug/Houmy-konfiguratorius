@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.94 (pranešimas apie naują įrankio versiją)";
+const APP_VERSION = "V1.95 (tikroviškesnis vaizdas pardavėjo įrankyje)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

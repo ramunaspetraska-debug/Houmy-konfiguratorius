@@ -2565,7 +2565,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.94'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.95'); }
 
 // Varnelė „Pridėti 3D vaizdą (2 lapas)" pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -2669,8 +2669,8 @@ tikrintiIrankioVersija();
 // Pats įrankis nieko nesiunčia ir nepaleidžia. Svetainėje, klientų puslapyje, kūrėjo serveryje ir atidarytame pasiūlyme — niekada.
 // Nuoroda pastovi: privatus įmonės „Google Drive“ failas, kurio turinys perrašomas (irankiai/diegiklis/README.md); be suteiktos prieigos jo neatidaro.
 const NAUJINIMO_NUORODA = 'https://drive.google.com/file/d/1v_lFmwK_-Db7j5Td6WPYDF8JpcCO8R-o/view';
-const IRANKIO_NAUJINIMAS = { lygis: 2, kas: 'kamera kambaryje, langai ir durys', dydis: '28 MB' };
-// Ką moka veikiantis įrankis (/blender/busena): 1 — iki V1.92, 2 — kamera. null — neaišku (neatsako, ne HOUMY, kūrėjo serveris): tada nieko nesiūloma.
+const IRANKIO_NAUJINIMAS = { lygis: 3, kas: 'tikroviškame vaizde — natūralesnė šviesa ir aiškesnės siūlės; kambaryje — kamera, langai ir durys', dydis: '28 MB' };
+// Ką moka veikiantis įrankis (/blender/busena): 1 — iki V1.92, 2 — kamera, 3 — nauja šviesa ir siūlės (V1.95). null — neaišku (neatsako, ne HOUMY, kūrėjo serveris): tada nieko nesiūloma.
 function irankioLygis(b) {
     if (!b || b.houmy !== true || typeof b.versija !== 'string' || !b.versija) return null;
     return Number.isInteger(b.lygis) ? b.lygis : b.kamera === true ? 2 : 1;
