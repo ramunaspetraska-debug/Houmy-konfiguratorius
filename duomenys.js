@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.96 (sklandus 3D artinimas)";
+const APP_VERSION = "V1.97 (be nuorodos lentelės įrankyje, kojelės šalia audinio)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

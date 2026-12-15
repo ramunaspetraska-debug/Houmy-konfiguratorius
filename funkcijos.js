@@ -805,6 +805,13 @@ function changeZoom(f, e = null) {
 }
 
 let _centruojamaPoMastelio = false;
+// Plano vaizdas pastumiamas dy px (kai virš jo atsiranda ar dingsta įrankio kamerų juosta — kad brėžinys ekrane nepajudėtų)
+function pastumtiPlana(dy) {
+    currentPanY += dy;
+    document.getElementById('canvas-wrapper').style.transform = `translate(${currentPanX}px, ${currentPanY}px)`;
+    document.getElementById('workspace').style.backgroundPosition = `${currentPanX}px ${currentPanY}px`;
+}
+
 function centerWorkspaceToModules() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
     const _pagEile = pagalviuEilesRibosPx(); // V1.80
@@ -1211,19 +1218,25 @@ function zymetiUzKambarioRibu() {
     });
 }
 
+// Atstumai nuo baldų iki kambario k sienų, cm (neigiamas — baldas netelpa); null — baldų nėra
+function baldoTarpai(k) {
+    const r = baldoRibosCm();
+    return r && {
+        kaire: Math.round(r.minX - k.x), desine: Math.round((k.x + k.w) - r.maxX),
+        virsus: Math.round(r.minY - k.y), apacia: Math.round((k.y + k.h) - r.maxY),
+    };
+}
+
 // Eilutės matmenų juostai: kambario dydis ir atstumai iki sienų
 function kambarioInfoEilutes() {
     if (!kambarys) return [];
     const eil = [`<b>Kambarys:</b> ${kambarys.w} x ${kambarys.h} cm`];
-    const r = baldoRibosCm();
-    if (!r) {
+    const t = baldoTarpai(kambarys);
+    if (!t) {
         eil.push(`<span style="color:#888;">Įdėkite baldus — matysite atstumus iki sienų.</span>`);
         return eil;
     }
-    const kaire = Math.round(r.minX - kambarys.x);
-    const desine = Math.round((kambarys.x + kambarys.w) - r.maxX);
-    const virsus = Math.round(r.minY - kambarys.y);
-    const apacia = Math.round((kambarys.y + kambarys.h) - r.maxY);
+    const { kaire, desine, virsus, apacia } = t;
     const f = v => v < 0 ? `<span style="color:#dc3545; font-weight:bold;">${v}</span>` : `<b>${v}</b>`;
     eil.push(`<b>Iki sienų:</b> kairė ${f(kaire)} · dešinė ${f(desine)} · viršuje ${f(virsus)} · apačioje ${f(apacia)} cm`);
     if ([kaire, desine, virsus, apacia].some(v => v < 0)) {
@@ -1235,17 +1248,36 @@ function kambarioInfoEilutes() {
 function atidarytiKambarioLanga() {
     document.getElementById('kambario-plotis').value = kambarys ? kambarys.w : '';
     document.getElementById('kambario-gylis').value = kambarys ? kambarys.h : '';
+    const salinti = document.getElementById('kambario-salinti');
+    if (salinti) salinti.hidden = !kambarys;
+    kambarioKlaida('');
     document.getElementById('kambario-modal').style.display = 'flex';
 }
 
-function issaugotiKambari() {
-    const w = parseInt(document.getElementById('kambario-plotis').value) || 0;
-    const h = parseInt(document.getElementById('kambario-gylis').value) || 0;
-    if (w < 50 || h < 50 || w > 2000 || h > 2000) {
-        alert("Įveskite kambario matmenis centimetrais nuo 50 iki 2000 (pvz. 400 x 300).");
-        return;
-    }
-    // Kambarys statomas aplink esamus baldus (arba matomo lauko centre, jei baldų nėra)
+// Klaida po matmenimis (dingsta taisant); klientų puslapio lange vietos jai nėra — ten iššokantis pranešimas, kaip ir buvo
+function kambarioKlaida(tekstas, blogi) {
+    const el = document.getElementById('kambario-klaida');
+    if (!el) { if (tekstas) alert('Įveskite kambario matmenis centimetrais nuo 50 iki 2000 (pvz. 400 x 300).'); return; }
+    document.querySelectorAll('#kambario-modal .kambario-klaida').forEach((k) => { k.textContent = ''; }); // ir kamerų (įrankyje)
+    el.textContent = tekstas;
+    ['kambario-plotis', 'kambario-gylis'].forEach((id) => {
+        const l = document.getElementById(id);
+        l.oninput = () => kambarioKlaida('');
+        if (blogi && blogi.includes(l)) l.setAttribute('aria-invalid', 'true'); else l.removeAttribute('aria-invalid');
+    });
+    if (blogi && blogi.length) blogi[0].focus();
+}
+
+// Lange įvesti matmenys { w, h }; netinkami — null (klaida jau parodyta)
+function ivestiKambarioMatmenys() {
+    const laukai = ['kambario-plotis', 'kambario-gylis'].map((id) => document.getElementById(id)), v = laukai.map((l) => parseInt(l.value) || 0);
+    const blogi = laukai.filter((l, i) => v[i] < 50 || v[i] > 2000);
+    kambarioKlaida(!blogi.length ? '' : v.includes(0) ? 'Įveskite kambario plotį ir gylį.' : 'Matmenys turi būti nuo 50 iki 2000 cm.', blogi);
+    return blogi.length ? null : { w: v[0], h: v[1] };
+}
+
+// Kambarys statomas aplink esamus baldus (arba matomo lauko centre, jei baldų nėra)
+function kambarysAplinkBaldus({ w, h }) {
     let cx, cy;
     const r = baldoRibosCm();
     if (r) { cx = (r.minX + r.maxX) / 2; cy = (r.minY + r.maxY) / 2; }
@@ -1254,7 +1286,13 @@ function issaugotiKambari() {
         cx = (ws.width / 2 - currentPanX) / scale;
         cy = (ws.height / 2 - currentPanY) / scale;
     }
-    kambarys = { w: w, h: h, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2) };
+    return { w: w, h: h, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2) };
+}
+
+function issaugotiKambari() {
+    const matmenys = ivestiKambarioMatmenys();
+    if (!matmenys) return;
+    kambarys = kambarysAplinkBaldus(matmenys);
     irasytiKambariAtmintin();
     piestiKambari();
     updateDimensions();
@@ -2565,9 +2603,9 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.96'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.97'); }
 
-// Varnelė „Pridėti 3D vaizdą (2 lapas)" pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
+// Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
     const pastaba = document.getElementById('client-3d-pastaba');
     if (pastaba) pastaba.textContent = '';
@@ -2583,6 +2621,7 @@ async function pasiulymo3DVarnele(el) {
 }
 
 function openClientModal() { 
+    irankioLangelis(false); // įrankio „Atidaryti nuorodą“ neuždengia pasiūlymo
     const modules = Array.from(document.querySelectorAll('.canvas-module')); 
     if(modules.length === 0) return alert("Nėra modulių pasiūlymui!"); 
     
@@ -2601,7 +2640,7 @@ function openClientModal() {
     const p3 = document.getElementById('client-3d-pastaba');
     if (p3) p3.textContent = '';
     const kojos = document.getElementById('client-dizy-kojos');
-    if (kojos) { kojos.style.display = yraDizy() ? '' : 'none'; kojos.querySelector('select').value = dizyKojosPasirinktos(); }
+    if (kojos) { kojos.hidden = !yraDizy(); kojos.querySelector('select').value = dizyKojosPasirinktos(); }
     rodytiTikroviskoMygtuka();
 }
 
@@ -2715,7 +2754,7 @@ async function siulytiNaujinima() {
 }
 
 // Vietiniame įrankyje: mygtukas „📥“ įrankių juostoje (šalia „Archyvas“) atveria langelį nuorodai iš svetainės
-// įklijuoti. Internete jo nėra.
+// įklijuoti. Internete jo nėra. Pavykus atidaryti, nieko nerodoma — matomas pats baldas (V1.97); langelis pats atsiveria tik su klaida.
 // - „Dalintis nuoroda“ (?s=…&g=…&k=…) — ta pati nuoroda atidaroma šiame įrankyje (kaip naršyklėje; ankstesnis
 //   darbas, kaip ir atidarant nuorodą, automatiškai įdedamas į archyvą);
 // - kliento užklausa ar pasiūlymas — bet kuris laiško mygtukas: „Peržiūrėti“ (?proposal=<id>) ar „Redaguoti programoje“
@@ -2726,24 +2765,11 @@ async function siulytiNaujinima() {
 const IRANKIO_NUORODOS_PARAMETRAI = ['s', 'share', 'g', 'k', 'int', 'spalva', 'kolekcija'];
 // Atidarius nuorodą jos duomenys iš adreso pašalinami (žr. „Iš adreso pašalinam“) — todėl pradinis adresas įsimenamas čia.
 const IRANKIO_PRADINIS_ADRESAS = new URLSearchParams(location.search);
-const IRANKIO_ATMINTIS = 'houmyIrankioPasiulymas'; // ką rodyti po perkrovimo (sessionStorage)
-const GRUPIU_ROMENISKI = ['I', 'II', 'III', 'IV', 'V'];
-
-// Kiek modulių ir pagalvėlių yra „Dalintis nuoroda“ kode (s=); kojos — ar pasirinktos DIZY kojelės
-function derinioSkaicius(s) {
-    let moduliu = 0, pagalviu = 0, kojos = false;
-    try {
-        atob(s).split('~').forEach((kol) => (kol.split(':')[1] || '').split('!').forEach((d) => {
-            if (!d) return;
-            if (d.includes(',')) moduliu++; else if (Object.values(DIZY_KOJU_IRASAI).includes(d)) kojos = true; else pagalviu++;
-        }));
-    } catch (e) { /* netaisyklingas kodas — skaičiaus nerodome */ }
-    return { moduliu, pagalviu, kojos };
-}
+const IRANKIO_ATMINTIS = 'houmyIrankioPasiulymas'; // spalva ir audinys po perkrovimo (sessionStorage)
 
 // Svetainės mygtukas „📤 3D įrankyje“ atveria šį įrankį su #is-svetaines=<derinys>: jis paverčiamas įprasta nuoroda
 // (s, g, k) ir atidaromas kaip „Dalintis nuoroda“; spalva ir audinys pritaikomi po atidarymo.
-let irankisPerkraunamas = false; // puslapis jau keičiamas — atmintyje padėtų spalvos ir pranešimo dar neliesti
+let irankisPerkraunamas = false; // puslapis jau keičiamas — atmintyje padėtų spalvos ir audinio dar neliesti
 function priimtiIsSvetaines() {
     if (!arVietinisIrankis() || window.HOUMY_KLIENTO_REZIMAS) return;
     const m = location.hash.match(/^#is-svetaines=(.+)$/);
@@ -2752,7 +2778,7 @@ function priimtiIsSvetaines() {
     let d = null;
     try { d = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); } catch (e) { d = null; }
     if (!d || typeof d.s !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(d.s)) {
-        setTimeout(() => irankioLangelis(true, 'Nepavyko perskaityti iš svetainės atsiųsto derinio — atidarykite jį per „Dalintis nuoroda“.', false), 100); // po mygtuko sukūrimo
+        setTimeout(() => irankioLangelis(true, 'Derinio atidaryti nepavyko. Svetainėje spauskite „Dalintis nuoroda“ ir įklijuokite ją čia.'), 100); // po mygtuko sukūrimo
         return;
     }
     const q = new URLSearchParams();
@@ -2762,10 +2788,9 @@ function priimtiIsSvetaines() {
     if (interjerasIsKodo(String(d.int || ''))) q.set('int', String(d.int)); // kameros, langai, apdaila — jei derinys sukurtas įrankyje
     try {
         sessionStorage.setItem(IRANKIO_ATMINTIS, JSON.stringify({
-            saltinis: 'svetaine', ...derinioSkaicius(d.s), grupe: q.get('g') || '1', kambarys: q.has('k'),
             spalva: typeof d.spalva === 'string' ? d.spalva : '', audinys: typeof d.audinys === 'string' ? d.audinys : ''
         }));
-    } catch (e) { /* be spalvos ir pranešimo */ }
+    } catch (e) { /* be spalvos ir audinio */ }
     irankisPerkraunamas = true;
     location.replace(location.pathname + '?' + q.toString());
 }
@@ -2779,137 +2804,144 @@ function kurtiIrankioMygtuka() {
     b.type = 'button';
     b.className = 'tool-btn';
     b.id = 'irankio-ikelti-btn';
-    b.title = 'Atidaryti nuorodą iš svetainės';
+    b.title = 'Atidaryti nuorodą';
+    b.setAttribute('aria-label', b.title);
     b.textContent = '📥';
     b.onclick = () => irankioLangelis(!irankioLangelisAtidarytas());
     const archyvas = document.querySelector('#toolbar button[onclick="openArchive()"]');
     if (archyvas) archyvas.after(b); else { const juosta = document.getElementById('toolbar'); if (!juosta) return; juosta.appendChild(b); }
 
-    // Po perkrovimo: atidarytos nuorodos spalva ir audinys (jų „Dalintis nuoroda“ nėra) ir pranešimas
+    // Po perkrovimo: atidarytos nuorodos spalva ir audinys (jų „Dalintis nuoroda“ nėra)
     if (irankisPerkraunamas || !IRANKIO_PRADINIS_ADRESAS.has('s')) return;
     let is = null;
     try { is = JSON.parse(sessionStorage.getItem(IRANKIO_ATMINTIS) || 'null'); sessionStorage.removeItem(IRANKIO_ATMINTIS); } catch (e) { /* atmintis neleidžiama */ }
     if (!is) return;
-    if (is.saltinis === 'nuoroda') return irankioLangelis(true, 'Atidaryta nuoroda iš svetainės.', true);
     if (/^#[0-9a-f]{6}$/i.test(is.spalva || '')) changeSofaColor(is.spalva);
     const audinys = document.getElementById('client-fabric');
     const audinioVardas = String(is.audinys || '').trim().slice(0, 100);
     if (audinys && audinioVardas && !audinys.value) audinys.value = audinioVardas;
-    const dalys = ['moduliai: ' + (is.moduliu || 0)];
-    if (is.pagalviu) dalys.push('pagalvėlės: ' + is.pagalviu);
-    if (is.kojos && kojuTekstas(false)) dalys.push(kojuTekstas(false));
-    dalys.push((GRUPIU_ROMENISKI[(parseInt(is.grupe) || 1) - 1] || 'I') + ' audinio grupė');
-    if (is.kambarys) dalys.push('kambarys');
-    if (is.spalva) dalys.push('spalva');
-    if (audinioVardas) dalys.push('audinys „' + audinioVardas.slice(0, 60) + '“');
-    irankioLangelis(true, (is.saltinis === 'svetaine' ? 'Atidarytas derinys iš svetainės' : 'Atidarytas kliento pasiūlymas') +
-        ' — ' + dalys.join(', ') + '. Kliento duomenis ir sąlygas įveskite patys.', true);
 }
 function irankioLangelisAtidarytas() {
     const d = document.getElementById('irankio-nuoroda');
     return !!d && d.style.display !== 'none';
 }
-// Langelis po mygtuku „📥“: rodyti (su pranešimu) arba paslėpti. Paaiškinimai — tik po „i“ (užvedus ar paspaudus),
-// kad langelyje liktų laukelis ir „Atidaryti“ (Ramūnas, 2026-12-12)
-function irankioLangelis(rodyti, zinute, gerai) {
+// Langelis po mygtuku „📥“: rodyti (klaida — raudonai po laukeliu) arba paslėpti. Paaiškinimas — tik paspaudus „i“,
+// kad langelyje liktų laukelis ir „Atidaryti“ (Ramūnas, 2026-12-12; išdėstymas ir įrašai — Codex maketas, V1.97)
+function irankioLangelis(rodyti, klaida) {
     const btn = document.getElementById('irankio-ikelti-btn');
     let d = document.getElementById('irankio-nuoroda');
     if (!d) {
         if (!rodyti || !btn) return;
         d = document.createElement('div');
         d.id = 'irankio-nuoroda';
-        d.style.cssText = 'display:none; position:fixed; z-index:3000; width:340px; max-width:calc(100vw - 16px); box-sizing:border-box; padding:10px;' +
-            ' background:#fff; border:1px solid #bbb; border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.18); font-size:12px; color:#333;';
+        d.style.cssText = 'display:none; position:fixed; z-index:3000; width:350px; max-width:calc(100vw - 16px); box-sizing:border-box; padding:12px;' +
+            ' background:#fff; border:1px solid #ccc; border-radius:7px; box-shadow:0 4px 16px rgba(0,0,0,.2); font-size:13px; line-height:1.45; color:#333;';
         const ijungti = ['localhost', '127.0.0.1'].includes(location.hostname)
-            ? '<div style="border-top:1px solid #eee; margin-top:8px; padding-top:8px;">' +
-              '<a class="ijungti" target="_blank" rel="noopener" style="color:#007bff;" href="' + VIESAS_KONFIGURATORIUS +
-              '/index.html#pardavejo-irankis=' + encodeURIComponent(location.origin) + '">Rodyti mygtuką „📤 3D įrankyje“ svetainėje</a>' +
-              ' <span style="color:#777;">— šioje naršyklėje užtenka vieną kartą</span></div>'
+            ? '<a target="_blank" rel="noopener" style="display:block; padding-top:7px; color:#0566c2;" href="' + VIESAS_KONFIGURATORIUS +
+              '/index.html#pardavejo-irankis=' + encodeURIComponent(location.origin) + '">Įjungti „3D įrankyje“ svetainėje ↗</a>'
             : '';
-        d.innerHTML = '<style>@media print { #irankio-nuoroda { display:none !important; } }' +
-            ' #irankio-nuoroda .info { display:flex; align-items:center; align-self:stretch; padding:0 7px; margin-right:auto; }' +
-            ' #irankio-nuoroda .info-mygtukas { width:17px; height:17px; padding:0; border:1px solid #9aa0a6; border-radius:50%; background:none; color:#666; font:italic bold 11px/15px Georgia, serif; cursor:pointer; }' +
-            ' #irankio-nuoroda .info-mygtukas:hover, #irankio-nuoroda .info.atverta .info-mygtukas { border-color:#007bff; color:#007bff; }' +
-            ' #irankio-nuoroda .info-tekstas { display:none; position:absolute; z-index:1; top:100%; left:0; right:0; padding:10px; background:#fff; border:1px solid #ccc; border-radius:6px; box-shadow:0 4px 14px rgba(0,0,0,.16); color:#555; line-height:1.45; cursor:default; }' +
-            ' #irankio-nuoroda .info.atverta .info-tekstas { display:block; }' +
-            ' @media (hover:hover) { #irankio-nuoroda .info:hover .info-tekstas { display:block; } }</style>' +
-            '<div style="position:relative; display:flex; align-items:center; margin-bottom:6px;"><b>Atidaryti nuorodą iš svetainės</b>' +
-            '<div class="info"><button type="button" class="info-mygtukas" aria-label="Paaiškinimas" aria-expanded="false">i</button>' +
-            '<div class="info-tekstas">Tinka „Dalintis nuoroda“ ir abu užklausos laiško mygtukai („Peržiūrėti“, „Redaguoti programoje“). Ankstesnis darbas automatiškai įdedamas į archyvą.' +
-            ijungti + '</div></div>' +
-            '<button type="button" class="uzdaryti" title="Uždaryti" style="border:0; background:none; font-size:15px; cursor:pointer; color:#666; padding:0 2px;">✕</button></div>' +
-            '<div style="display:flex; gap:4px;"><input type="text" placeholder="Įklijuokite nuorodą" aria-label="Nuoroda iš svetainės" ' +
-            'style="flex:1; min-width:0; padding:6px; font-size:12px; border:1px solid #ccc; border-radius:4px;">' +
-            '<button type="button" class="atidaryti" style="padding:6px 10px; font-size:12px; border:0; border-radius:4px; background:#007bff; color:#fff; cursor:pointer;">Atidaryti</button></div>' +
-            '<div class="zinute" style="display:none; font-size:11px; line-height:1.35; margin-top:6px;"></div>';
+        d.innerHTML = '<style>@media print { #irankio-nuoroda { display:none !important; } }</style>' +
+            '<div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;"><b>Atidaryti nuorodą</b>' +
+            '<button type="button" class="info-i" aria-label="Kokios nuorodos tinka?" aria-expanded="false" aria-controls="irankio-nuorodos-info">i</button>' +
+            '<button type="button" class="uzdaryti" title="Užverti" aria-label="Užverti" style="margin-left:auto; border:0; background:none; font-size:15px; cursor:pointer; color:#555; padding:0 2px;">✕</button></div>' +
+            '<div style="display:flex; gap:5px;"><input type="text" placeholder="Įklijuokite nuorodą" aria-label="Įklijuokite nuorodą" ' +
+            'style="flex:1; min-width:0; padding:8px; font-size:13px; border:1px solid #ccc; border-radius:4px;">' +
+            '<button type="button" class="atidaryti" style="padding:8px 10px; font-size:13px; font-weight:bold; border:0; border-radius:4px; background:#007bff; color:#fff; cursor:pointer;">Atidaryti</button></div>' +
+            '<div class="klaida" role="alert" style="display:none; margin-top:8px; color:#ad2331;"></div>' +
+            '<div id="irankio-nuorodos-info" hidden style="margin-top:10px; padding-top:9px; border-top:1px solid #eee; color:#49525c;">' +
+            'Tinka nuoroda iš „Dalintis nuoroda“ arba bet kurio užklausos laiško mygtuko. Ankstesnis darbas išsaugomas archyve.' + ijungti + '</div>';
         const laukas = d.querySelector('input');
-        const info = d.querySelector('.info');
-        d.querySelector('.info-mygtukas').onclick = () => irankioPaaiskinimas(d, !info.classList.contains('atverta'));
-        d.addEventListener('mousedown', (e) => { if (!info.contains(e.target)) irankioPaaiskinimas(d, false); });
+        const info = d.querySelector('#irankio-nuorodos-info');
+        d.querySelector('.info-i').onclick = () => irankioPaaiskinimas(d, info.hidden);
         d.querySelector('.atidaryti').onclick = () => atidarytiIklijuotaNuoroda(laukas.value, d);
         d.querySelector('.uzdaryti').onclick = () => irankioLangelis(false);
         laukas.addEventListener('keydown', (e) => { if (e.key === 'Enter') atidarytiIklijuotaNuoroda(laukas.value, d); });
+        laukas.addEventListener('input', () => irankioNuorodosKlaida(d, '')); // taisoma — klaidos nebereikia
         document.body.appendChild(d);
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape' || !irankioLangelisAtidarytas()) return;
-            if (info.classList.contains('atverta')) irankioPaaiskinimas(d, false); else irankioLangelis(false);
+            if (!info.hidden) irankioPaaiskinimas(d, false); else irankioLangelis(false);
         });
         document.addEventListener('mousedown', (e) => {
             if (irankioLangelisAtidarytas() && !d.contains(e.target) && !btn.contains(e.target)) irankioLangelis(false);
         });
         window.addEventListener('resize', () => { if (irankioLangelisAtidarytas()) irankioLangelis(true); });
     }
-    if (!rodyti) { d.style.display = 'none'; irankioPaaiskinimas(d, false); return; }
+    if (!rodyti) { d.style.display = 'none'; irankioPaaiskinimas(d, false); irankioNuorodosKlaida(d, ''); irankioUzklausa++; irankioAtidaroma(d, false); return; }
     d.style.display = '';
     const r = btn.getBoundingClientRect();
     d.style.top = Math.round(r.bottom + 6) + 'px';
     d.style.left = Math.round(Math.max(8, Math.min(r.left, window.innerWidth - d.offsetWidth - 8))) + 'px';
-    if (zinute !== undefined) irankioNuorodosZinute(d, zinute, gerai);
-    if (!zinute) d.querySelector('input').focus();
+    if (klaida) irankioNuorodosKlaida(d, klaida);
+    d.querySelector('input').focus();
 }
-// „i“ paspaudus paaiškinimas lieka atidarytas (telefone, klaviatūra); užvedus pele — rodomas ir be paspaudimo (CSS)
 function irankioPaaiskinimas(d, atverti) {
-    d.querySelector('.info').classList.toggle('atverta', atverti);
-    d.querySelector('.info-mygtukas').setAttribute('aria-expanded', String(atverti));
+    d.querySelector('#irankio-nuorodos-info').hidden = !atverti;
+    d.querySelector('.info-i').setAttribute('aria-expanded', String(atverti));
 }
-function irankioNuorodosZinute(d, tekstas, gerai) {
-    const z = d.querySelector('.zinute');
+function irankioAtidaroma(d, taip) {
+    const b = d.querySelector('.atidaryti');
+    b.disabled = taip;
+    b.textContent = taip ? 'Atidaroma…' : 'Atidaryti';
+}
+function irankioNuorodosKlaida(d, tekstas) {
+    const z = d.querySelector('.klaida');
     z.textContent = tekstas;
-    z.style.color = gerai ? '#1e7e34' : '#b02a37';
     z.style.display = tekstas ? '' : 'none';
 }
+// Ar įklijuotas s= kodas pilnas: nukirptas dažnai vis tiek iškoduojamas, o trūkstamos padėtys virstų nuliais. Nukirptas gali būti tik galas.
+// Modulio įrašas — 6 laukai (iki jungčių, 2026 m. pavasarį, — 5), kiti įrašai (pagalvėlės, kojelės) — tik ID; nežinomi ID kaip ir anksčiau praleidžiami.
+function arPilnasDerinioKodas(s) {
+    if (s.length % 4) return false; // btoa ilgis visada dalijasi iš 4
+    let kolekcijos;
+    try { kolekcijos = atob(s).split('~').map((k) => k.split(':')); } catch (e) { return false; }
+    if (!kolekcijos.every((k) => k.length === 2 && k[0] && k[1])) return false;
+    const irasai = kolekcijos.flatMap((k) => k[1].split('!')), moduliai = irasai.filter((i) => i.includes(','));
+    if (!moduliai.length || irasai.includes('')) return false;
+    const laukai = moduliai[0].split(',').length;
+    if (!moduliai.every((m) => m.split(',').length === laukai && /^[^,]+(,-?\d+(\.\d+)?){2},-?\d+,[01](,\d)?$/.test(m))) return false;
+    const galas = irasai[irasai.length - 1], kol = kolekcijos[kolekcijos.length - 1][0];
+    if (galas.includes(',') || pagalvesIrasas(kol, galas) || Object.values(DIZY_KOJU_IRASAI).includes(galas)) return true;
+    return ![...(rawModels[kol] || []), ...pagalviuKatalogas(kol)].map((m) => m.id).concat(Object.values(DIZY_KOJU_IRASAI)).some((id) => id.startsWith(galas));
+}
+let irankioUzklausa = 0; // užvėrus langelį, pavėluotas atsakymas apie pasiūlymą nebekeičia baldo
 async function atidarytiIklijuotaNuoroda(tekstas, d) {
+    const mygtukas = d.querySelector('.atidaryti');
+    if (mygtukas.disabled) return; // jau atidaroma
+    const klaida = (k) => irankioNuorodosKlaida(d, k);
+    const NUKIRPTA = 'Trūksta dalies nuorodos. Nukopijuokite ją visą ir bandykite dar kartą.';
+    klaida('');
     const t = String(tekstas || '').trim();
-    if (!t) return irankioNuorodosZinute(d, 'Įklijuokite nuorodą.');
+    if (!t) return klaida('Įklijuokite nuorodą.');
     let u = null;
     for (const bandymas of [t, 'https://' + t]) { try { u = new URL(bandymas); break; } catch (e) { /* bandomas kitas */ } }
     const p = u ? u.searchParams : null;
     const pasiulymoId = p ? (p.get('proposal') || p.get('redaguoti')) : ''; // abu laiško mygtukai — tas pats pasiūlymas
     if (pasiulymoId) {
-        if (!/^[A-Za-z0-9_-]{1,40}$/.test(pasiulymoId)) return irankioNuorodosZinute(d, 'Nuoroda sugadinta arba nukirpta — nukopijuokite ją iš laiško dar kartą.');
-        irankioNuorodosZinute(d, 'Skaitomas kliento pasiūlymas…', true);
-        let pas = null;
-        try { pas = await window.houmyCloud.gautiPasiulyma(pasiulymoId); }
-        catch (e) { return irankioNuorodosZinute(d, 'Nepavyko pasiekti duomenų bazės — patikrinkite interneto ryšį.'); }
-        if (!pas || !Array.isArray(pas.modules) || !pas.modules.length) return irankioNuorodosZinute(d, 'Pasiūlymas nerastas — gal nuoroda nukirpta?');
+        if (!/^[A-Za-z0-9_-]{1,40}$/.test(pasiulymoId)) return klaida(NUKIRPTA);
+        const nr = ++irankioUzklausa, atidaroma = (taip) => irankioAtidaroma(d, taip);
+        atidaroma(true);
+        let pas = null, rysys = true;
+        try { pas = await window.houmyCloud.gautiPasiulyma(pasiulymoId); } catch (e) { rysys = false; }
+        if (nr !== irankioUzklausa) return;
+        if (!rysys) { atidaroma(false); return klaida('Nepavyko prisijungti. Patikrinkite interneto ryšį ir bandykite dar kartą.'); }
+        if (!pas || !Array.isArray(pas.modules) || !pas.modules.length) { atidaroma(false); return klaida('Pasiūlymo neradome. Patikrinkite nuorodą.'); }
         const q = pasiulymasINuoroda(pas); // tas pats vertimas kaip svetainės „Redaguoti programoje“ (?redaguoti=)
-        try {
-            sessionStorage.setItem(IRANKIO_ATMINTIS, JSON.stringify({
-                saltinis: 'pasiulymas', ...derinioSkaicius(q.get('s')), grupe: q.get('g') || '1', kambarys: q.has('k'),
-                spalva: pas.fabricColor || '', audinys: pas.fabricName || ''
-            }));
-        } catch (e) { /* be spalvos */ }
+        try { sessionStorage.setItem(IRANKIO_ATMINTIS, JSON.stringify({ spalva: pas.fabricColor || '', audinys: pas.fabricName || '' })); } catch (e) { /* be spalvos */ }
         location.assign(location.pathname + '?' + q.toString());
         return;
     }
     if (p && (p.get('s') || p.get('share'))) {
+        let pilna = false;
+        try { pilna = p.get('s') ? arPilnasDerinioKodas(p.get('s')) : JSON.parse(decodeURIComponent(atob(p.get('share')))).length > 0; } catch (e) { /* nukirpta */ }
+        if (!pilna) return klaida(NUKIRPTA); // dabartinis darbas lieka vietoje
         const q = new URLSearchParams();
         IRANKIO_NUORODOS_PARAMETRAI.forEach((v) => { if (p.has(v)) q.set(v, p.get(v)); });
-        try { sessionStorage.setItem(IRANKIO_ATMINTIS, JSON.stringify({ saltinis: 'nuoroda' })); } catch (e) { /* be pranešimo */ }
+        try { sessionStorage.removeItem(IRANKIO_ATMINTIS); } catch (e) { /* atmintis neleidžiama */ }
         location.assign(location.pathname + '?' + q.toString());
         return;
     }
-    irankioNuorodosZinute(d, 'Tai ne konfigūratoriaus nuoroda: tinka „Dalintis nuoroda“ (?s=) arba užklausos laiško mygtukai (?proposal= ar ?redaguoti=).');
+    klaida('Įklijuokite konfigūratoriaus arba kliento užklausos nuorodą.');
 }
 setTimeout(kurtiIrankioMygtuka, 0); // pritaikoma spalva ir „Komercinio pasiūlymo“ laukai — paruošiami toliau šiame faile
 
@@ -2951,10 +2983,10 @@ function rodytiPerdavimoMygtuka() {
         try {
             if (PARDAVEJO_IRANKIO_ADRESAS.test(reiksme)) {
                 localStorage.setItem(PARDAVEJO_IRANKIO_RAKTAS, reiksme);
-                trumpasPranesimas('Šioje naršyklėje įjungtas mygtukas „📤 3D įrankyje“ (viršuje, įrankių juostoje). Jis perduoda derinį į HOUMY pardavėjo įrankį šiame kompiuteryje.', '#1e7e34');
+                trumpasPranesimas('Mygtukas „3D įrankyje“ įjungtas.', '#1e7e34');
             } else if (reiksme === 'isjungti') {
                 localStorage.removeItem(PARDAVEJO_IRANKIO_RAKTAS);
-                trumpasPranesimas('Mygtukas „📤 3D įrankyje“ šioje naršyklėje išjungtas.');
+                trumpasPranesimas('Mygtukas „3D įrankyje“ išjungtas.');
                 const senas = document.getElementById('i-iranki-btn');
                 if (senas) senas.remove();
             }
@@ -2965,7 +2997,7 @@ function rodytiPerdavimoMygtuka() {
     b.type = 'button';
     b.className = 'tool-btn';
     b.id = 'i-iranki-btn';
-    b.title = 'Atidaryti šį derinį HOUMY pardavėjo įrankyje (3D ir tikroviškas PDF) — įrankis turi būti paleistas šiame kompiuteryje';
+    b.title = 'Atidaryti derinį šiame kompiuteryje veikiančiame 3D įrankyje';
     b.style.cssText = 'font-size:12px; color:#5a3e8a; border-color:#b9a6d9;';
     b.textContent = '📤 3D įrankyje';
     b.onclick = perduotiIIranki;
@@ -2990,7 +3022,7 @@ function perduotiIIranki() {
     };
     const kodas = btoa(unescape(encodeURIComponent(JSON.stringify(d))));
     window.open(adresas + '/index.html#is-svetaines=' + encodeURIComponent(kodas), 'houmy-pardavejo-irankis');
-    trumpasPranesimas('Derinys perduotas į HOUMY pardavėjo įrankį (atskirame skirtuke). Jei ten rodoma klaida „localhost refused to connect“ / „nepavyko prisijungti“ — paleiskite įrankį darbalaukio piktograma ir spauskite mygtuką dar kartą.');
+    trumpasPranesimas('Jei derinys neatsidarė, paleiskite HOUMY įrankį darbalaukyje ir vėl spauskite „3D\u00a0įrankyje“.'); // ar įrankis paleistas, svetainė sužinoti negali
 }
 setTimeout(rodytiPerdavimoMygtuka, 0);
 
@@ -3817,12 +3849,17 @@ async function executeExportBlueprint() {
 
 // Dabartinis derinys nuorodai (s=): „kolekcija:id,x,y,kampas,išskleista,jungtis!…~kolekcija:…“ (base64). Pagalvėlės (V1.79, po vieną
 // kiekvienam vienetui) ir DIZY kojelės (V1.90) — tik ID. Naudoja „Dalintis nuoroda“, „📤 3D įrankyje“ ir kliento „Per visą ekraną“.
+// Padėtys — 0,1 cm tikslumu: pasuktų modulių kampai būna su puse centimetro, o suapvalinus iki sveikų baldas gavėjui „paaugdavo" 1 cm.
+function padetisCm(v) {
+    const n = Math.round(parseFloat(v) * 10) / 10;
+    return Number.isFinite(n) ? n : 0;
+}
 function derinioKodas() {
     const cols = {};
     const deti = (c, tekstas) => { if (!cols[c]) cols[c] = []; cols[c].push(tekstas); };
     document.querySelectorAll('.canvas-module').forEach(m => {
-        const x = Math.round((parseFloat(m.style.left) || 0) / scale);
-        const y = Math.round((parseFloat(m.style.top) || 0) / scale);
+        const x = padetisCm(parseFloat(m.style.left) / scale);
+        const y = padetisCm(parseFloat(m.style.top) / scale);
         const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.dataset.jungtys || ''));
         deti(m.dataset.collection, `${m.dataset.id},${x},${y},${parseInt(m.dataset.angle) || 0},${m.dataset.isExpanded === 'true' ? 1 : 0},${j}`);
     });
@@ -4112,7 +4149,7 @@ if (sharedStateNew || sharedStateOld) {
                     parts[1].split('!').forEach(mod => {
                         const [i, x, y, a, e, j] = mod.split(',');
                         // Sugadinta/nukirpta nuoroda nebeduoda „NaN x NaN" — trūkstami skaičiai = 0
-                        parsedState.push({ c: c, i: i, x: parseInt(x) || 0, y: parseInt(y) || 0, a: parseInt(a) || 0, e: parseInt(e) || 0, j: JUNGCIU_SEKA[parseInt(j) || 0] || '' });
+                        parsedState.push({ c: c, i: i, x: padetisCm(x), y: padetisCm(y), a: parseInt(a) || 0, e: parseInt(e) || 0, j: JUNGCIU_SEKA[parseInt(j) || 0] || '' });
                     });
                 }
             });
@@ -4300,7 +4337,7 @@ function pasiulymasINuoroda(pas) {
         if (m.l === undefined || m.l === null) { cols[c].push(String(m.id)); return; } // pagalvėlė — tik ID
         const j = Math.max(0, JUNGCIU_SEKA.indexOf(m.j || ''));
         const e = (m.exp === true || m.exp === 'true' || m.exp === 1) ? 1 : 0;
-        cols[c].push([m.id, Math.round(parseFloat(m.l) || 0), Math.round(parseFloat(m.t) || 0), parseInt(m.a) || 0, e, j].join(','));
+        cols[c].push([m.id, padetisCm(m.l), padetisCm(m.t), parseInt(m.a) || 0, e, j].join(','));
     });
     const q = new URLSearchParams();
     q.set('s', btoa(Object.keys(cols).map((c) => c + ':' + cols[c].join('!')).join('~')));

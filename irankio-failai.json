@@ -1,5 +1,5 @@
 {
- "versija": "1.96",
+ "versija": "1.97",
  "reikia": 1,
  "failai": {
   "3d-modeliai/cloud/Cloud_A.glb": {
@@ -615,16 +615,16 @@
    "dydis": 3425
   },
   "3d-perziura.js": {
-   "sha256": "acee288230d3928684ba42588fcdb116140f0a044876a2a85194cb9bb94bf0a6",
-   "dydis": 116666
+   "sha256": "b16dc9098ba835b50fce86dfeed41cf4d1004b65277745e745567c32273bcfa1",
+   "dydis": 122163
   },
   "crm-rezimas.js": {
    "sha256": "5c5442eeb8dffd722da352c02edd4b9960b28c9d0e403e320ea9c188677f4d69",
    "dydis": 37925
   },
   "duomenys.js": {
-   "sha256": "68a72bd6959e3c8dd0bb75fec09996c6beaa254c52dbf69bef3375d7cd80f67a",
-   "dydis": 313068
+   "sha256": "0481fa4cc86a0bfccd8113b1ea7865305aca6d97a16bf5df0b68e70347ddae90",
+   "dydis": 313103
   },
   "firebase-init.js": {
    "sha256": "e54fb0b365d266a7c67090ec00bc5023b5440db2c8d6784c0bab62235d00e167",
@@ -643,8 +643,8 @@
    "dydis": 18020
   },
   "funkcijos.js": {
-   "sha256": "5dc84637d8fced78b6e3d1afbeb7de9d399788211f7936e9e78912cf523e5d40",
-   "dydis": 272397
+   "sha256": "5a4d032796f602cc733f8c1592961fd556f4c2fbdcaee86affa001e5ae46f681",
+   "dydis": 273617
   },
   "img/apple-touch-icon.png": {
    "sha256": "9829c5a39ed4bd54700bfa733d0e0101ad259be26392903c7f40a82305a387b1",
@@ -671,8 +671,8 @@
    "dydis": 32570
   },
   "index.html": {
-   "sha256": "a350723eb7ec4163b3a695f5000e794d30f07f7da6ad72bae79f7dbdc756ba28",
-   "dydis": 31810
+   "sha256": "226b329a09b82dd4754fe6a32b98f4ae305a265f06e9ae185d4f6c9a2022ab38",
+   "dydis": 31226
   },
   "meniu-breziniai.js": {
    "sha256": "da715c60e7439527720fceaea9296c58a2d6c1a0f0981d648a9f72462f7e8de9",
@@ -683,8 +683,8 @@
    "dydis": 4325
   },
   "styles.css": {
-   "sha256": "4acf06b1fc547b340d7978ce229de271d1bcf0d46d86d6c387ca4bd25d15dd5a",
-   "dydis": 20723
+   "sha256": "9edfee5058ddb3616ec629fefb90a7a236095ddd80186c16e8c8147e0b45cd6d",
+   "dydis": 23581
   },
   "vendor/three/LICENSE": {
    "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",

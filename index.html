@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=1.96">
+    <link rel="stylesheet" href="styles.css?v=1.97">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -183,22 +183,21 @@
         <button class="action-btn" onclick="openBlueprintModal()" style="background:#007bff; font-size: 11px; padding: 8px;">🖼️ Gamybos Brėžinys</button>
     </div>
 
-    <!-- Mano kambarys: matmenų įvedimas centimetrais -->
+    <!-- Mano kambarys: matmenys; įrankyje 3d-perziura.js (ijungtiInterjera) prideda kameras ir apdailą -->
     <div id="kambario-modal" class="custom-modal">
-        <div style="background:#fff; padding:20px; border-radius:8px; width:100%; max-width:400px; display:flex; flex-direction:column; gap:12px;">
-            <h3 style="margin:0; border-bottom:1px solid #eee; padding-bottom:10px;">🏠 Mano kambarys</h3>
-            <p style="font-size:13px; color:#555; margin:0;">Įveskite kambario matmenis <b>centimetrais</b> (pvz. 400 × 300). Darbo lauke atsiras kambario kontūras, o apačioje matysite atstumus nuo baldo iki kiekvienos sienos.</p>
-            <div style="display:flex; gap:10px; align-items:center;">
-                <input type="number" id="kambario-plotis" placeholder="Plotis, cm" min="50" max="2000" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:4px;">
-                <span style="color:#888; font-size:18px;">×</span>
-                <input type="number" id="kambario-gylis" placeholder="Gylis, cm" min="50" max="2000" style="flex:1; padding:10px; border:1px solid #ccc; border-radius:4px;">
-            </div>
-            <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; flex-wrap:wrap;">
-                <button onclick="pasalintiKambari()" style="padding:10px; cursor:pointer; border:1px solid #ccc; border-radius:4px; background:#f4f4f4; font-size:13px;">Pašalinti kambarį</button>
-                <div style="display:flex; gap:8px;">
-                    <button onclick="document.getElementById('kambario-modal').style.display='none'" style="padding:10px; cursor:pointer; border:1px solid #ccc; border-radius:4px; background:#f4f4f4;">Atšaukti</button>
-                    <button onclick="issaugotiKambari()" style="padding:10px 18px; background:#28a745; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Rodyti kambarį</button>
+        <div class="kambario-langas" role="dialog" aria-labelledby="kambario-antraste">
+            <div class="kambario-eilute"><h3 id="kambario-antraste">Mano kambarys</h3><button type="button" class="info-i" aria-label="Apie kambarį" aria-expanded="false" data-info="Įveskite kambario matmenis centimetrais. Plane matysite atstumus nuo baldo iki sienų.">i</button></div>
+            <div class="kambario-dalis">
+                <div class="kambario-pora kambario-matmenys">
+                    <label>Plotis, cm<input type="number" id="kambario-plotis" placeholder="400" min="50" max="2000" aria-describedby="kambario-klaida"></label>
+                    <label>Gylis, cm<input type="number" id="kambario-gylis" placeholder="300" min="50" max="2000" aria-describedby="kambario-klaida"></label>
                 </div>
+                <div id="kambario-klaida" class="kambario-klaida" role="alert"></div>
+            </div>
+            <div class="kambario-mygtukai">
+                <button type="button" id="kambario-salinti" onclick="pasalintiKambari()">Pašalinti kambarį</button>
+                <button type="button" onclick="document.getElementById('kambario-modal').style.display='none'">Atšaukti</button>
+                <button type="button" class="pagrindinis" onclick="issaugotiKambari()">Rodyti kambarį</button>
             </div>
         </div>
     </div>
@@ -264,32 +263,32 @@
     </div>
 
     <div id="client-modal" class="custom-modal">
-        <div style="background:#fff; padding:20px; border-radius:8px; width:100%; max-width:500px; display:flex; flex-direction:column; gap:12px;">
+        <div class="pasiulymo-langas" style="background:#fff; padding:20px; border-radius:8px; width:100%; max-width:540px; display:flex; flex-direction:column; gap:12px;">
             <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px;">Kliento informacija (PDF)</h3>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div class="pasiulymo-laukai">
                 <input type="text" id="client-name" placeholder="Vardas Pavardė / Įmonė" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" id="client-address" placeholder="Pristatymo adresas" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" id="project-name" placeholder="Projekto pavadinimas (nebūtina)" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
-                <input type="text" id="client-fabric" placeholder="Audinio pavadinimas / kodas" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" id="client-designer" placeholder="Dizaineris" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
+                <!-- V1.97: kojelės — šalia audinio ir tik kai darbo lauke yra DIZY; kitaip audinys užima visą eilutę. V1.90: saugoma su deriniu, pasirinktos rašomos ir PDF -->
+                <input type="text" id="client-fabric" placeholder="Audinio pavadinimas / kodas" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
+                <label id="client-dizy-kojos" hidden>DIZY kojelės
+                    <select onchange="dizyKojos(this.value)"><option value="">Nepasirinkta</option><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select>
+                </label>
                 <input type="number" id="client-discount" placeholder="Suteikiama nuolaida (%)" min="0" max="100" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
                 <input type="number" id="client-manual-price" placeholder="Arba sutarta galutinė kaina (€)" min="0" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" id="client-term" placeholder="Gamybos terminas" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
+                <input type="text" id="client-delivery" placeholder="Pristatymo sąlygos" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
             </div>
-            <input type="text" id="client-delivery" placeholder="Pristatymo sąlygos" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
             <textarea id="client-additional" placeholder="Papildoma informacija" rows="3" style="padding:10px; border:1px solid #ccc; border-radius:4px; font-family: inherit; resize: vertical;"></textarea>
             <!-- 3D lapas pasiūlyme -->
             <div style="font-size:13px; line-height:1.35;">
                 <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
                     <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
                         <input type="checkbox" id="client-3d" onchange="pasiulymo3DVarnele(this)" style="margin:0;">
-                        <span>Pridėti 3D vaizdą (2 lapas)</span>
+                        <span>Pridėti 3D</span>
                     </label>
-                    <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="Tik PDF. Kampas — kaip paskutinį kartą pasukote 3D lange, kitaip — iš priekio.">i</button>
-                    <!-- V1.89: tik kai darbo lauke yra DIZY; V1.90: saugoma su deriniu, pasirinktos rašomos ir PDF -->
-                    <label id="client-dizy-kojos" style="display:none; margin-left:auto;">DIZY kojelės
-                        <select onchange="dizyKojos(this.value)" style="width:auto; height:auto; margin:0 0 0 4px; font-weight:normal; padding:4px 6px; border:1px solid #ccc; border-radius:4px; background:#fff; font-family:inherit;"><option value="">Nepasirinkta</option><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select>
-                    </label>
+                    <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="3D vaizdas bus antrame PDF lape. Naudojamas paskutinis 3D lange pasirinktas kampas arba vaizdas iš priekio.">i</button>
                 </div>
                 <small id="client-3d-pastaba" style="display:block; color:#b35c00;"></small>
             </div>
@@ -398,19 +397,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.96"></script>
+    <script src="duomenys.js?v=1.97"></script>
 
-    <script src="funkcijos.js?v=1.96"></script>
+    <script src="funkcijos.js?v=1.97"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=1.96"></script>
+    <script src="meniu-breziniai.js?v=1.97"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=1.96"></script>
+    <script src="crm-rezimas.js?v=1.97"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=1.96"></script>
+    <script type="module" src="firebase-init.js?v=1.97"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>

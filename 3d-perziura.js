@@ -1021,28 +1021,27 @@ function laisvaVieta(t, k, b) {
 
 // ---------- 2D plane: ženklai, kuriuos galima tempti ----------
 let tempiama = null, pasirinktas = null; // { kas: 'k' kamera | 'a' anga, i }
+let kameraNauja = false; // ką tik pridėta kamera — prie jos užuomina, kol nepatraukta
+const KAMEROS_ZENKLAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
 const zenkloEsme = (kas, i) => (kas === 'k' ? interjeroDuomenys().kameros[i] : interjeroDuomenys().angos[i]);
 
 function piestiInterjera() {
     const k = ivestasKambarys(), laukas = document.getElementById('canvas-area');
     let el = document.getElementById('interjeras-2d');
-    if (!interjerasIjungtas || !k || !laukas) { if (el) el.remove(); return; }
+    if (!interjerasIjungtas || !k || !laukas) { if (el) el.remove(); piestiJuosta(''); return; }
     if (!el) {
         el = document.createElement('div');
         el.id = 'interjeras-2d';
         el.setAttribute('data-html2canvas-ignore', ''); // į PDF ir gamybos brėžinio nuotraukas nepatenka
         ['mousedown', 'touchstart', 'dblclick', 'contextmenu'].forEach((v) => el.addEventListener(v, (e) => e.stopPropagation()));
         el.addEventListener('pointerdown', pradetiTempti);
-        el.addEventListener('click', interjeroVeiksmas);
-        el.addEventListener('change', keistiPloti);
     }
     if (el.parentNode !== laukas) laukas.appendChild(el);
     const s = mastelis(), d = interjeroDuomenys(), b = baldasPlane(k), px = (x) => Math.round(x * s * 10) / 10;
     Object.assign(el.style, { left: px(k.x) + 'px', top: px(k.y) + 'px', width: px(k.w) + 'px', height: px(k.h) + 'px' });
     if (pasirinktas && !zenkloEsme(pasirinktas.kas, pasirinktas.i)) pasirinktas = null;
     const arPasirinktas = (kas, i) => !!pasirinktas && pasirinktas.kas === kas && pasirinktas.i === i;
-    const meniu = (x, y, turinys) => `<div class="i2d-meniu" style="left:${px(x)}px; top:${px(y) + 20}px;">${turinys}<button type="button" data-v="salinti" title="Pašalinti">✕</button></div>`;
-    let svg = '', html = '', langelis = '';
+    let svg = '', html = '', valdoma = ''; // valdoma — pažymėtos kameros, lango ar durų mygtukai juostoje
     const angos = angosPlane(d.angos, k);
     if (d.kameros.length) angos.forEach((q, i) => { // be kamerų langai nenaudojami — tada ir nerodomi
         const gul = gulsciaSiena(q.s), storis = q.t === 'p' ? 5 : 9, [nx, ny] = ISORE[q.s];
@@ -1053,7 +1052,7 @@ function piestiInterjera() {
             const a = gul ? [q.c - q.w / 2, y] : [x, q.c - q.w / 2], g = gul ? [q.c + q.w / 2, y] : [x, q.c + q.w / 2], v = [a[0] - nx * q.w, a[1] - ny * q.w];
             svg += `<path d="M${px(a[0])} ${px(a[1])}L${px(v[0])} ${px(v[1])}A${px(q.w)} ${px(q.w)} 0 0 ${q.s === 'v' || q.s === 'd' ? 0 : 1} ${px(g[0])} ${px(g[1])}" fill="none" stroke="#8a6f4d" stroke-width="1" stroke-dasharray="3 3"/>`;
         }
-        if (arPasirinktas('a', i) && q.t !== 'p') langelis = meniu(x, y, `${ANGOS[q.t].vardas} <input type="number" min="50" max="600" value="${Math.round(q.w)}" aria-label="Plotis, cm"> cm`);
+        if (arPasirinktas('a', i) && q.t !== 'p') valdoma = `<b>${ANGOS[q.t].vardas}</b><label>Plotis <input type="number" min="50" max="600" value="${Math.round(q.w)}"> cm</label>`;
     });
     const iPdf = pdfKameros(), pav = b ? paveikslasPlane(angos, k, b) : [];
     d.kameros.forEach((c0, i) => {
@@ -1063,13 +1062,38 @@ function piestiInterjera() {
             const r = 3 * (k.w + k.h), t = (z) => `${px(c.x + r * Math.cos(z))} ${px(c.y + r * Math.sin(z))}`;
             svg += `<path d="M${px(c.x)} ${px(c.y)}L${t(a - p)}L${t(a + p)}Z" fill="${blogai ? '#e67700' : '#5a3e8a'}" fill-opacity="0.12"/>`;
         }
-        html += `<div class="i2d-kamera${blogai ? ' blogai' : ''}${iPdf.includes(i) ? '' : ' be-pdf'}" data-kas="k" data-i="${i}" title="${blogai || 'Kamera — tempkite ten, iš kur norite matyti baldą'}${iPdf.includes(i) ? '' : ' (į PDF nededama)'}" style="left:${px(c.x)}px; top:${px(c.y)}px;">📷${d.kameros.length > 1 ? `<b>${i + 1}</b>` : ''}</div>`;
-        if (arPasirinktas('k', i)) langelis = meniu(c.x, c.y, '<button type="button" data-v="ziureti">Žiūrėti 3D</button>' + (d.kameros.length < 2 ? '' :
-            `<label title="Ar šios kameros vaizdą dėti į PDF"><input type="checkbox"${iPdf.includes(i) ? ' checked' : ''}${iPdf.length === 1 && iPdf[0] === i ? ' disabled' : ''}> PDF</label>`));
+        html += `<div class="i2d-kamera${arPasirinktas('k', i) ? ' pasirinkta' : ''}${blogai ? ' blogai' : ''}${iPdf.includes(i) ? '' : ' be-pdf'}" data-kas="k" data-i="${i}" title="${blogai || 'Kamera — tempkite ten, iš kur norite matyti baldą'}${iPdf.includes(i) ? '' : ' (į PDF nededama)'}" style="left:${px(c.x)}px; top:${px(c.y)}px;">${KAMEROS_ZENKLAS}${d.kameros.length > 1 ? `<b>${i + 1}</b>` : ''}</div>`;
+        if (!arPasirinktas('k', i)) return;
+        valdoma = `<b>Kamera${d.kameros.length > 1 ? ' ' + (i + 1) : ''}</b><button type="button" class="pagrindinis" data-v="ziureti">Žiūrėti 3D</button>` + (d.kameros.length < 2 ? '' :
+            `<label title="Ar šios kameros vaizdą dėti į PDF (bent vienas lieka)"><input type="checkbox"${iPdf.includes(i) ? ' checked' : ''}${iPdf.length === 1 && iPdf[0] === i ? ' disabled' : ''}> PDF</label>`);
+        const uzuomina = blogai || (kameraNauja ? 'Tempkite kamerą ten, iš kur norite matyti baldą' : '');
+        if (uzuomina) html += `<div class="i2d-uzuomina${blogai ? ' blogai' : ''}" style="left:${riboti(px(c.x), 110, px(k.w) - 110)}px; ${c.y > k.h / 2 ? `bottom:${px(k.h - c.y) + 24}px` : `top:${px(c.y) + 24}px`};">${uzuomina}</div>`;
     });
-    const juosta = (d.kameros.length < KAMERU_DAUGIAUSIA && b ? '<button type="button" data-v="k" title="Tikroviškas vaizdas bus iš tos vietos, kur pastatysite kamerą">＋ 📷 Kamera</button>' : '') +
-        (d.kameros.length && d.angos.length < 9 ? '<button type="button" data-v="l">＋ Langas</button><button type="button" data-v="d">＋ Durys</button>' : '');
-    el.innerHTML = `<svg width="100%" height="100%">${svg}</svg>${html}${langelis}<div class="i2d-juosta">${juosta}</div>`;
+    el.innerHTML = `<svg width="100%" height="100%">${svg}</svg>${html}`;
+    piestiJuosta((d.kameros.length < KAMERU_DAUGIAUSIA ? '<button type="button" data-v="k" title="Iš kur bus daromas 3D vaizdas">＋ Kamera</button>' : '') +
+        (d.kameros.length && d.angos.length < 9 ? '<button type="button" data-v="l">＋ Langas</button><button type="button" data-v="d">＋ Durys</button>' : '') +
+        (valdoma ? `<i></i><span>${valdoma}<button type="button" class="salinti" data-v="salinti">Pašalinti</button></span>` : ''));
+}
+// Juosta virš plano — sava eilute, todėl nieko neuždengia. Jai atsiradus ar dingus, brėžinys ekrane lieka vietoje.
+let juostosTurinys = '';
+function piestiJuosta(turinys) {
+    if (turinys === juostosTurinys) return;
+    const laukas = document.getElementById('workspace'), pries = laukas.getBoundingClientRect().top;
+    let el = document.getElementById('interjero-juosta');
+    juostosTurinys = turinys;
+    if (!turinys) el.remove();
+    else {
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'interjero-juosta';
+            el.addEventListener('click', interjeroVeiksmas);
+            el.addEventListener('change', keistiPloti);
+            laukas.before(el);
+        }
+        el.innerHTML = turinys;
+    }
+    const pasislinko = laukas.getBoundingClientRect().top - pries;
+    if (pasislinko) pastumtiPlana(-pasislinko);
 }
 const kamerosBeda = (c, b, kadras) => (b && antBaldo(c, b) ? 'Kamera stovi ant baldo — patraukite ją'
     : kadras && !kadras.telpa ? 'Iš čia visas baldas į vaizdą netelpa — patraukite kamerą toliau' : '');
@@ -1087,7 +1111,7 @@ function pradetiTempti(e) {
     tempiama = { juda: false };
     const judinti = (ev) => {
         if (!tempiama.juda && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return;
-        if (!tempiama.juda) { tempiama.juda = true; pasirinktas = null; }
+        if (!tempiama.juda) { tempiama.juda = true; pasirinktas = { kas, i }; kameraNauja = false; }
         const p = vieta(ev);
         if (kas === 'k') {
             const kameros = interjeroDuomenys().kameros.slice();
@@ -1106,7 +1130,7 @@ function pradetiTempti(e) {
     };
     const baigti = () => {
         window.removeEventListener('pointermove', judinti); window.removeEventListener('pointerup', baigti); window.removeEventListener('pointercancel', baigti);
-        if (!tempiama.juda) { pasirinktas = pasirinktas && pasirinktas.kas === kas && pasirinktas.i === i ? null : { kas, i }; piestiInterjera(); }
+        if (!tempiama.juda) { kameraNauja = kameraNauja && pasirinktas?.kas === kas && pasirinktas.i === i; pasirinktas = { kas, i }; piestiInterjera(); }
         tempiama = null;
     };
     window.addEventListener('pointermove', judinti); window.addEventListener('pointerup', baigti); window.addEventListener('pointercancel', baigti);
@@ -1118,7 +1142,26 @@ function keistiPloti(e) { // lango ar durų plotis; kameros varnelė „PDF“
     const w = riboti(parseInt(e.target.value) || 0, 50, 600), i = pasirinktas.i, k = ivestasKambarys();
     const angos = interjeroDuomenys().angos.slice(), q = angosVieta({ ...angos[i], w }, k);
     if (w < angos[i].w || !angos.some((a, n) => n !== i && dengiasi(angosVieta(a, k), q))) angos[i] = { ...angos[i], w }; // siaurinti galima visada
+    const ivesta = parseInt(e.target.value) || 0, tikras = Math.round(angosVieta(angos[i], k).w);
     keistiInterjera({ angos });
+    e.target.value = tikras; // nepriimtas plotis laukelyje nelieka (juosta neperpiešiama, jei plane niekas nepasikeitė)
+    if (ivesta > tikras) trumpasPranesimas('Tokiam pločiui neužtenka vietos.');
+}
+
+// Kodėl į kambarį k kameros pridėti negalima ('' — galima)
+function kamerosKliutis(k) {
+    const t = baldoTarpai(k);
+    return !t || !baldasPlane(k) ? 'Pirmiausia pridėkite baldą į planą.' : Object.values(t).some((x) => x < 0) ? 'Baldas netelpa į kambarį. Patikrinkite matmenis arba baldo vietą.' : '';
+}
+function pridetiKamera() {
+    const d = interjeroDuomenys(), k = ivestasKambarys(), b = baldasPlane(k);
+    tikroviskoAplinka('kambarys'); // pastatyta kamera — vadinasi, vaizdas norimas kambaryje
+    pasirinktas = { kas: 'k', i: d.kameros.length };
+    kameraNauja = true;
+    keistiInterjera({
+        angos: d.angos.some((q) => q.t === 'p') ? d.angos : numatytosAngos(k, b),
+        kameros: [...d.kameros, numatytaKamera(k, b, d.kameros.map((c) => kamerosVieta(c, k)))],
+    });
 }
 
 function interjeroVeiksmas(e) {
@@ -1127,12 +1170,11 @@ function interjeroVeiksmas(e) {
     if (!m) return;
     const v = m.dataset.v, d = interjeroDuomenys(), k = ivestasKambarys(), b = baldasPlane(k);
     if (v === 'k') {
-        const angos = d.angos.some((q) => q.t === 'p') ? d.angos : numatytosAngos(k, b);
-        tikroviskoAplinka('kambarys'); // pastatyta kamera — vadinasi, vaizdas norimas kambaryje
-        keistiInterjera({ angos, kameros: [...d.kameros, numatytaKamera(k, b, d.kameros.map((c) => kamerosVieta(c, k)))] });
+        const kliutis = kamerosKliutis(k);
+        if (kliutis) trumpasPranesimas(kliutis); else pridetiKamera();
     } else if (v === 'l' || v === 'd') {
         const q = laisvaVieta(v, k, b);
-        if (q) keistiInterjera({ angos: [...d.angos, q] }); else alert('Sienose nebėra laisvos vietos.');
+        if (q) keistiInterjera({ angos: [...d.angos, q] }); else trumpasPranesimas('Sienose nebėra laisvos vietos.');
     } else if (v === 'salinti' && pasirinktas) {
         const { kas, i } = pasirinktas, sar = kas === 'k' ? 'kameros' : 'angos';
         const liko = d[sar].filter((_, n) => n !== i);
@@ -1165,54 +1207,89 @@ function ijungtiInterjera() {
 #interjeras-2d .i2d-p { background:#8a5a2b; }
 #interjeras-2d .i2d-anga.blogai { background:#ffd8a8; border:2px dashed #e67700; z-index:1; }
 #interjeras-2d .i2d-anga.pasirinkta { box-shadow:0 0 0 3px rgba(90,62,138,0.35); }
-#interjeras-2d .i2d-kamera { min-width:30px; height:30px; padding:0 6px; border-radius:15px; background:#fff; border:2px solid #5a3e8a; display:flex; align-items:center; justify-content:center; gap:3px; font-size:15px; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,0.25); }
-#interjeras-2d .i2d-kamera b { font-size:12px; color:#5a3e8a; }
+#interjeras-2d .i2d-kamera { min-width:34px; height:34px; padding:0 7px; border-radius:17px; background:#fff; border:2px solid #5a3e8a; color:#5a3e8a; display:flex; align-items:center; justify-content:center; gap:4px; line-height:1; box-shadow:0 1px 4px rgba(0,0,0,0.25); }
+#interjeras-2d .i2d-kamera svg { position:static; width:17px; height:17px; }
+#interjeras-2d .i2d-kamera b { font-size:13px; }
 #interjeras-2d .i2d-kamera.be-pdf { opacity:0.55; }
 #interjeras-2d .i2d-kamera.blogai { border-color:#e67700; background:#fff4e6; }
-#interjeras-2d .i2d-juosta { position:absolute; left:0; top:calc(100% + 8px); display:flex; gap:6px; white-space:nowrap; }
-#interjeras-2d button { pointer-events:auto; margin:0; width:auto; height:auto; padding:4px 9px; font:inherit; color:#5a3e8a; background:#fff; border:1px solid #b9a6d9; border-radius:4px; cursor:pointer; }
-#interjeras-2d .i2d-meniu { position:absolute; transform:translateX(-50%); display:flex; align-items:center; gap:6px; padding:5px 7px; background:#fff; border:1px solid #ccc; border-radius:6px; box-shadow:0 2px 8px rgba(0,0,0,0.18); white-space:nowrap; pointer-events:auto; z-index:2; color:#444; }
-#interjeras-2d .i2d-meniu label { display:flex; align-items:center; gap:4px; margin:0; font-weight:normal; cursor:pointer; }
-#interjeras-2d .i2d-meniu input[type=number] { width:58px; height:auto; margin:0; padding:3px 5px; font:inherit; border:1px solid #ccc; border-radius:4px; }
-#kambario-apdaila { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:8px; align-items:center; font-size:13px; color:#555; border-top:1px solid #eee; padding-top:10px; }
-#kambario-apdaila b { grid-column:1 / -1; color:#333; }
-#kambario-apdaila select { width:100%; height:auto; margin:0; padding:6px; font:inherit; border:1px solid #ccc; border-radius:4px; background:#fff; }
-#kambario-apdaila label { grid-column:span 2; display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:normal; margin:0; }
-#kambario-apdaila input { width:auto; height:auto; margin:0; }
-@media print { #interjeras-2d { display:none !important; } }`;
+#interjeras-2d .i2d-kamera.pasirinkta { background:#5a3e8a; color:#fff; opacity:1; z-index:1; }
+#interjeras-2d .i2d-uzuomina { position:absolute; width:max-content; max-width:216px; transform:translateX(-50%); padding:6px 9px; border-radius:6px; background:#5a3e8a; color:#fff; line-height:1.35; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.2); z-index:2; }
+#interjeras-2d .i2d-uzuomina.blogai { background:#b35c00; }
+#interjero-juosta { flex:0 0 auto; display:flex; align-items:center; gap:6px; height:42px; padding:0 10px; box-sizing:border-box; overflow-x:auto; white-space:nowrap; background:#fff; border-bottom:1px solid #ddd; font-size:12px; color:#444; }
+#interjero-juosta button { flex:none; width:auto; height:28px; margin:0; padding:0 10px; font:inherit; font-weight:bold; color:#5a3e8a; background:#fff; border:1px solid #b9a6d9; border-radius:4px; cursor:pointer; }
+#interjero-juosta button:hover { background:#f6f2fc; }
+#interjero-juosta button.pagrindinis { color:#fff; background:#5a3e8a; border-color:#5a3e8a; }
+#interjero-juosta button.salinti { padding:0 6px; font-weight:normal; color:#b02a37; background:none; border-color:transparent; }
+#interjero-juosta i { flex:none; width:1px; height:22px; margin:0 8px; background:#d5d9de; }
+#interjero-juosta span { display:flex; align-items:center; gap:6px; }
+#interjero-juosta b { color:#5a3e8a; }
+@media (max-width:1100px) { #interjero-juosta span { order:-2; } #interjero-juosta i { order:-1; } } /* siaurame lange pirmiau — pažymėtos kameros mygtukai */
+#interjero-juosta label { display:flex; align-items:center; gap:5px; margin:0 2px; font-weight:normal; cursor:pointer; }
+#interjero-juosta input { width:auto; height:auto; margin:0; }
+#interjero-juosta input[type=number] { width:58px; padding:4px 5px; font:inherit; border:1px solid #ccc; border-radius:4px; }
+#kambario-kameros h4 { flex:1; display:flex; align-items:center; gap:7px; margin:0; font-size:14px; color:#5a3e8a; }
+#kambario-kameros h4 svg { width:18px; height:18px; }
+#kambario-kameros p { margin:6px 0 0; color:#555; }
+#kambario-kameros button { padding:8px 11px; font:inherit; font-weight:bold; color:#5a3e8a; background:#fff; border:1px solid #b9a6d9; border-radius:4px; cursor:pointer; }
+#kambario-kameros p button { min-width:32px; margin-left:5px; padding:5px 8px; }
+#kambario-apdaila label:has([type=checkbox]) { display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer; }
+#kambario-apdaila [type=checkbox] { width:auto; height:auto; margin:0; }
+@media print { #interjeras-2d, #interjero-juosta { display:none !important; } }`;
     document.head.appendChild(st);
     window.piestiInterjera = piestiInterjera;
-    document.addEventListener('pointerdown', (e) => { // paspaudus kitur — ženklo meniu užsidaro (įrašytas plotis pritaikomas)
-        if (!pasirinktas || e.target.closest('#interjeras-2d')) return;
-        if (document.activeElement && document.activeElement.closest('#interjeras-2d')) document.activeElement.blur();
+    document.addEventListener('pointerdown', (e) => { // paspaudus kitur — ženklas nebepažymėtas (įrašytas plotis pritaikomas)
+        if (!pasirinktas || e.target.closest('#interjeras-2d, #interjero-juosta')) return;
+        if (document.activeElement && document.activeElement.closest('#interjero-juosta')) document.activeElement.blur();
         pasirinktas = null;
+        kameraNauja = false;
         piestiInterjera();
     }, true);
 
-    const langelis = document.querySelector('#kambario-modal > div');
-    if (langelis) {
-        const a = document.createElement('div');
-        a.id = 'kambario-apdaila';
+    const mygtukai = document.querySelector('#kambario-modal .kambario-mygtukai');
+    if (mygtukai) {
         const sarasas = (x) => Object.entries(x).map(([id, y]) => `<option value="${id}">${y.vardas}</option>`).join('');
-        a.innerHTML = `<b>Tikroviško vaizdo kambarys</b><span>Grindys</span><select data-a="grindys" aria-label="Grindys">${sarasas(GRINDYS)}</select><span>Sienos</span><select data-a="sienos" aria-label="Sienos">${sarasas(SIENOS)}</select>` +
-            '<label><input type="checkbox" data-a="uzuolaidos"> Užuolaidos</label><label><input type="checkbox" data-a="kilimas"> Kilimas</label>';
-        langelis.insertBefore(a, langelis.lastElementChild);
-        const rodyti = () => {
-            const ap = interjeroDuomenys().apdaila;
-            a.querySelectorAll('[data-a]').forEach((x) => { if (x.type === 'checkbox') x.checked = ap[x.dataset.a] !== false; else x.value = ap[x.dataset.a] || ''; });
+        mygtukai.insertAdjacentHTML('beforebegin', '<div id="kambario-kameros" class="kambario-dalis"></div><div id="kambario-apdaila" class="kambario-dalis kambario-pora">' +
+            `<label>Grindys<select data-a="grindys">${sarasas(GRINDYS)}</select></label><label>Sienos<select data-a="sienos">${sarasas(SIENOS)}</select></label>` +
+            '<label><input type="checkbox" data-a="uzuolaidos"> Užuolaidos</label><label><input type="checkbox" data-a="kilimas"> Kilimas</label></div>');
+        const kam = document.getElementById('kambario-kameros'), a = document.getElementById('kambario-apdaila'), modalas = document.getElementById('kambario-modal');
+        modalas.querySelector('.info-i').dataset.info += '\n\nKamerą plane nutempkite ten, iš kur norite matyti baldą. Violetinis plotas rodo, ką ji mato. Be kameros naudojamas 3D lange pasirinktas kampas.';
+        const laukai = [...a.querySelectorAll('[data-a]')];
+        const apdaila = () => Object.fromEntries(laukai.map((x) => [x.dataset.a, x.type === 'checkbox' ? x.checked : x.value]));
+        const atidaryti = window.atidarytiKambarioLanga, issaugoti = window.issaugotiKambari;
+        let pradine = '';
+        window.atidarytiKambarioLanga = () => {
+            const ap = interjeroDuomenys().apdaila, n = interjeroDuomenys().kameros.length;
+            laukai.forEach((x) => { if (x.type === 'checkbox') x.checked = ap[x.dataset.a] !== false; else x.value = ap[x.dataset.a] || ''; });
+            pradine = JSON.stringify(apdaila());
+            kam.innerHTML = `<div class="kambario-eilute"><h4>${KAMEROS_ZENKLAS}3D kameros${n ? ` · ${n}/${KAMERU_DAUGIAUSIA}` : ''}</h4>${n < KAMERU_DAUGIAUSIA ? '<button type="button" data-k="nauja">＋ Pridėti kamerą</button>' : ''}</div>` +
+                `<p>${n ? 'Rodyti plane' + Array.from({ length: n }, (_, i) => `<button type="button" data-k="${i}" aria-label="Rodyti plane kamerą ${i + 1}">${i + 1}</button>`).join('') : 'Pasirinkite, iš kur bus daromas 3D vaizdas.'}</p>` +
+                '<div class="kambario-klaida" role="alert"></div>';
+            atidaryti();
         };
-        const atidaryti = window.atidarytiKambarioLanga, issaugoti = window.issaugotiKambari, modalas = document.getElementById('kambario-modal');
-        window.atidarytiKambarioLanga = () => { rodyti(); atidaryti(); };
         // Apdaila įrašoma tik patvirtinus („Atšaukti“ — lieka ankstesnė). Matmenys nepakeisti — kambarys nejudinamas (kitaip jis būtų
-        // iš naujo centruojamas aplink baldą ir pasikeistų atstumai iki sienų bei kameros); kambario nėra — įrašoma tik apdaila.
+        // iš naujo centruojamas aplink baldą ir pasikeistų atstumai iki sienų bei kameros); kambario nėra — galima įrašyti vien apdailą.
+        const tiePatys = (k) => ['plotis', 'gylis'].every((x, i) => (parseInt(document.getElementById('kambario-' + x).value) || 0) === (k ? [k.w, k.h][i] : 0));
         window.issaugotiKambari = () => {
-            const k = ivestasKambarys(), [w, h] = ['plotis', 'gylis'].map((x) => parseInt(document.getElementById('kambario-' + x).value) || 0);
-            if (w === (k ? k.w : 0) && h === (k ? k.h : 0)) modalas.style.display = 'none'; else issaugoti();
-            if (modalas.style.display !== 'none') return; // netinkami matmenys — langas lieka
-            const apdaila = {};
-            a.querySelectorAll('[data-a]').forEach((x) => { apdaila[x.dataset.a] = x.type === 'checkbox' ? x.checked : x.value; });
-            keistiInterjera({ apdaila });
+            const k = ivestasKambarys(), nauja = apdaila();
+            if (tiePatys(k) && (k || JSON.stringify(nauja) !== pradine)) modalas.style.display = 'none'; else issaugoti();
+            if (modalas.style.display !== 'none') return false; // netinkami matmenys — langas lieka
+            keistiInterjera({ apdaila: nauja });
+            return true;
         };
+        kam.addEventListener('click', (e) => {
+            const kuri = e.target.closest('button')?.dataset.k;
+            if (!kuri) return;
+            if (kuri === 'nauja') { // netinka — nieko neįrašoma, langas lieka
+                const k = ivestasKambarys(), matmenys = ivestiKambarioMatmenys();
+                if (!matmenys) return;
+                const kliutis = kamerosKliutis(tiePatys(k) ? k : kambarysAplinkBaldus(matmenys));
+                kam.querySelector('.kambario-klaida').textContent = kliutis;
+                if (kliutis) return;
+            }
+            if (!window.issaugotiKambari()) return;
+            if (kuri === 'nauja') pridetiKamera(); else { pasirinktas = { kas: 'k', i: +kuri }; piestiInterjera(); }
+            centerWorkspaceToModules();
+        });
     }
     piestiInterjera();
 }
