@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=1.98">
+    <link rel="stylesheet" href="styles.css?v=1.99">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -321,14 +321,17 @@
                 <input type="text" id="client-delivery" placeholder="Pristatymo sąlygos" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
             </div>
             <textarea id="client-additional" placeholder="Papildoma informacija" rows="3" style="padding:10px; border:1px solid #ccc; border-radius:4px; font-family: inherit; resize: vertical;"></textarea>
-            <!-- 3D lapas pasiūlyme -->
-            <div style="font-size:13px; line-height:1.35;">
-                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
-                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                        <input type="checkbox" id="client-3d" onchange="pasiulymo3DVarnele(this)" style="margin:0;">
-                        <span>Pridėti 3D</span>
-                    </label>
-                    <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="3D vaizdas bus antrame PDF lape. Naudojamas paskutinis 3D lange pasirinktas kampas arba vaizdas iš priekio.">i</button>
+            <!-- Priedai prie PDF: 3D lapas ir (V1.99) nuoroda su QR kodu pirmame lape -->
+            <div class="pasiulymo-priedai">
+                <div>
+                    <span>
+                        <label><input type="checkbox" id="client-3d" onchange="pasiulymo3DVarnele(this)">Pridėti 3D</label>
+                        <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="3D vaizdas bus antrame PDF lape. Naudojamas paskutinis 3D lange pasirinktas kampas arba vaizdas iš priekio.">i</button>
+                    </span>
+                    <span>
+                        <label><input type="checkbox" id="client-nuoroda">Pridėti nuorodą</label>
+                        <button type="button" class="info-i" aria-label="Paaiškinimas" aria-expanded="false" data-info="Kiekvienas, turintis nuorodą, galės matyti baldą ir kainą 365 dienas.">i</button>
+                    </span>
                 </div>
                 <small id="client-3d-pastaba" style="display:block; color:#b35c00;"></small>
             </div>
@@ -437,19 +440,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.98"></script>
+    <script src="duomenys.js?v=1.99"></script>
 
-    <script src="funkcijos.js?v=1.98"></script>
+    <script src="funkcijos.js?v=1.99"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=1.98"></script>
+    <script src="meniu-breziniai.js?v=1.99"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=1.98"></script>
+    <script src="crm-rezimas.js?v=1.99"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=1.98"></script>
+    <script type="module" src="firebase-init.js?v=1.99"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>

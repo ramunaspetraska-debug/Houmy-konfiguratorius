@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.98 (kliento pasiūlyme – 2D ir 3D)";
+const APP_VERSION = "V1.99 (nuoroda ir QR kodas pasiūlymo PDF)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

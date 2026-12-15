@@ -125,6 +125,24 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 /* V1.97: „Komercinis pasiūlymas“ — laukai po du; DIZY kojelės šalia audinio, be DIZY audinys per visą eilutę. Telefone — po vieną */
 .pasiulymo-langas { max-height: 100%; overflow-y: auto; }
 .pasiulymo-langas > * { flex-shrink: 0; }
+/* Varnelės „Pridėti 3D“ ir „Pridėti nuorodą“ — vienoje eilutėje; trūkstant vietos antroji su „i“ nukeliama visa */
+.pasiulymo-priedai { font-size: 13px; line-height: 1.35; }
+.pasiulymo-priedai > div { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.pasiulymo-priedai span, .pasiulymo-priedai label { display: flex; align-items: center; gap: 6px; }
+.pasiulymo-priedai label { cursor: pointer; }
+.pasiulymo-priedai input { margin: 0; accent-color: #5a3e8a; }
+@media (max-width: 520px) { .pasiulymo-priedai > div { column-gap: 12px; } }
+/* „Kuriama nuoroda…“ ir „Nuorodos sukurti nepavyko.“ */
+#nuorodos-langelis { box-sizing: border-box; width: min(360px, calc(100vw - 24px)); padding: 19px; border: none; border-radius: 8px; background: #fff; color: #303338; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 26px rgba(0,0,0,.2); }
+#nuorodos-langelis:focus { outline: none; }
+#nuorodos-langelis::backdrop { background: rgba(16,19,26,.4); }
+#nuorodos-langelis b { font-size: 16px; }
+#nuorodos-langelis p { margin: 7px 0 0; }
+#nuorodos-langelis div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+#nuorodos-langelis button { padding: 10px; border: 1px solid #ccc; border-radius: 4px; background: #f4f4f4; color: #333; font-family: inherit; font-size: 13px; cursor: pointer; }
+#nuorodos-langelis button.pagrindinis { padding: 10px 14px; border-color: transparent; background: #28a745; color: #fff; font-weight: bold; }
+#nuorodos-langelis i { display: inline-block; width: 16px; height: 16px; margin-right: 10px; box-sizing: border-box; border: 2px solid #ddd; border-top-color: #5a3e8a; border-radius: 50%; vertical-align: middle; animation: nuorodos-sukimas 1s linear infinite; }
+@keyframes nuorodos-sukimas { to { transform: rotate(360deg); } }
 .pasiulymo-laukai { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #client-dizy-kojos { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
 #client-dizy-kojos[hidden] { display: none; }
@@ -176,6 +194,13 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 .pdf-title { text-align: right; }
 .pdf-title h1 { margin: 0 0 3px 0; font-size: 16px; text-transform: uppercase; font-family: 'Montserrat', Arial, sans-serif; font-weight: 900; }
 .pdf-title p { margin: 0; font-size: 10px; color: #666; font-weight: bold; }
+/* V1.99 (Codex maketas): nuoroda ir QR kodas 24,3 mm — tik su varnele „Pridėti nuorodą“; be jos lape šių elementų nėra (funkcijos.js) */
+.su-nuoroda .pdf-company-info { flex-shrink: 0; max-width: 55%; }
+.su-nuoroda .pdf-title { position: relative; box-sizing: border-box; min-height: 92px; padding-right: 104px; }
+#pdf-nuoroda { display: block; margin-top: 16px; font-size: 13px; font-weight: bold; color: #513875; text-underline-offset: 2px; }
+#pdf-nuorodos-qr { position: absolute; top: 0; right: 0; width: 92px; height: 92px; }
+#pdf-nuorodos-qr svg { display: block; }
+#pdf-nuorodos-data { display: block; margin-top: 5px; font-size: 11px; color: #535861; }
 
 .pdf-image-box { flex-grow: 1; min-height: 0; display: flex; justify-content: center; align-items: center; margin-bottom: 8px; padding: 0; border: none; }
 .pdf-image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }

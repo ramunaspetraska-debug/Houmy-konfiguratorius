@@ -127,8 +127,9 @@ function stabilusJson(reiksme) {
 // Grąžina Promise — funkcijos.js laukia rezultato prieš perkraudama puslapį.
 async function issaugotiNustatymusDebesyje() {
     const dalis = paimtiSinchronizuojamus(appSettings);
-    await set(ref(db, SETTINGS_KELIAS), {
-        ...dalis,
+    await update(ref(db, SETTINGS_KELIAS), { // visos kainos pakeičiamos; pristatymo ir papildomos informacijos neliečia (žr. issaugotiTekstusDebesyje)
+        prodTerm: dalis.prodTerm,
+        customPrices: dalis.customPrices,
         updatedAt: serverTimestamp(),
         appVersion: (typeof APP_VERSION !== "undefined") ? APP_VERSION : ""
     });
@@ -205,15 +206,13 @@ async function gautiTechnologijuAtaskaitaDebesyje() {
     return snap.exists() ? snap.val() : null;
 }
 
-// Įrašo TIK pasiūlymo tekstus (terminas, pristatymas, papildoma informacija).
+// Įrašo TIK bendrą gamybos terminą.
 // Kainų neliečia — todėl net iš seno lango sugeneruotas PDF kainų nepakeis.
+// Pristatymas ir „Papildoma informacija“ nerašomi (V1.99): ten būna kliento adresas, telefonas ar pastabos, o šiuos
+// nustatymus gali skaityti visi, be to, tekstas atsirastų ir kito kliento pasiūlyme. Bendras pristatymo tekstas debesyje lieka.
 async function issaugotiTekstusDebesyje() {
     const dalis = paimtiSinchronizuojamus(appSettings);
-    await update(ref(db, SETTINGS_KELIAS), {
-        prodTerm: dalis.prodTerm,
-        deliveryNote: dalis.deliveryNote,
-        additionalInfo: dalis.additionalInfo
-    });
+    await update(ref(db, SETTINGS_KELIAS), { prodTerm: dalis.prodTerm });
 }
 
 // Įrašo naują kliento pasiūlymą į debesį (houmy_proposals/<autoID>).
@@ -226,6 +225,30 @@ async function issaugotiPasiulymaDebesyje(pasiulymas) {
         version: (typeof APP_VERSION !== "undefined") ? APP_VERSION : ""
     });
     return nauja.key;
+}
+
+// V1.99: nuoroda pasiūlymo PDF faile. ID rezervuojamas iš anksto, todėl nutrūkus ryšiui ir bandant dar kartą antro įrašo
+// neatsiranda. Nuoroda tikra tik serveriui patvirtinus: kol įrašymas nebaigtas, get() grąžina ir vietinę, dar neišsiųstą kopiją,
+// todėl kartojant laukiama TO PATIES įrašymo. Grąžina tikrąjį įrašo sukūrimo laiką (serverio, ms).
+const pradetiIrasymai = new Map(); // ID → nebaigtas arba pavykęs įrašymas
+function rezervuotiPasiulymoId() {
+    return push(ref(db, PASIULYMU_KELIAS)).key;
+}
+async function irasytiPasiulymaSuId(id, pasiulymas) {
+    const vieta = ref(db, PASIULYMU_KELIAS + "/" + id);
+    const sukurta = async () => { const s = await get(vieta); return s.exists() ? s.val().createdAt : 0; };
+    if (!pradetiIrasymai.has(id)) {
+        pradetiIrasymai.set(id, set(vieta, { ...pasiulymas, createdAt: serverTimestamp(), version: (typeof APP_VERSION !== "undefined") ? APP_VERSION : "" }));
+    }
+    try {
+        await pradetiIrasymai.get(id);
+    } catch (klaida) {
+        pradetiIrasymai.delete(id);
+        const visDelto = await sukurta(); // atmesta, nes jau įrašyta (taisyklės neleidžia perrašyti), o patvirtinimas buvo dingęs
+        if (visDelto) return visDelto;
+        throw klaida;
+    }
+    return await sukurta();
 }
 
 // Nuskaito pasiūlymą pagal ID. Grąžina objektą arba null, jei nerastas.
@@ -271,6 +294,8 @@ window.houmyCloud = {
     gautiTechnologijuAtaskaita: gautiTechnologijuAtaskaitaDebesyje,
     issaugotiPasiulyma: issaugotiPasiulymaDebesyje,
     gautiPasiulyma: gautiPasiulymaDebesyje,
+    rezervuotiPasiulymoId: rezervuotiPasiulymoId,
+    irasytiPasiulymaSuId: irasytiPasiulymaSuId,
     issaugotiUzklausaSuPasiulymu: issaugotiUzklausaSuPasiulymuDebesyje,
     gautiUzklausas: gautiUzklausasDebesyje,
     prisijungtiAdmin: prisijungtiAdmin

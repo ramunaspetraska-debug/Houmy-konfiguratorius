@@ -2606,7 +2606,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.98'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.99'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -2640,6 +2640,8 @@ function openClientModal() {
     // 3D lapas: kaskart nepažymėta — pardavėjas sprendžia sąmoningai
     const v3 = document.getElementById('client-3d');
     if (v3) v3.checked = false;
+    const vn = document.getElementById('client-nuoroda');
+    if (vn) vn.checked = false;
     const p3 = document.getElementById('client-3d-pastaba');
     if (p3) p3.textContent = '';
     const kojos = document.getElementById('client-dizy-kojos');
@@ -3206,6 +3208,89 @@ function copyProposalLink(btn) {
     }).catch(() => { try { document.execCommand('copy'); } catch(e) {} });
 }
 
+// ---- V1.99: nuoroda ir QR kodas pasiūlymo PDF faile (varnelė „Pridėti nuorodą“, Codex maketas) ----
+// Nuorodą mato kiekvienas, kas ją turi (ir nufotografavęs lapą), todėl joje — tik šie laukai. Kliento vardo, adreso, projekto,
+// dizainerio ir laisvai įrašomų tekstų (terminas, pristatymas, papildoma informacija) nėra: jie lieka tik PDF.
+const NUORODOS_LAUKAI = ['modules', 'kambarys', 'fabricGroup', 'fabricColor', 'fabricName', 'breakdown', 'total', 'discountVal', 'manualPriceVal', 'finalTotal'];
+const NUORODOS_GALIOJIMAS_MS = 365 * 24 * 60 * 60 * 1000; // po tiek įrašai ištrinami (functions/index.js SAUGOJIMO_TERMINAS_MS)
+const NUORODOS_LAUKIMAS_MS = 15000;                       // nutrūkus ryšiui Firebase lauktų be galo
+const pdfNuorodos = new Map(); // visi įrašomi duomenys → { id, sukurta }: tas pats pasiūlymas dar kartą — ta pati nuoroda ir jos data
+
+function nuorodosDuomenys() {
+    const visi = surinktiPasiulymoDuomenis();
+    return { ...Object.fromEntries(NUORODOS_LAUKAI.map((l) => [l, visi[l]])), admin: true };
+}
+
+// Langelis kol kuriama nuoroda; nepavykus — „Bandyti dar kartą“ arba „PDF be nuorodos“ (klaida() grąžina true, jei bandyti)
+function nuorodosLangelis() {
+    const d = document.createElement('dialog');
+    d.id = 'nuorodos-langelis';
+    d.setAttribute('aria-live', 'polite');
+    d.innerHTML = '<i></i>Kuriama nuoroda…';
+    d.addEventListener('cancel', (e) => e.preventDefault());     // Esc — pasirenkama mygtuku, kad nedingtų paruoštas 3D vaizdas
+    d.addEventListener('keydown', (e) => e.stopPropagation());   // Delete ir kiti klavišai nepasiekia darbo lauko
+    document.body.appendChild(d);
+    d.showModal();
+    return {
+        klaida: () => new Promise((r) => {
+            d.innerHTML = '<b>Nuorodos sukurti nepavyko.</b><p>Galite bandyti dar kartą arba parengti PDF be nuorodos.</p>' +
+                '<div><button type="button">PDF be nuorodos</button><button type="button" class="pagrindinis">Bandyti dar kartą</button></div>';
+            const [be, dar] = d.querySelectorAll('button');
+            be.onclick = () => r(false);
+            dar.onclick = () => r(true);
+            dar.focus();
+        }),
+        uzdaryti() { d.close(); d.remove(); }
+    };
+}
+
+// Įrašo pasiūlymą ir grąžina { adresas, qr, iki } arba null („PDF be nuorodos“). Adresas visada — viešos svetainės, ir iš pardavėjo įrankio.
+async function sukurtiPdfNuoroda(duomenys) {
+    const raktas = JSON.stringify(duomenys);
+    if (!pdfNuorodos.has(raktas)) pdfNuorodos.set(raktas, { id: window.houmyCloud.rezervuotiPasiulymoId(), sukurta: 0 });
+    const n = pdfNuorodos.get(raktas), adresas = VIESAS_KONFIGURATORIUS + '/?proposal=' + n.id;
+    while (!n.sukurta) {
+        const langelis = nuorodosLangelis();
+        let laikmatis = null, laukiama = true;
+        try {
+            n.sukurta = await Promise.race([
+                (async () => {
+                    n.qr = (await import('./vendor/qr/qr.js')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
+                    if (!laukiama) return 0; // laukimas baigėsi — vėluojantis bandymas nieko nebeįrašo
+                    return window.houmyCloud.irasytiPasiulymaSuId(n.id, duomenys);
+                })(),
+                new Promise((_, atmesti) => { laikmatis = setTimeout(() => atmesti(new Error('nėra ryšio')), NUORODOS_LAUKIMAS_MS); })
+            ]);
+            if (!n.sukurta) throw new Error('įrašas nerastas');
+        } catch (e) {
+            laukiama = false;
+            console.error('Nuoroda PDF:', e);
+            if (!(await langelis.klaida())) return null;
+        } finally {
+            clearTimeout(laikmatis);
+            langelis.uzdaryti();
+        }
+    }
+    return { adresas, qr: n.qr, iki: houmyDateStr(new Date(n.sukurta + NUORODOS_GALIOJIMAS_MS)) };
+}
+
+// Vieta nuorodai PDF antraštėje (pirmas lapas, dešinė). Be varnelės elementų nėra visai — PDF toks pat kaip iki V1.99.
+function pasalintiPdfNuoroda() {
+    document.querySelectorAll('#pdf-nuoroda, #pdf-nuorodos-data, #pdf-nuorodos-qr').forEach((e) => e.remove());
+    document.querySelector('#pdf-template .pdf-header').classList.remove('su-nuoroda');
+}
+function pridetiPdfNuoroda() {
+    document.querySelector('#pdf-template .pdf-header').classList.add('su-nuoroda');
+    document.querySelector('#pdf-template .pdf-title').insertAdjacentHTML('beforeend', '<a id="pdf-nuoroda">Peržiūrėti baldą internete</a>' +
+        '<span id="pdf-nuorodos-data">Nuoroda veiks iki 0000-00-00</span><a id="pdf-nuorodos-qr"></a>');
+}
+function uzpildytiPdfNuoroda(nuoroda) {
+    const qr = document.getElementById('pdf-nuorodos-qr');
+    document.getElementById('pdf-nuoroda').href = qr.href = nuoroda.adresas; // PDF paspaudžiami abu
+    qr.innerHTML = nuoroda.qr;
+    document.getElementById('pdf-nuorodos-data').textContent = 'Nuoroda veiks iki ' + nuoroda.iki;
+}
+
 // ---- Sofos nuotrauka komerciniam pasiūlymui, gamybos brėžiniui ir CRM (V1.76) ----
 // Anksčiau nuotraukos dydis priklausė nuo to, kiek vartotojas buvo priartinęs darbo lauką:
 // sumažinus — atspausdinta neryški, 100 % — modulių pavadinimai lape vos įžiūrimi.
@@ -3267,11 +3352,19 @@ async function generatePDFWithDetails(nustatymai) {
 }
 
 async function ruostiPDF(nustatymai) {
+    // V1.99: prisijungimo langą naršyklė leidžia atidaryti tik iškart paspaudus, todėl — prieš viską. Nepavykus liekama pasiūlymo lange.
+    pasalintiPdfNuoroda(); // telefone ankstesnio PDF nuoroda galėjo likti (houmyPrintIrSutvarkyti)
+    const varneleNuorodos = document.getElementById('client-nuoroda');
+    const suNuoroda = !!(varneleNuorodos && varneleNuorodos.checked);
+    if (suNuoroda) {
+        if (!window.houmyCloud || !window.houmyCloud.pasiruoses) return alert("Nėra ryšio su debesimi — patikrinkite interneto ryšį ir bandykite dar kartą.");
+        if (!(await window.houmyCloud.prisijungtiAdmin())) return;
+    }
     appSettings.prodTerm = document.getElementById('client-term').value.trim();
     appSettings.deliveryNote = document.getElementById('client-delivery').value.trim();
     appSettings.additionalInfo = document.getElementById('client-additional').value.trim();
     localStorage.setItem('houmySettings', JSON.stringify(appSettings));
-    // NAUJA: terminas/pastabos tyliai atnaujinami ir debesyje. Saugiklis: tik jei debesis
+    // Gamybos terminas tyliai atnaujinamas ir debesyje (kliento tekstai — ne, žr. issaugotiTekstusDebesyje). Saugiklis: tik jei debesis
     // buvo pasiekiamas užsikrovus IR jame jau yra duomenų (kad netyčia neįrašytume senų
     // kainų į tuščią debesį anksčiau, nei admin pirmą kartą išsaugos tikras kainas).
     if (window.houmyCloud && window.houmyCloud.pasiruoses && window.houmyCloud.debesyjeYraDuomenu) {
@@ -3466,6 +3559,7 @@ async function ruostiPDF(nustatymai) {
     manualPriceVal = _kaina.sutarta;
     let finalTotal = _kaina.finalTotal;
     let discountInfoText = '';
+    const duomenysNuorodai = suNuoroda ? nuorodosDuomenys() : null; // tuo pačiu metu kaip lentelė ir kaina — nuorodoje tas pats
 
     if (manualPriceVal > 0 && manualPriceVal < total) {
         let diff = total - manualPriceVal;
@@ -3503,6 +3597,7 @@ async function ruostiPDF(nustatymai) {
     
     const pdfTemplate = document.getElementById('pdf-template'); 
     pdfTemplate.style.display = 'flex'; 
+    if (suNuoroda) pridetiPdfNuoroda(); // kol kas tik vieta: įrašoma prieš pat spausdinimą
     
     // --- Proporcingas, neiškraipytas brėžinio dydis ---
     // html2canvas nepalaiko object-fit, todėl mastelį skaičiuojame patys:
@@ -3513,16 +3608,26 @@ async function ruostiPDF(nustatymai) {
     const imgCmW = (maxX - minX + padding * 2) / NUOTRAUKOS_MASTELIS; // viso vaizdo plotis cm (su tarpais)
     const imgCmH = (maxY - minY + padding * 2) / NUOTRAUKOS_MASTELIS; // viso vaizdo aukštis cm (su tarpais)
     const pdfImgBox = document.querySelector('.pdf-image-box');
-    pdfSofaImg.style.width = '';
-    pdfSofaImg.style.height = '';
-    const availW = pdfImgBox.clientWidth;   // turimas plotis lape
-    const availH = pdfImgBox.clientHeight;  // turimas aukštis (priklauso nuo lentelės eilučių)
-    const targetW = imgCmW * PDF_PX_PER_CM;
-    const targetH = imgCmH * PDF_PX_PER_CM;
-    // Vientisas mastelis abiem kryptim → santykis nepakinta, jokio iškraipymo.
-    const fitScale = Math.min(1, availW / targetW, availH / targetH);
-    pdfSofaImg.style.width = (targetW * fitScale) + 'px';
-    pdfSofaImg.style.height = (targetH * fitScale) + 'px';
+    const pritaikytiBrezini = () => {
+        pdfSofaImg.style.width = '';
+        pdfSofaImg.style.height = '';
+        const availW = pdfImgBox.clientWidth;   // turimas plotis lape
+        const availH = pdfImgBox.clientHeight;  // turimas aukštis (priklauso nuo lentelės eilučių)
+        const targetW = imgCmW * PDF_PX_PER_CM;
+        const targetH = imgCmH * PDF_PX_PER_CM;
+        // Vientisas mastelis abiem kryptim → santykis nepakinta, jokio iškraipymo.
+        const fitScale = Math.min(1, availW / targetW, availH / targetH);
+        pdfSofaImg.style.width = (targetW * fitScale) + 'px';
+        pdfSofaImg.style.height = (targetH * fitScale) + 'px';
+    };
+    pritaikytiBrezini();
+    // Labai ilgas pasiūlymas: brėžiniui lape vietos nebelieka, toliau nukerpama ir kaina — pardavėjas turi tai žinoti prieš spausdindamas
+    if (pdfImgBox.clientHeight < 60 && !confirm('Pasiūlymas netelpa viename lape. Sutrumpinkite tekstą arba padalykite pasiūlymą.\n\nSpausdinti vis tiek?')) {
+        pdfTemplate.style.display = 'none';
+        pasalintiPdfNuoroda();
+        document.getElementById('client-modal').style.display = 'flex';
+        return;
+    }
     
     // Palaukiame, kol naujasis brėžinio paveikslėlis tikrai užsikraus,
     // kitaip html2canvas gali nufotografuoti dar seną (ankstesnės konfigūracijos) vaizdą.
@@ -3567,10 +3672,17 @@ async function ruostiPDF(nustatymai) {
             try { await im.decode(); } catch (e) {}
         }
     }
+    if (suNuoroda) {
+        uzdarytiPdfEiga(); // langelis „Kuriama nuoroda…“ — po tikroviško vaizdo eigos
+        const nuoroda = await sukurtiPdfNuoroda(duomenysNuorodai);
+        if (nuoroda) uzpildytiPdfNuoroda(nuoroda);
+        else { pasalintiPdfNuoroda(); pritaikytiBrezini(); }
+    }
     document.body.classList.add('print-single');
     if (su3DLapu) document.body.classList.add('su-3d');
     let cleanup = () => {
         pdfTemplate.style.display = 'none';
+        pasalintiPdfNuoroda();
         document.body.classList.remove('print-single');
         if (su3DLapu) {
             document.body.classList.remove('su-3d');
@@ -3626,8 +3738,7 @@ function houmyCleanFileName(s) {
         .replace(/^[_-]+|[_-]+$/g, '')
         .slice(0, 60);
 }
-function houmyDateStr() {
-    let d = new Date();
+function houmyDateStr(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
