@@ -143,6 +143,12 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 #nuorodos-langelis button.pagrindinis { padding: 10px 14px; border-color: transparent; background: #28a745; color: #fff; font-weight: bold; }
 #nuorodos-langelis i { display: inline-block; width: 16px; height: 16px; margin-right: 10px; box-sizing: border-box; border: 2px solid #ddd; border-top-color: #5a3e8a; border-radius: 50%; vertical-align: middle; animation: nuorodos-sukimas 1s linear infinite; }
 @keyframes nuorodos-sukimas { to { transform: rotate(360deg); } }
+/* V2.00: „Naujas pasiūlymas“ lango antraštėje ir pastaba apie likusius ankstesnio pasiūlymo tekstus */
+h3:has(> .naujas-pasiulymas) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.naujas-pasiulymas, .liko-tekstai button { padding: 0; border: 0; background: none; color: #777; font: inherit; font-size: 12px; font-weight: normal; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.naujas-pasiulymas:hover { color: #333; }
+.liko-tekstai { font-size: 12px; color: #b35c00; }
+.liko-tekstai button { color: inherit; font-weight: bold; }
 .pasiulymo-laukai { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #client-dizy-kojos { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
 #client-dizy-kojos[hidden] { display: none; }
@@ -178,6 +184,8 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 .admin-input-group { margin-bottom: 10px; }
 .admin-input-group label { display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 4px; }
 .admin-input-group input, .admin-input-group textarea { width: 100%; max-width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; font-family: inherit; }
+.admin-tekstai { display: grid; grid-template-columns: 1fr 2fr; gap: 0 15px; margin-top: 15px; border-top: 1px solid #ddd; padding-top: 15px; }
+@media (max-width: 520px) { .admin-tekstai { grid-template-columns: minmax(0, 1fr); } }
 .admin-price-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 10px; }
 .admin-price-card { background: #fff; border: 1px solid #ddd; padding: 10px; border-radius: 4px; }
 .admin-price-card div { font-size: 11px; font-weight: bold; margin-bottom: 5px; color: #333; }

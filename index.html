@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=1.99">
+    <link rel="stylesheet" href="styles.css?v=2.00">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -249,6 +249,14 @@
                 <button onclick="closeAdmin()">✖ Uždaryti</button>
             </div>
             <div class="admin-body">
+                <!-- V2.00: bendri tekstai — kiekvieno naujo pasiūlymo pradžia; įrašomi kartu su kainomis (saveAdminSettings) -->
+                <div class="admin-section">
+                    <h3 style="margin:0; color:#007bff; border-bottom:none;">Pasiūlymo tekstai</h3>
+                    <div class="admin-tekstai">
+                        <div class="admin-input-group"><label for="admin-term">Gamybos terminas</label><input type="text" id="admin-term" data-tekstas="prodTerm" maxlength="499"></div>
+                        <div class="admin-input-group"><label for="admin-delivery">Pristatymo sąlygos</label><input type="text" id="admin-delivery" data-tekstas="deliveryNote" maxlength="999"></div>
+                    </div>
+                </div>
                 <div class="admin-section">
                     <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="let el=document.getElementById('price-config'); el.style.display=el.style.display==='none'?'block':'none';">
                         <h3 style="margin:0; color:#007bff; border-bottom:none;">Bazinės Modulių Kainos (I gr.)</h3>
@@ -280,9 +288,9 @@
         </div>
     </div>
 
-    <div id="multi-modal" class="custom-modal">
+    <div id="multi-modal" class="custom-modal" oninput="pasiulymoIvestis('multi-client', event)" onchange="pasiulymoIvestis('multi-client', event)">
         <div style="background:#fff; padding:20px; border-radius:8px; width:100%; max-width:560px; display:flex; flex-direction:column; gap:12px; max-height:90vh; overflow-y:auto;">
-            <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px;">Kelių variantų pasiūlymas (vienas PDF)</h3>
+            <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px;">Kelių variantų pasiūlymas (vienas PDF) <button type="button" class="naujas-pasiulymas" onclick="naujasPasiulymas('multi-client')">Naujas pasiūlymas</button></h3>
             <p style="font-size:12px; color:#666; margin:0;">Pažymėkite variantus iš archyvo. Kiekvienam galite nurodyti atskirą nuolaidą (%). Audinio grupė imama iš pagrindinio lango pasirinkimo.</p>
             <div id="multi-variant-list" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
             <div style="border-top:1px solid #eee; padding-top:10px; font-size:12px; font-weight:bold; color:#333;">Bendra kliento informacija (visiems variantams):</div>
@@ -295,6 +303,7 @@
                 <input type="text" id="multi-client-delivery" placeholder="Pristatymo sąlygos" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
             </div>
             <textarea id="multi-client-additional" placeholder="Papildoma informacija" rows="2" style="padding:10px; border:1px solid #ccc; border-radius:4px; font-family: inherit; resize: vertical;"></textarea>
+            <div id="multi-client-liko" class="liko-tekstai" hidden>Liko ankstesnio pasiūlymo tekstai. <button type="button" onclick="grazintiBendrusTekstus('multi-client')">Grąžinti bendrus</button></div>
             <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
                 <button onclick="document.getElementById('multi-modal').style.display='none'" style="padding:10px; cursor:pointer; border:1px solid #ccc; border-radius:4px; background:#f4f4f4;">Atšaukti</button>
                 <button onclick="generateMultiVariantPDF()" style="padding:10px 15px; background:#28a745; color:white; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">📄 Generuoti PDF</button>
@@ -302,9 +311,9 @@
         </div>
     </div>
 
-    <div id="client-modal" class="custom-modal">
+    <div id="client-modal" class="custom-modal" oninput="pasiulymoIvestis('client', event)" onchange="pasiulymoIvestis('client', event)">
         <div class="pasiulymo-langas" style="background:#fff; padding:20px; border-radius:8px; width:100%; max-width:540px; display:flex; flex-direction:column; gap:12px;">
-            <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px;">Kliento informacija (PDF)</h3>
+            <h3 style="margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px;">Kliento informacija (PDF) <button type="button" class="naujas-pasiulymas" onclick="naujasPasiulymas('client')">Naujas pasiūlymas</button></h3>
             <div class="pasiulymo-laukai">
                 <input type="text" id="client-name" placeholder="Vardas Pavardė / Įmonė" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" id="client-address" placeholder="Pristatymo adresas" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
@@ -321,6 +330,7 @@
                 <input type="text" id="client-delivery" placeholder="Pristatymo sąlygos" style="padding:10px; border:1px solid #ccc; border-radius:4px;">
             </div>
             <textarea id="client-additional" placeholder="Papildoma informacija" rows="3" style="padding:10px; border:1px solid #ccc; border-radius:4px; font-family: inherit; resize: vertical;"></textarea>
+            <div id="client-liko" class="liko-tekstai" hidden>Liko ankstesnio pasiūlymo tekstai. <button type="button" onclick="grazintiBendrusTekstus('client')">Grąžinti bendrus</button></div>
             <!-- Priedai prie PDF: 3D lapas ir (V1.99) nuoroda su QR kodu pirmame lape -->
             <div class="pasiulymo-priedai">
                 <div>
@@ -440,19 +450,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.99"></script>
+    <script src="duomenys.js?v=2.00"></script>
 
-    <script src="funkcijos.js?v=1.99"></script>
+    <script src="funkcijos.js?v=2.00"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=1.99"></script>
+    <script src="meniu-breziniai.js?v=2.00"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=1.99"></script>
+    <script src="crm-rezimas.js?v=2.00"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=1.99"></script>
+    <script type="module" src="firebase-init.js?v=2.00"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>

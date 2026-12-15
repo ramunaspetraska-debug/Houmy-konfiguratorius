@@ -7,11 +7,11 @@
 //     "houmy_settings") parsisiunčiami bendri nustatymai.
 //  2. Jei jie skiriasi nuo vietinių (localStorage) — pritaikomi iškart
 //     (be puslapio perkrovimo) ir įsimenami naršyklėje.
-//  3. Admin panelėje paspaudus „Išsaugoti" nustatymai įrašomi ir į debesį
-//     (kviečiama iš funkcijos.js per window.houmyCloud.issaugotiNustatymus).
+//  3. Į debesį nustatymai įrašomi TIK administratoriaus skydelyje paspaudus „Išsaugoti"
+//     (window.houmyCloud.issaugotiPakeitimus) arba importavus kainas. PDF kūrimas jų nekeičia (V2.00).
 //
 // Sinchronizuojami TIK bendri verslo duomenys: kainos (customPrices),
-// gamybos terminas, pristatymo pastaba ir papildoma informacija.
+// gamybos terminas ir pristatymo sąlygos.
 // Sofos spalva ir kiti asmeniniai nustatymai lieka vietiniai.
 // ============================================================================
 
@@ -123,37 +123,35 @@ function stabilusJson(reiksme) {
     return "{" + Object.keys(reiksme).sort().map(k => JSON.stringify(k) + ":" + stabilusJson(reiksme[k])).join(",") + "}";
 }
 
-// Įrašo dabartinius nustatymus (appSettings iš duomenys.js) į debesį.
+// Kainų importas: pakeičia VISAS debesies kainas (appSettings iš duomenys.js), bendrų pasiūlymo tekstų neliečia.
 // Grąžina Promise — funkcijos.js laukia rezultato prieš perkraudama puslapį.
-async function issaugotiNustatymusDebesyje() {
-    const dalis = paimtiSinchronizuojamus(appSettings);
-    await update(ref(db, SETTINGS_KELIAS), { // visos kainos pakeičiamos; pristatymo ir papildomos informacijos neliečia (žr. issaugotiTekstusDebesyje)
-        prodTerm: dalis.prodTerm,
-        customPrices: dalis.customPrices,
+async function issaugotiVisasKainasDebesyje() {
+    await update(ref(db, SETTINGS_KELIAS), {
+        customPrices: paimtiSinchronizuojamus(appSettings).customPrices,
         updatedAt: serverTimestamp(),
         appVersion: (typeof APP_VERSION !== "undefined") ? APP_VERSION : ""
     });
 }
 
-// Įrašo TIK pakeistas kainas (admin panelė).
+// Įrašo TIK pakeistas kainas ir bendrus pasiūlymo tekstus (admin panelė) — vienu veiksmu: arba viskas, arba nieko.
 //   pakeitimai    — { raktas: nauja kaina arba null (grąžinti numatytąją) }
 //   ankstesnes    — kainos, kurias šis langas matė atidarytas (appSettings.customPrices)
+//   tekstai       — { prodTerm / deliveryNote: { buvo, tapo } } (V2.00)
 // Apsauga nuo seno lango: prieš įrašant patikrinama, ar debesyje keičiamų
-// kainų niekas kitas nepakeitė nuo šio lango atidarymo. Jei pakeitė —
+// kainų ir tekstų niekas kitas nepakeitė nuo šio lango atidarymo. Jei pakeitė —
 // neįrašoma nieko ir išmetama klaida su kodu "KONFLIKTAS" bei raktų sąrašu.
-// Kitų (nekeistų) kainų šis įrašymas visai neliečia.
-async function issaugotiKainuPakeitimusDebesyje(pakeitimai, ankstesnes) {
-    const raktai = Object.keys(pakeitimai);
-    if (!raktai.length) return;
-    const snap = await get(ref(db, SETTINGS_KELIAS + "/customPrices"));
-    const debesyje = snap.exists() ? snap.val() : {};
+// Kitų (nekeistų) nustatymų šis įrašymas visai neliečia.
+async function issaugotiPakeitimusDebesyje(pakeitimai, ankstesnes, tekstai) {
+    const raktai = Object.keys(pakeitimai), laukai = Object.keys(tekstai || {});
+    if (!raktai.length && !laukai.length) return;
+    const debesyje = paimtiSinchronizuojamus((await get(ref(db, SETTINGS_KELIAS))).val());
     const konfliktai = raktai.filter(k => {
         const buvo = (ankstesnes && ankstesnes[k] !== undefined) ? ankstesnes[k] : null;
-        const dabar = debesyje[k] !== undefined ? debesyje[k] : null;
+        const dabar = debesyje.customPrices[k] !== undefined ? debesyje.customPrices[k] : null;
         return buvo !== dabar;
-    });
+    }).concat(laukai.filter(l => tekstai[l].buvo !== debesyje[l]));
     if (konfliktai.length) {
-        const klaida = new Error("Kainas kol kas pakeitė kitas kompiuteris");
+        const klaida = new Error("Nustatymus kol kas pakeitė kitas kompiuteris");
         klaida.kodas = "KONFLIKTAS";
         klaida.raktai = konfliktai;
         throw klaida;
@@ -163,6 +161,7 @@ async function issaugotiKainuPakeitimusDebesyje(pakeitimai, ankstesnes) {
         appVersion: (typeof APP_VERSION !== "undefined") ? APP_VERSION : ""
     };
     raktai.forEach(k => { irasas["customPrices/" + k] = pakeitimai[k]; });
+    laukai.forEach(l => { irasas[l] = tekstai[l].tapo; });
     await update(ref(db, SETTINGS_KELIAS), irasas);
 }
 
@@ -204,15 +203,6 @@ async function gautiKainuIstorijaDebesyje(kiek) {
 async function gautiTechnologijuAtaskaitaDebesyje() {
     const snap = await get(ref(db, "houmy_technologijos"));
     return snap.exists() ? snap.val() : null;
-}
-
-// Įrašo TIK bendrą gamybos terminą.
-// Kainų neliečia — todėl net iš seno lango sugeneruotas PDF kainų nepakeis.
-// Pristatymas ir „Papildoma informacija“ nerašomi (V1.99): ten būna kliento adresas, telefonas ar pastabos, o šiuos
-// nustatymus gali skaityti visi, be to, tekstas atsirastų ir kito kliento pasiūlyme. Bendras pristatymo tekstas debesyje lieka.
-async function issaugotiTekstusDebesyje() {
-    const dalis = paimtiSinchronizuojamus(appSettings);
-    await update(ref(db, SETTINGS_KELIAS), { prodTerm: dalis.prodTerm });
 }
 
 // Įrašo naują kliento pasiūlymą į debesį (houmy_proposals/<autoID>).
@@ -286,9 +276,8 @@ window.houmyCloud = {
     kainuBusena: "",            // "" — dar laukiama; "pritaikytos" — debesies kainos gautos ir pritaikytos; "nera" / "klaida" — nepatvirtintos
     debesyjeYraDuomenu: false,  // ar debesyje jau yra išsaugoti nustatymai
     vartotojas: null,           // prisijungusio vartotojo el. paštas (tik vidinėje programoje)
-    issaugotiNustatymus: issaugotiNustatymusDebesyje,   // VISKAS iš karto — tik kainų importui
-    issaugotiKainuPakeitimus: issaugotiKainuPakeitimusDebesyje,
-    issaugotiTekstus: issaugotiTekstusDebesyje,
+    issaugotiVisasKainas: issaugotiVisasKainasDebesyje,   // tik kainų importui
+    issaugotiPakeitimus: issaugotiPakeitimusDebesyje,     // administratoriaus skydelis: kainos ir bendri pasiūlymo tekstai
     irasytiKainuIstorija: irasytiKainuIstorijaDebesyje,
     gautiKainuIstorija: gautiKainuIstorijaDebesyje,
     gautiTechnologijuAtaskaita: gautiTechnologijuAtaskaitaDebesyje,

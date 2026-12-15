@@ -1652,6 +1652,7 @@ function matmenuTekstas(mod) {
 function atnaujintiKainuRodyma() {
     try { loadModel(modelSelect.value); } catch (e) { console.warn(e); }
     updateOrderSummary(); updateLabels();
+    Object.keys(pasiulymoLangai).forEach((l) => uzpildytiBendrais(l)); // pasiūlymo langas atvertas dar negavus bendrų tekstų
 }
 
 function loadModel(modelKey) {
@@ -2098,7 +2099,7 @@ function importPrices(event) {
                 localStorage.setItem('houmySettings', JSON.stringify(appSettings));
                 // NAUJA: importuotos kainos įrašomos ir į debesį (Firebase)
                 if (window.houmyCloud) {
-                    window.houmyCloud.issaugotiNustatymus()
+                    window.houmyCloud.issaugotiVisasKainas()
                         .then(() => { alert("Kainos importuotos ir įkeltos į debesį — jas matys visi kompiuteriai!"); })
                         .catch((e) => { console.error("Debesies įrašymo klaida:", e); alert("DĖMESIO: kainos importuotos tik ŠIAME kompiuteryje — įkelti į debesį nepavyko."); })
                         .finally(() => location.reload());
@@ -2382,6 +2383,8 @@ function openAdmin() {
 
 function atidarytiAdminPaneli() {
     tempAdminPrices = JSON.parse(JSON.stringify(appSettings.customPrices));
+    // V2.00: bendri pasiūlymo tekstai (index.html, data-tekstas — nustatymo pavadinimas)
+    document.querySelectorAll('#admin-modal [data-tekstas]').forEach(el => { el.value = el.dataset.buvo = appSettings[el.dataset.tekstas] || ''; });
 
     document.getElementById('admin-modal').style.display = 'flex'; 
     let container = document.getElementById('admin-prices-container'); 
@@ -2463,29 +2466,42 @@ async function saveAdminSettings() {
         }
     });
 
-    if (changes.length === 0) {
-        alert("Kainų pakeitimų nėra — nieko įrašyti nereikia.");
+    // Ir TIK pakeisti bendri pasiūlymo tekstai: { nustatymas: { buvo, tapo } }
+    const tekstai = {};
+    document.querySelectorAll('#admin-modal [data-tekstas]').forEach(el => {
+        const tapo = el.value.trim();
+        if (tapo !== el.dataset.buvo) tekstai[el.dataset.tekstas] = { buvo: el.dataset.buvo, tapo };
+    });
+    const yraTekstu = Object.keys(tekstai).length > 0;
+
+    if (changes.length === 0 && !yraTekstu) {
+        alert("Pakeitimų nėra — nieko įrašyti nereikia.");
         return;
     }
-    if (!window.houmyCloud || !window.houmyCloud.issaugotiKainuPakeitimus) {
-        alert("Debesies ryšys neužkrautas — kainos NEišsaugotos. Perkraukite puslapį ir bandykite dar kartą.");
+    if (Object.values(tekstai).some(t => !t.tapo)) { // tuščias PDF atrodytų kaip klaida: „Pristatymas:“ be teksto
+        alert("Įrašykite gamybos terminą ir pristatymo sąlygas.");
+        return;
+    }
+    if (!window.houmyCloud || !window.houmyCloud.issaugotiPakeitimus) {
+        alert("Debesies ryšys neužkrautas — pakeitimai NEišsaugoti. Perkraukite puslapį ir bandykite dar kartą.");
         return;
     }
 
     try {
-        // Įrašomos tik pakeistos kainos; jei jas kol kas pakeitė kitas
+        // Įrašomi tik pakeisti nustatymai; jei juos kol kas pakeitė kitas
         // kompiuteris — neįrašoma nieko (apsauga nuo seno lango).
-        await window.houmyCloud.issaugotiKainuPakeitimus(pakeitimai, appSettings.customPrices);
+        await window.houmyCloud.issaugotiPakeitimus(pakeitimai, appSettings.customPrices, tekstai);
     } catch (e) {
         if (e && e.kodas === "KONFLIKTAS") {
-            alert("Jūsų pakeitimai NEišsaugoti.\n\nKol dirbote, šias kainas pakeitė kitas kompiuteris:\n" +
-                e.raktai.slice(0, 12).join(", ") + (e.raktai.length > 12 ? " ..." : "") +
-                "\n\nPuslapis bus perkrautas su naujausiomis kainomis — tada pakeiskite dar kartą.");
+            const pavadinimai = { prodTerm: 'gamybos terminas', deliveryNote: 'pristatymo sąlygos' };
+            alert("Jūsų pakeitimai NEišsaugoti.\n\nKol dirbote, tai pakeitė kitas kompiuteris:\n" +
+                e.raktai.slice(0, 12).map(r => pavadinimai[r] || r).join(", ") + (e.raktai.length > 12 ? " ..." : "") +
+                "\n\nPuslapis bus perkrautas su naujausiais nustatymais — tada pakeiskite dar kartą.");
             location.reload();
             return;
         }
         console.error("Debesies įrašymo klaida:", e);
-        alert("Kainos NEišsaugotos — nepavyko įrašyti į debesį. Patikrinkite interneto ryšį ir paspauskite Išsaugoti dar kartą.");
+        alert("Pakeitimai NEišsaugoti — nepavyko įrašyti į debesį. Patikrinkite interneto ryšį ir paspauskite Išsaugoti dar kartą.");
         return;
     }
 
@@ -2498,12 +2514,15 @@ async function saveAdminSettings() {
 
     // Atnaujinam vietinę kopiją ir vietinę istoriją (atsarginė)
     appSettings.customPrices = tempAdminPrices;
+    for (const l in tekstai) appSettings[l] = tekstai[l].tapo;
     localStorage.setItem('houmySettings', JSON.stringify(appSettings));
     let history = JSON.parse(localStorage.getItem('houmyPriceHistory') || '[]');
     history = [...changes, ...history].slice(0, 100);
     localStorage.setItem('houmyPriceHistory', JSON.stringify(history));
 
-    alert("Išsaugota pakeistų kainų: " + changes.length + ". Jas matys visi kompiuteriai.");
+    alert(changes.length
+        ? "Išsaugota pakeistų kainų: " + changes.length + (yraTekstu ? " ir pasiūlymo tekstai. Juos" : ". Jas") + " matys visi kompiuteriai."
+        : "Pasiūlymo tekstai išsaugoti. Juos matys visi kompiuteriai.");
     location.reload();
 }
 
@@ -2606,7 +2625,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.99'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.00'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -2623,6 +2642,81 @@ async function pasiulymo3DVarnele(el) {
     }
 }
 
+// ---- V2.00: pasiūlymo tekstai (Codex taisyklė) ----
+// Bendri tekstai keičiami tik administratoriaus skydelyje. Kliento tekstai lieka tik pasiūlymo lange: į appSettings, naršyklės atmintį
+// ir debesį nepatenka, o kol pardavėjas nespaudžia „Naujas pasiūlymas“, tyliai nedingsta (taisant nuolaidą PDF daromas iš naujo).
+// langas — laukų id pradžia: 'client' (pasiūlymas) arba 'multi-client' (keli variantai).
+const PASIULYMO_TEKSTAI = { term: 'prodTerm', delivery: 'deliveryNote', additional: null }; // „Papildoma informacija“ bendro teksto neturi
+// langas → { bendri: kuo laukai užpildyti; kieno: kam įrašytas kiekvienas tekstas — kliento vardas, '' (rašoma dar neįrašius vardo)
+// arba null (ankstesnio pasiūlymo be vardo — nežinia kieno) }
+const pasiulymoLangai = {};
+const pasiulymoLangas = (langas) => pasiulymoLangai[langas] ??= { bendri: {}, kieno: {} };
+const pasiulymoVardas = (langas) => document.getElementById(langas + '-name').value.trim();
+
+const bendrasTekstas = (laukas) => appSettings[PASIULYMO_TEKSTAI[laukas]] || '';
+function pasiulymoTekstai(langas) {
+    return Object.fromEntries(Object.keys(PASIULYMO_TEKSTAI).map((l) => [l, document.getElementById(langas + '-' + l).value.trim()]));
+}
+// Pardavėjo nepakeisti laukai rodo naujausius bendrus tekstus; pakeisti lieka (nebent išvardyti perrasyti).
+function uzpildytiBendrais(langas, perrasyti = []) {
+    const { bendri } = pasiulymoLangas(langas), dabar = pasiulymoTekstai(langas);
+    for (const l in dabar) {
+        const naujas = bendrasTekstas(l);
+        if (perrasyti.includes(l) || bendri[l] === undefined || dabar[l] === bendri[l]) document.getElementById(langas + '-' + l).value = naujas;
+        bendri[l] = naujas;
+    }
+}
+// Pardavėjas rašo lange (index.html oninput / onchange): tekstas priklauso tuo metu įrašytam klientui; įrašytas be vardo — pirmam įrašytam
+function pasiulymoIvestis(langas, e) {
+    const { kieno } = pasiulymoLangas(langas), laukas = e.target.id.slice(langas.length + 1), vardas = pasiulymoVardas(langas);
+    if (laukas in PASIULYMO_TEKSTAI) kieno[laukas] = vardas;
+    else if (laukas === 'name' && e.type === 'change') for (const l in kieno) if (kieno[l] === '') kieno[l] = vardas;
+    tikrintiLikusiusTekstus(langas);
+}
+// PDF ar nuoroda rengiama su lange esančiais tekstais — jie priklauso dabar įrašytam klientui
+function isimintiPasiulyma(langas) {
+    for (const l in PASIULYMO_TEKSTAI) pasiulymoLangas(langas).kieno[l] = pasiulymoVardas(langas) || null;
+    tikrintiLikusiusTekstus(langas);
+}
+function atidarytiPasiulymoTekstus(langas) {
+    const { kieno } = pasiulymoLangas(langas);
+    for (const l in kieno) if (kieno[l] === '') kieno[l] = null;
+    uzpildytiBendrais(langas);
+    tikrintiLikusiusTekstus(langas);
+}
+// Ne bendri tekstai, kurie tebėra lange, nors klientas jau kitas (arba nežinia, ar tas pats); ir ankstesniam klientui ištrintas tekstas
+function likeTekstai(langas) {
+    const { kieno } = pasiulymoLangas(langas), vardas = pasiulymoVardas(langas);
+    return Object.entries(pasiulymoTekstai(langas)).filter(([l, t]) => t !== bendrasTekstas(l) && kieno[l] !== undefined && kieno[l] !== '' && kieno[l] !== vardas).map(([l]) => l);
+}
+function tikrintiLikusiusTekstus(langas) {
+    const eilute = document.getElementById(langas + '-liko');
+    if (eilute) eilute.hidden = !likeTekstai(langas).length;
+}
+function grazintiBendrusTekstus(langas) {
+    uzpildytiBendrais(langas, likeTekstai(langas));
+    tikrintiLikusiusTekstus(langas);
+}
+// Baldas, spalva, audinys ir kojelės lieka; kliento duomenys, nuolaida ir tekstai — iš naujo
+function naujasPasiulymas(langas) {
+    const laukai = langas === 'client' ? ['client-name', 'client-address', 'project-name', 'client-designer', 'client-discount', 'client-manual-price']
+        : ['multi-client-name', 'multi-client-address', 'multi-client-designer'];
+    laukai.forEach((id) => { document.getElementById(id).value = ''; });
+    if (langas === 'client') pradiniaiPriedai();
+    else document.querySelectorAll('.multi-disc').forEach((el) => { el.value = ''; });
+    uzpildytiBendrais(langas, Object.keys(PASIULYMO_TEKSTAI));
+    isimintiPasiulyma(langas);
+    document.getElementById(langas + '-name').focus();
+}
+// Be ankstesnės nuorodos; 3D lapas ir nuoroda PDF faile kaskart nepažymėti — pardavėjas sprendžia sąmoningai
+function pradiniaiPriedai() {
+    const linkRes = document.getElementById('proposal-link-result');
+    if (linkRes) linkRes.style.display = 'none';
+    for (const id of ['client-3d', 'client-nuoroda']) { const v = document.getElementById(id); if (v) v.checked = false; }
+    const p3 = document.getElementById('client-3d-pastaba');
+    if (p3) p3.textContent = '';
+}
+
 function openClientModal() { 
     irankioLangelis(false); // įrankio „Atidaryti nuorodą“ neuždengia pasiūlymo
     const modules = Array.from(document.querySelectorAll('.canvas-module')); 
@@ -2631,19 +2725,8 @@ function openClientModal() {
     if (!validateWorkspace()) return;
     
     document.getElementById('client-modal').style.display = 'flex';
-    document.getElementById('client-term').value = appSettings.prodTerm;
-    document.getElementById('client-delivery').value = appSettings.deliveryNote;
-    document.getElementById('client-additional').value = appSettings.additionalInfo;
-    // Paslepiam ankstesnės nuorodos rezultatą (kad neliktų senos nuorodos)
-    const linkRes = document.getElementById('proposal-link-result');
-    if (linkRes) linkRes.style.display = 'none';
-    // 3D lapas: kaskart nepažymėta — pardavėjas sprendžia sąmoningai
-    const v3 = document.getElementById('client-3d');
-    if (v3) v3.checked = false;
-    const vn = document.getElementById('client-nuoroda');
-    if (vn) vn.checked = false;
-    const p3 = document.getElementById('client-3d-pastaba');
-    if (p3) p3.textContent = '';
+    atidarytiPasiulymoTekstus('client');
+    pradiniaiPriedai();
     const kojos = document.getElementById('client-dizy-kojos');
     if (kojos) { kojos.hidden = !yraDizy(); kojos.querySelector('select').value = dizyKojosPasirinktos(); }
     rodytiTikroviskoMygtuka();
@@ -3168,22 +3251,26 @@ async function createClientProposalLink(btn) {
         return alert("Nėra ryšio su debesimi — patikrinkite interneto ryšį ir bandykite dar kartą.");
     }
 
-    // Komercinį pasiūlymą (su įmonės rekvizitais, nuolaidomis) gali sukurti tik
-    // prisijungęs administratorius — tai tikrina ir duomenų bazė. Taip niekas
-    // pašalinis negali sukurti „komercinio pasiūlymo" su savo kaina.
-    const esuAdmin = await window.houmyCloud.prisijungtiAdmin();
-    if (!esuAdmin) {
-        return alert("Nuorodą klientui gali sukurti tik prisijungęs administratorius (Google paskyra).");
-    }
-
     const originalText = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = "⏳ Kuriama...";
 
     try {
-        const pasiulymas = surinktiPasiulymoDuomenis();
+        // V2.00: nuoroda — tik tam pasiūlymui, kuriam paspausta. Jei kol laukta (prisijungimo ar įrašymo) lange pradėtas kitas, ji nekuriama ir nerodoma.
+        const pasiulymas = surinktiPasiulymoDuomenis(), paspausta = JSON.stringify(pasiulymas);
+        const pasikeite = () => JSON.stringify(surinktiPasiulymoDuomenis()) !== paspausta;
+        // Komercinį pasiūlymą (su įmonės rekvizitais, nuolaidomis) gali sukurti tik
+        // prisijungęs administratorius — tai tikrina ir duomenų bazė. Taip niekas
+        // pašalinis negali sukurti „komercinio pasiūlymo" su savo kaina.
+        if (!(await window.houmyCloud.prisijungtiAdmin())) {
+            alert("Nuorodą klientui gali sukurti tik prisijungęs administratorius (Google paskyra).");
+            return;
+        }
+        if (pasikeite()) return;
+        isimintiPasiulyma('client'); // langas lieka atvertas — toliau gali būti rengiamas kito kliento pasiūlymas
         pasiulymas.admin = true;
         const id = await window.houmyCloud.issaugotiPasiulyma(pasiulymas);
+        if (pasikeite()) return;
         const baseUrl = nuorodosPagrindas();
         const link = baseUrl + "?proposal=" + id;
 
@@ -3360,16 +3447,8 @@ async function ruostiPDF(nustatymai) {
         if (!window.houmyCloud || !window.houmyCloud.pasiruoses) return alert("Nėra ryšio su debesimi — patikrinkite interneto ryšį ir bandykite dar kartą.");
         if (!(await window.houmyCloud.prisijungtiAdmin())) return;
     }
-    appSettings.prodTerm = document.getElementById('client-term').value.trim();
-    appSettings.deliveryNote = document.getElementById('client-delivery').value.trim();
-    appSettings.additionalInfo = document.getElementById('client-additional').value.trim();
-    localStorage.setItem('houmySettings', JSON.stringify(appSettings));
-    // Gamybos terminas tyliai atnaujinamas ir debesyje (kliento tekstai — ne, žr. issaugotiTekstusDebesyje). Saugiklis: tik jei debesis
-    // buvo pasiekiamas užsikrovus IR jame jau yra duomenų (kad netyčia neįrašytume senų
-    // kainų į tuščią debesį anksčiau, nei admin pirmą kartą išsaugos tikras kainas).
-    if (window.houmyCloud && window.houmyCloud.pasiruoses && window.houmyCloud.debesyjeYraDuomenu) {
-        window.houmyCloud.issaugotiTekstus().catch(() => {});
-    }
+    const tekstai = pasiulymoTekstai('client'); // tik šiam PDF — bendrų tekstų nekeičia (V2.00)
+    isimintiPasiulyma('client');
     document.getElementById('client-modal').style.display = 'none'; 
     selectModule(null); 
     
@@ -3586,8 +3665,8 @@ async function ruostiPDF(nustatymai) {
         <div style="font-size:16px; font-weight:bold; color:#111; border-top: 2px solid #333; padding-top: 4px;">Viso su PVM: ${finalTotal} €</div>
     `;
     
-    let addInfoHtml = appSettings.additionalInfo ? `• ${escapeHtml(appSettings.additionalInfo)}<br>` : '';
-    document.getElementById('pdf-terms').innerHTML = `<b style="color:#111;">Pasiūlymo sąlygos:</b><br>• Preliminarus gamybos terminas: <b>${escapeHtml(appSettings.prodTerm)}</b><br>• Pristatymas: <b>${escapeHtml(appSettings.deliveryNote)}</b><br>${addInfoHtml}${discountInfoText}`; 
+    let addInfoHtml = tekstai.additional ? `• ${escapeHtml(tekstai.additional)}<br>` : '';
+    document.getElementById('pdf-terms').innerHTML = `<b style="color:#111;">Pasiūlymo sąlygos:</b><br>• Preliminarus gamybos terminas: <b>${escapeHtml(tekstai.term)}</b><br>• Pristatymas: <b>${escapeHtml(tekstai.delivery)}</b><br>${addInfoHtml}${discountInfoText}`; 
     
     const today = new Date(); 
     document.getElementById('pdf-date').innerText = `Data: ${today.getFullYear()}-${String(today.getMonth()+1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`; 
@@ -4753,9 +4832,7 @@ function openMultiModal() {
         });
     }
 
-    document.getElementById('multi-client-term').value = appSettings.prodTerm || '';
-    document.getElementById('multi-client-delivery').value = appSettings.deliveryNote || '';
-    document.getElementById('multi-client-additional').value = appSettings.additionalInfo || '';
+    atidarytiPasiulymoTekstus('multi-client');
 
     document.getElementById('archive-modal').style.display = 'none';
     document.getElementById('multi-modal').style.display = 'flex';
@@ -4787,9 +4864,8 @@ async function generateMultiVariantPDF() {
         designer: document.getElementById('multi-client-designer').value.trim(),
         fabric: document.getElementById('multi-client-fabric').value.trim()
     };
-    let term = document.getElementById('multi-client-term').value.trim();
-    let delivery = document.getElementById('multi-client-delivery').value.trim();
-    let additional = document.getElementById('multi-client-additional').value.trim();
+    const { term, delivery, additional } = pasiulymoTekstai('multi-client');
+    isimintiPasiulyma('multi-client');
 
     // Įsimenam dabartinį darbą, kad po generavimo viską atstatytume — su pagalvėlėmis (iki V1.81 jos čia
     // neįeidavo, todėl sukūrus kelių variantų pasiūlymą dabartinės pagalvėlės dingdavo)

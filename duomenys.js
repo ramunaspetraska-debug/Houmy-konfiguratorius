@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.99 (nuoroda ir QR kodas pasiūlymo PDF)";
+const APP_VERSION = "V2.00 (bendri pasiūlymo tekstai nustatymuose)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
