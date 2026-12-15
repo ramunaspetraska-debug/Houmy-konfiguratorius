@@ -170,6 +170,8 @@ let grindys = null, uzpildas = null;
 // uzpildas — silpna šviesa iš kitos pusės (be šešėlio).
 const sviesa = { aplinka: 0.7, saule: 1.6, vieta: [-4.5, 4.0, 2.0], spindulys: 8, seselis: 0.2, uzpildas: 0.35, uzpildoVieta: [3.5, 2.0, 2.5] };
 let perpiesti = 0; // kiek kadrų dar nupiešti, nors kamera nejuda (3D langas piešia tik tada, kai kas nors pasikeičia)
+let pajudejo = false; // kamera pajudėjo nuo paskutinio nupiešto kadro
+let artinimas = 0; // ratuku pasuktas, bet dar neįvykdytas priartinimas (atstumo logaritmas; neigiamas — artyn)
 let veikia = false, kraunama = false;
 let vaizdoPrierasas = ''; // užrašas išsaugoto paveikslėlio apačioje (paveikslėlis gali keliauti be 3D lango pastabų)
 // Pasiūlymo 3D lapui: kampas, kuriuo baldas paskutinį kartą buvo pasuktas 3D lange. Galioja tik tam pačiam
@@ -338,6 +340,19 @@ function kurtiScena() {
     valdymas.maxPolarAngle = Math.PI * 0.48; // ne po grindimis
     valdymas.minDistance = 0.8;
     valdymas.maxDistance = 15;
+    // Ratuką ir pirštus OrbitControls pritaiko iškart, dar prieš ciklą, todėl jo update() ten grąžina false — pajudėjimą praneša tik įvykis
+    valdymas.addEventListener('change', () => { pajudejo = true; });
+    drobe.parentElement.addEventListener('wheel', artintiRatuku, { capture: true, passive: false }); // anksčiau už OrbitControls
+}
+
+// Ratuko posūkis tik sukaupiamas, o ciklas jį įvykdo tolygiai per kelis kadrus: OrbitControls šoktų iškart po 5 %.
+// Greitis tas pats kaip OrbitControls (100 px — 5 %). ctrlKey — suspaudimas jutikline plokšte (maži skaičiai) arba Ctrl ir ratukas.
+function artintiRatuku(e) {
+    if (e.target !== drobe || !valdymas.enabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+    artinimas -= (e.ctrlKey ? THREE.MathUtils.clamp(px * 10, -100, 100) : px) * 0.01 * Math.log(0.95);
 }
 
 function taikytiSviesa() {
@@ -391,8 +406,14 @@ function dydis() {
 function ciklas() {
     if (!veikia) return;
     requestAnimationFrame(ciklas);
-    const juda = !kambarioVaizdas && valdymas.update(); // iš 📷 žiūrima nejudant
-    if (!juda && perpiesti <= 0) return;
+    if (kambarioVaizdas) artinimas = 0; // iš 📷 žiūrima nejudant
+    else if (artinimas) {
+        const dalis = Math.abs(artinimas) < 0.001 ? artinimas : artinimas * 0.2;
+        artinimas -= dalis;
+        valdymas.dollyIn(Math.exp(dalis)); // kartu atlieka ir update()
+    } else valdymas.update();
+    if (!pajudejo && perpiesti <= 0) return;
+    pajudejo = false;
     if (perpiesti > 0) perpiesti--;
     renderer.render(scena, kamera);
 }
@@ -561,6 +582,7 @@ function numatytasKadras() {
 function ikadruoti() {
     const { taikinys, kryptis } = numatytasKadras();
     const atstumas = pritaikytiAtstuma(kamera, taikinys, kryptis);
+    artinimas = 0;
     valdymas.target.copy(taikinys);
     valdymas.maxDistance = Math.max(4, atstumas * 2.5);
     valdymas.update();

@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.95 (tikroviškesnis vaizdas pardavėjo įrankyje)";
+const APP_VERSION = "V1.96 (sklandus 3D artinimas)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
