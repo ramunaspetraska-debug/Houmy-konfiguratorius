@@ -856,6 +856,9 @@ function centerWorkspaceToModules() {
         if (ddR.top < wsRect.top + wsRect.height / 2) virsus = Math.max(virsus, ddR.bottom - wsRect.top + 10 + (dimState > 0 ? 40 : 5));
         else apacia = Math.max(apacia, ddUzima);
     }
+    // Kliento pasiūlyme virš brėžinio stovi „2D | 3D“ (firebase-init.js) — baldas centruojamas po juo
+    const perjungiklis = document.getElementById('pasiulymo-perjungiklis');
+    if (perjungiklis) virsus = Math.max(virsus, perjungiklis.getBoundingClientRect().bottom - wsRect.top + 10 + (dimState > 0 ? 40 : 5));
 
     // Jei baldas kartu su matmenų linijomis netelpa (pvz. 4 m sofa siaurame
     // telefone) — mastelis sumažinamas, kad tilptų. Tik mažinama, ne didinama.
@@ -2603,7 +2606,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=1.97'); }
+function ikelti3D() { return import('./3d-perziura.js?v=1.98'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {

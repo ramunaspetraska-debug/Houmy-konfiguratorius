@@ -1,4 +1,4 @@
-const APP_VERSION = "V1.97 (be nuorodos lentelės įrankyje, kojelės šalia audinio)";
+const APP_VERSION = "V1.98 (kliento pasiūlyme – 2D ir 3D)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
@@ -422,3 +422,137 @@ const rawPagalves = {
         { id: 'pag_lumbar', name: 'Juosmens pagalvėlė', trumpas: 'juosmens', gamykla: 'Lumbar Cushion', price: 46, prices: { gr2: 6, gr3: 10, gr4: 13, gr5: 16 } }
     ]
 };
+
+// 3D modeliai (3d-modeliai/): kurie moduliai juos turi. Naudoja 3d-perziura.js ir kliento pasiūlymo puslapis — jame 3D pasirinkimas rodomas
+// tik tada, kai modelius turi visi baldo moduliai, o pati 3D programa kraunama tik paspaudus.
+// kolekcija → modulio id → { failas, veidrodis, atlosas }
+// atlosas: modulio atlošas nepasuktas stovi gale (žiūri į +Z, t. y. į 2D plano apačią) — pagal tokius modulius
+// nustatomas baldo priekis (kamera, šviesa). Kampiniai (CLOUD EN, DESO C) — ne: jų atlošas dviejose pusėse; DESO OTM1S — šone.
+const MODELIAI_3D = (() => {
+    // L — modelis toks, koks yra (porankis kairėje), P — jo veidrodis
+    function kaireDesine(id, failas, atlosas = false) {
+        return { [id + 'l']: { failas, atlosas }, [id + 'p']: { failas, atlosas, veidrodis: true } };
+    }
+    function desoEile(v) {
+        const f = (vardas) => `deso/Deso_${vardas}_${v.toUpperCase()}.glb`, r = {
+            ['1bb_' + v]: { failas: f('1BB'), atlosas: true }, ['2bb_' + v]: { failas: f('2BB'), atlosas: true }, ['c_' + v]: { failas: f('C') } };
+        for (const [id, vardas, atlosas] of [['1', '1L', true], ['2', '2L', true], ['otm_', 'OTM', true], ['otm1s_', 'OTM1S', false]])
+            for (const [p, m] of Object.entries(kaireDesine('', f(vardas), atlosas))) r[id + p + '_' + v] = m;
+        return r;
+    }
+    // CORE eilė: be porankio, A ir B porankiai, K — ilgesnis atlošas
+    function coreEile(id, vardas) {
+        const r = { [id]: { failas: `core/Core_${vardas}.glb`, atlosas: true } };
+        for (const v of ['a', 'b', 'k']) Object.assign(r, kaireDesine(`${id}_${v}_`, `core/Core_${vardas}_${v.toUpperCase()}.glb`, true));
+        return r;
+    }
+    return {
+        lazy: {
+            a: { failas: 'lazy/Lazy_A.glb' },
+            b: { failas: 'lazy/Lazy_B.glb' },
+            c: { failas: 'lazy/Lazy_C.glb' },
+            d: { failas: 'lazy/Lazy_D.glb' },
+            op1: { failas: 'lazy/Lazy_OP_1.glb', atlosas: true },
+            op2: { failas: 'lazy/Lazy_OP_2.glb', atlosas: true },
+            bok1l: { failas: 'lazy/Lazy_Bok_1.glb' },
+            bok1p: { failas: 'lazy/Lazy_Bok_1.glb', veidrodis: true },
+            bok2l: { failas: 'lazy/Lazy_Bok_2.glb' },
+            bok2p: { failas: 'lazy/Lazy_Bok_2.glb', veidrodis: true },
+        },
+        // CLOUD: juosmens pagalvėlės — modulio dalis (kaip 2D brėžinyje), modeliuose paliktos; C porankis jau pasuktas
+        // išilgai gylio. Porankiai simetriški — P (dešinysis) dėl tvarkos veidrodinis, kaip LAZY.
+        cloud: {
+            e1: { failas: 'cloud/Cloud_E1.glb', atlosas: true },
+            e15: { failas: 'cloud/Cloud_E15.glb', atlosas: true },
+            e2: { failas: 'cloud/Cloud_E2.glb', atlosas: true },
+            es25: { failas: 'cloud/Cloud_ES25.glb', atlosas: true },
+            es3: { failas: 'cloud/Cloud_ES3.glb', atlosas: true },
+            es4: { failas: 'cloud/Cloud_ES4.glb', atlosas: true },
+            ch3: { failas: 'cloud/Cloud_CH3.glb', atlosas: true },
+            ch4: { failas: 'cloud/Cloud_CH4.glb', atlosas: true },
+            en: { failas: 'cloud/Cloud_EN.glb' },
+            pf80: { failas: 'cloud/Cloud_PF80.glb' },
+            pf100: { failas: 'cloud/Cloud_PF100.glb' },
+            pf3: { failas: 'cloud/Cloud_PF3.glb' },
+            pf4: { failas: 'cloud/Cloud_PF4.glb' },
+            pf5: { failas: 'cloud/Cloud_PF5.glb' },
+            al: { failas: 'cloud/Cloud_A.glb' },
+            ap: { failas: 'cloud/Cloud_A.glb', veidrodis: true },
+            bl: { failas: 'cloud/Cloud_B.glb' },
+            bp: { failas: 'cloud/Cloud_B.glb', veidrodis: true },
+            cl: { failas: 'cloud/Cloud_C.glb' },
+            cp: { failas: 'cloud/Cloud_C.glb', veidrodis: true },
+        },
+        // DIZY, CORE, MUTO: modelis su porankiu (ar kampu) kairėje — L, dešinėje — P (veidrodis). Ko IWC neturi (DIZY ES1,
+        // CH1, PF3, PF4; CORE ESF2, CH1, B ir K variantai, PF1,5), padaryta iš to paties gamintojo modelio pagal 2D matmenis —
+        // žr. irankiai/moduliu-modeliai.py.
+        dizy: {
+            es15: { failas: 'dizy/Dizy_ES15.glb', atlosas: true }, ...kaireDesine('es15', 'dizy/Dizy_ES15_L.glb', true),
+            es1: { failas: 'dizy/Dizy_ES1.glb', atlosas: true }, ...kaireDesine('es1', 'dizy/Dizy_ES1_L.glb', true),
+            ch15: { failas: 'dizy/Dizy_CH15.glb', atlosas: true }, ...kaireDesine('ch15', 'dizy/Dizy_CH15_L.glb', true),
+            ch1: { failas: 'dizy/Dizy_CH1.glb', atlosas: true }, ...kaireDesine('ch1', 'dizy/Dizy_CH1_L.glb', true),
+            en: { failas: 'dizy/Dizy_EN.glb' }, ...kaireDesine('ens', 'dizy/Dizy_ENS_L.glb'),
+            pf1: { failas: 'dizy/Dizy_PF1.glb' }, pf2: { failas: 'dizy/Dizy_PF2.glb' },
+            pf3: { failas: 'dizy/Dizy_PF3.glb' }, pf4: { failas: 'dizy/Dizy_PF4.glb' },
+        },
+        // CORE ESF (su miegama dalimi) suskleistas atrodo taip pat kaip ES — tas pats IWC modelis
+        core: {
+            ...coreEile('es15', 'ES15'), ...coreEile('esf15', 'ES15'), ...coreEile('esf2', 'ESF2'), ...coreEile('esf25', 'ESF25'),
+            ...coreEile('ch1', 'CH1'), ...coreEile('ch15', 'CH15'),
+            ...kaireDesine('en_', 'core/Core_EN.glb'), ...kaireDesine('en2_', 'core/Core_EN2.glb'),
+            pf15: { failas: 'core/Core_PF15.glb' },
+        },
+        muto: {
+            e15: { failas: 'muto/Muto_E15.glb', atlosas: true }, ...kaireDesine('e15', 'muto/Muto_E15_L.glb', true),
+            ch15: { failas: 'muto/Muto_CH15.glb', atlosas: true }, ...kaireDesine('ch15', 'muto/Muto_CH15_L.glb', true),
+            ...kaireDesine('en15', 'muto/Muto_EN15_L.glb'), ...kaireDesine('en', 'muto/Muto_EN_L.glb'),
+            pf1: { failas: 'muto/Muto_PF1.glb' }, pf2: { failas: 'muto/Muto_PF2.glb' },
+            stk45x21: { failas: 'muto/Muto_STK45x21.glb' }, stk45x29: { failas: 'muto/Muto_STK45x29.glb' },
+            stk85x21: { failas: 'muto/Muto_STK85x21.glb' }, stk85x29: { failas: 'muto/Muto_STK85x29.glb' },
+            stks21: { failas: 'muto/Muto_STKS21.glb' }, stks29: { failas: 'muto/Muto_STKS29.glb' },
+        },
+        cushy: {
+            es15: { failas: 'cushy/Cushy_ES15.glb', atlosas: true }, ...kaireDesine('es15', 'cushy/Cushy_ES15_L.glb', true),
+            ...kaireDesine('ch15', 'cushy/Cushy_CH15_L.glb', true), en: { failas: 'cushy/Cushy_EN.glb' },
+            pf1: { failas: 'cushy/Cushy_PF1.glb' }, pf2: { failas: 'cushy/Cushy_PF2.glb' }, pf3: { failas: 'cushy/Cushy_PF3.glb' },
+        },
+        // DREAM PF1 — iš CH3 sėdynės (IWC pufo failo neturi)
+        dream: {
+            ch3: { failas: 'dream/Dream_CH3.glb', atlosas: true }, es3: { failas: 'dream/Dream_ES3.glb', atlosas: true },
+            es4: { failas: 'dream/Dream_ES4.glb', atlosas: true },
+            ...kaireDesine('a', 'dream/Dream_A.glb'), ...kaireDesine('b', 'dream/Dream_B.glb'), pf1: { failas: 'dream/Dream_PF1.glb' },
+        },
+        // HOLA moduliai — iš IWC ištisų sofų; PF1 — iš CH3 sėdynės
+        hola: {
+            ch3: { failas: 'hola/Hola_CH3.glb', atlosas: true }, es3: { failas: 'hola/Hola_ES3.glb', atlosas: true },
+            es4: { failas: 'hola/Hola_ES4.glb', atlosas: true },
+            ...kaireDesine('a', 'hola/Hola_A.glb'), ...kaireDesine('b', 'hola/Hola_B.glb'), pf1: { failas: 'hola/Hola_PF1.glb' },
+        },
+        mint: {
+            ...kaireDesine('es15', 'mint/Mint_ES15_L.glb', true), ...kaireDesine('ch', 'mint/Mint_CH_L.glb', true),
+            s4: { failas: 'mint/Mint_S4.glb', atlosas: true },
+        },
+        pillove: {
+            es1: { failas: 'pillove/Pillove_ES1.glb', atlosas: true }, es15: { failas: 'pillove/Pillove_ES15.glb', atlosas: true },
+            ch1: { failas: 'pillove/Pillove_CH1.glb', atlosas: true }, ch15: { failas: 'pillove/Pillove_CH15.glb', atlosas: true },
+            pf1: { failas: 'pillove/Pillove_PF1.glb' }, pf15: { failas: 'pillove/Pillove_PF15.glb' },
+            pf3: { failas: 'pillove/Pillove_PF3.glb' }, pf4: { failas: 'pillove/Pillove_PF4.glb' },
+            ...kaireDesine('a', 'pillove/Pillove_A.glb'), ...kaireDesine('b', 'pillove/Pillove_B.glb'),
+        },
+        stone: {
+            e1: { failas: 'stone/Stone_E1.glb', atlosas: true }, e15: { failas: 'stone/Stone_E15.glb', atlosas: true },
+            e2: { failas: 'stone/Stone_E2.glb', atlosas: true }, es3: { failas: 'stone/Stone_ES3.glb', atlosas: true },
+            es4: { failas: 'stone/Stone_ES4.glb', atlosas: true }, en: { failas: 'stone/Stone_EN.glb' },
+            ch3: { failas: 'stone/Stone_CH3.glb', atlosas: true }, ch4: { failas: 'stone/Stone_CH4.glb', atlosas: true },
+            ...kaireDesine('arm_a_', 'stone/Stone_A.glb'), ...kaireDesine('arm_b1_', 'stone/Stone_B.glb'),
+            ...kaireDesine('arm_b2_', 'stone/Stone_B2.glb'), ...kaireDesine('arm_c_', 'stone/Stone_C.glb'),
+            arm_d1: { failas: 'stone/Stone_D1.glb' }, arm_d2: { failas: 'stone/Stone_D2.glb' },
+            pf3: { failas: 'stone/Stone_PF3.glb' }, pf4: { failas: 'stone/Stone_PF4.glb' }, pf5: { failas: 'stone/Stone_PF5.glb' },
+        },
+        // DESO (Wersal CANDELO): moduliai — iš Wersal ištisų kampų, A (70) ir B (80) skiriasi sėdynės gyliu
+        deso: {
+            ...desoEile('a'), ...desoEile('b'),
+            pufas_80: { failas: 'deso/Deso_PF80.glb' }, pufas_90: { failas: 'deso/Deso_PF90.glb' },
+        },
+    };
+})();

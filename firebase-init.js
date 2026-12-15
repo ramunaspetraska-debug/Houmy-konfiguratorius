@@ -472,6 +472,102 @@ function atvaizduotiKlientoPasiulyma(p) {
     }
 }
 
+// „2D | 3D“ virš brėžinio (V1.98, Codex maketas). Atidarius — 2D. 3D programa ir modeliai kraunami tik paspaudus 3D; spalva — iš
+// pasiūlymo. Jei bent vienas modulis 3D modelio neturi (duomenys.js MODELIAI_3D), perjungiklio nėra. Pasiūlymo duomenų nekeičia.
+// Tikrinamas įrašytas pasiūlymas, ne tik brėžinys: modulio, kurio kataloge nebėra, restoreState nepiešia — 3D rodytų nepilną baldą.
+function ijungtiPasiulymo3D(p, id) {
+    const priedas = (d) => pagalvesIrasas(String(d.c), String(d.id)) || (d.c === "dizy" && Object.values(DIZY_KOJU_IRASAI).includes(d.id));
+    const moduliai = (Array.isArray(p.modules) ? p.modules : []).filter(d => d && !priedas(d));
+    if (!moduliai.length || !moduliai.every(d => (MODELIAI_3D[d.c] || {})[d.id])) return;
+    if (moduliai.length !== document.querySelectorAll("#canvas-area .canvas-module").length) return;
+
+    const perjungiklis = document.createElement("div");
+    perjungiklis.id = "pasiulymo-perjungiklis";
+    perjungiklis.setAttribute("role", "group");
+    perjungiklis.setAttribute("aria-label", "Baldo vaizdas");
+    perjungiklis.innerHTML = '<button type="button" aria-label="2D brėžinys" aria-pressed="true">2D</button>' +
+        '<button type="button" aria-label="3D peržiūra" aria-pressed="false">3D</button>';
+    const plotas = document.createElement("div");
+    plotas.id = "pasiulymo-3d";
+    plotas.hidden = true;
+    plotas.innerHTML = '<div class="p-vieta">' +
+        '<div class="p-busena p-krauna" role="status" hidden>Kraunamas 3D vaizdas…</div>' +
+        '<div class="p-busena p-klaida" role="alert" hidden><strong>3D vaizdo įkelti nepavyko.</strong>Brėžinį galite peržiūrėti pasirinkę 2D.' +
+        '<button type="button">Bandyti dar kartą</button></div></div>' +
+        '<div class="p-uzrasai" hidden><div class="p-uzuomina"></div><div class="p-pastabos"></div></div>';
+    document.getElementById("main-area").append(plotas, perjungiklis);
+    document.documentElement.classList.add("turi-3d");
+
+    const [mygtukas2D, mygtukas3D] = perjungiklis.children;
+    const vieta = plotas.querySelector(".p-vieta"), uzrasai = plotas.querySelector(".p-uzrasai"), uzuomina = plotas.querySelector(".p-uzuomina");
+    uzuomina.textContent = matchMedia("(pointer: coarse)").matches ? "Sukite pirštu, artinkite dviem pirštais." : "Sukite pele, artinkite ratuku.";
+
+    let vaizdas = "2d";      // "2d" | "krauna" | "klaida" | "3d"
+    let programa = null;     // 3d-perziura.js, kai įkelta
+    let paruosta = false;
+    let uzuominosLaikmatis = null;
+    function rodyti(naujas) {
+        vaizdas = naujas;
+        const yra3D = naujas !== "2d";
+        document.documentElement.classList.toggle("vaizdas-3d", yra3D);
+        mygtukas2D.setAttribute("aria-pressed", String(!yra3D));
+        mygtukas3D.setAttribute("aria-pressed", String(yra3D));
+        plotas.hidden = !yra3D;
+        plotas.querySelector(".p-krauna").hidden = naujas !== "krauna";
+        plotas.querySelector(".p-klaida").hidden = naujas !== "klaida";
+        uzrasai.hidden = naujas !== "3d";
+        if (paruosta) programa.rodytiPasiulymo3D(naujas === "3d");
+        if (naujas === "3d" && !uzuominosLaikmatis) uzuominosLaikmatis = setTimeout(() => uzuomina.classList.add("dingo"), 5000);
+    }
+
+    // Užuomina — tik pirmą kartą: dingsta pradėjus sukti ar artinti arba po 5 s (jos vieta lieka, kad baldas nešokteltų)
+    const sleptiUzuomina = () => { if (vaizdas === "3d") uzuomina.classList.add("dingo"); };
+    vieta.addEventListener("pointerdown", sleptiUzuomina, true);
+    vieta.addEventListener("wheel", sleptiUzuomina, { capture: true, passive: true });
+
+    // Nepavykusį programos failą kai kurios naršyklės laiko nepavykusiu iki puslapio perkrovimo. Todėl, jei kartojant vėl nepavyko, o ryšys
+    // yra, puslapis perkraunamas ir 3D atveriamas iš karto (tik paspaudus „Bandyti dar kartą“ — pats puslapis persikrauti negali).
+    const ATVERTI = "houmyAtverti3D";
+    async function perkrautiJeiYraRysys() {
+        try {
+            if (!(await fetch("3d-perziura.js", { cache: "no-store" })).ok) return false;
+            if (vaizdas !== "krauna") return false; // kol tikrinom ryšį, klientas grįžo į 2D
+            sessionStorage.setItem(ATVERTI, id);
+        } catch (e) { return false; }
+        location.reload();
+        return true;
+    }
+
+    let kraunama = false, nepavyko = 0;
+    async function atverti3D() {
+        if (vaizdas === "3d" || vaizdas === "krauna") return;
+        if (paruosta) return rodyti("3d");
+        rodyti("krauna");
+        if (kraunama) return; // jau kraunasi (klientas buvo grįžęs į 2D) — tas pats krovimas ir parodys
+        kraunama = true;
+        try {
+            programa = await ikelti3D();
+            plotas.querySelector(".p-pastabos").textContent = (await programa.paruostiPasiulymo3D(vieta, p.fabricColor)).join(" ");
+            paruosta = true;
+        } catch (e) {
+            console.error("3D:", e);
+            if (!programa && vaizdas === "krauna" && ++nepavyko > 1 && await perkrautiJeiYraRysys()) return;
+        }
+        kraunama = false;
+        if (vaizdas !== "krauna") return; // klientas grįžo į 2D — vaizdo neperjungiam
+        rodyti(paruosta ? "3d" : "klaida");
+    }
+    mygtukas2D.addEventListener("click", () => rodyti("2d"));
+    mygtukas3D.addEventListener("click", atverti3D);
+    plotas.querySelector(".p-klaida button").addEventListener("click", atverti3D);
+
+    try {
+        const atverti = sessionStorage.getItem(ATVERTI);
+        sessionStorage.removeItem(ATVERTI);
+        if (atverti === id) atverti3D();
+    } catch (e) { /* naršyklė neleidžia atminties — lieka 2D */ }
+}
+
 (async function rodytiPasiulymaJeiReikia() {
     if (!yraPasiulymoParametras) return;
     const id = new URLSearchParams(window.location.search).get("proposal");
@@ -489,7 +585,9 @@ function atvaizduotiKlientoPasiulyma(p) {
                 if (nust.exists()) pritaikytiNustatymusVietoje(paimtiSinchronizuojamus(nust.val()), false);
             } catch (e) { console.warn("Kainų gauti nepavyko — rodomos numatytosios.", e); }
         }
+        const pradinisMastelis = scale;
         atvaizduotiKlientoPasiulyma(p);
+        try { ijungtiPasiulymo3D(p, id); } catch (e) { console.error("3D:", e); } // be 3D pasiūlymas vis tiek rodomas
         // Palaukiam, kol restoreState (setTimeout 50ms) atnaujins matmenis, ir atskleidžiam.
         setTimeout(paslePtiKrovima, 250);
 
@@ -500,10 +598,21 @@ function atvaizduotiKlientoPasiulyma(p) {
             clearTimeout(persipiesimoLaikmatis);
             persipiesimoLaikmatis = setTimeout(() => {
                 if (typeof restoreState === "function" && Array.isArray(p.modules)) {
+                    changeZoom(pradinisMastelis - scale); // centruojant mastelis tik mažinamas — pasukus telefoną atgal brėžinys liktų mažas
                     restoreState(p.modules, true);
                 }
             }, 300);
         });
+
+        // Spausdinant brėžinys pritaikomas lapui (index.html „spausdinama“), po to atstatomas ekranui
+        const pritaikyti = (spausdinama) => {
+            document.documentElement.classList.toggle("spausdinama", spausdinama);
+            changeZoom(pradinisMastelis - scale);
+            centerWorkspaceToModules();
+            updateDimensions(); // matmenų linijos — iškart (changeZoom jas atnaujina tik po 50 ms)
+        };
+        window.addEventListener("beforeprint", () => pritaikyti(true));
+        window.addEventListener("afterprint", () => pritaikyti(false));
     } catch (klaida) {
         console.error("HOUMY pasiūlymo įkėlimo klaida:", klaida);
         rodytiPasiulymoPranesima("Nepavyko įkelti pasiūlymo. Patikrinkite interneto ryšį arba bandykite vėliau.");

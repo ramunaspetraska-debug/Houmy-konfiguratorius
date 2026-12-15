@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=1.97">
+    <link rel="stylesheet" href="styles.css?v=1.98">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -38,6 +38,41 @@
       /* Klientas negali tempti/redaguoti modulių */
       html.houmy-proposal #canvas-area .canvas-module { pointer-events: none !important; cursor: default !important; }
       html.houmy-proposal #workspace { cursor: default !important; }
+      /* Skydelis slenkamas pats: telefone ar žemame lange jis netelpa, o puslapis neslenka — be to kainos nebuvo galima pasiekti */
+      html.houmy-proposal #sidebar-right { overflow-y: auto; overscroll-behavior: contain; }
+      /* Pasiūlymo „2D | 3D“ (firebase-init.js ijungtiPasiulymo3D; Codex maketas, V1.98). 3D rodomas brėžinio vietoje, skydelis lieka */
+      #pasiulymo-perjungiklis { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 201; display: flex; gap: 2px; padding: 3px; background: #fff; border: 1px solid #d5dae0; border-radius: 9px; box-shadow: 0 1px 4px rgba(29,39,52,0.08); }
+      #pasiulymo-perjungiklis button { width: 66px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: #fff; color: #48515e; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+      @media (hover: hover) { #pasiulymo-perjungiklis button:not([aria-pressed="true"]):hover { background: #f2eff7; } }
+      #pasiulymo-perjungiklis button[aria-pressed="true"] { background: #5a3e8a; color: #fff; }
+      #pasiulymo-perjungiklis button:focus-visible, #pasiulymo-3d button:focus-visible { outline: 3px solid #2582dc; outline-offset: 2px; }
+      #pasiulymo-3d { position: absolute; inset: 0; padding-top: 58px; display: flex; flex-direction: column; background: #f3f2ef; z-index: 200; }
+      #pasiulymo-3d[hidden], #pasiulymo-3d [hidden] { display: none !important; }
+      #pasiulymo-3d .p-vieta { position: relative; flex: 1 1 auto; min-height: 0; }
+      #pasiulymo-3d .p-busena { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; text-align: center; font-size: 14px; line-height: 1.4; color: #42434a; }
+      #pasiulymo-3d .p-krauna::before { content: ''; width: 22px; height: 22px; margin-bottom: 12px; border-radius: 50%; border: 3px solid #dfdae6; border-top-color: #5a3e8a; animation: p-sukasi 0.9s linear infinite; }
+      @keyframes p-sukasi { to { transform: rotate(360deg); } }
+      #pasiulymo-3d .p-klaida strong { font-size: 16px; color: #282c32; margin-bottom: 5px; }
+      #pasiulymo-3d .p-klaida button { margin-top: 16px; min-height: 42px; padding: 7px 14px; border: 0; border-radius: 6px; background: #5a3e8a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      #pasiulymo-3d .p-uzrasai { flex: 0 0 auto; padding: 0 14px 15px; text-align: center; font-size: 12px; line-height: 1.45; color: #575450; }
+      #pasiulymo-3d .p-uzuomina { margin-bottom: 5px; font-size: 13px; font-weight: 600; color: #45345e; transition: opacity 0.25s ease; }
+      #pasiulymo-3d .p-uzuomina.dingo { opacity: 0; }
+      html.houmy-proposal.vaizdas-3d #workspace { visibility: hidden; }
+      @media (max-width: 768px) {
+        #pasiulymo-perjungiklis { top: 11px; }
+        #pasiulymo-perjungiklis button { width: 64px; height: 40px; }
+        #pasiulymo-3d .p-uzrasai { padding-bottom: 12px; }
+        html.houmy-proposal.turi-3d #dimension-display { top: auto; bottom: 8px; left: 8px; }
+      }
+      @media (max-height: 480px) {
+        #pasiulymo-perjungiklis { top: 6px; }
+        #pasiulymo-perjungiklis button { width: 60px; height: 36px; }
+        #pasiulymo-3d { padding-top: 50px; }
+        html.houmy-proposal.turi-3d #dimension-display { left: 7px; bottom: 7px; padding: 4px 6px; border-width: 1px; font-size: 11px; }
+        #pasiulymo-3d .p-uzrasai { padding-bottom: 6px; }
+        #pasiulymo-3d .p-uzuomina { margin-bottom: 1px; }
+      }
+      @media (prefers-reduced-motion: reduce) { #pasiulymo-3d .p-krauna::before { animation: none; } #pasiulymo-3d .p-uzuomina { transition: none; } }
       /* Krovimo ekranas, kol įkeliamas pasiūlymas */
       #houmy-proposal-loading { display: none; }
       html.houmy-proposal:not(.houmy-proposal-ready) #houmy-proposal-loading {
@@ -56,15 +91,20 @@
         .menu-thumb { max-height: 52px; }
       }
 
+      /* Prieš spausdinant (firebase-init.js) brėžinys pritaikomas A4 lapo pločiui — kitaip plataus ekrano brėžinio dešinė nukerpama */
+      html.houmy-proposal.spausdinama #workspace { flex: none; width: 190mm; height: 100mm; margin: 0 auto; }
+      html.houmy-proposal.spausdinama #dimension-display, html.houmy-proposal.spausdinama #pasiulymo-perjungiklis { display: none; }
+
       /* Pasiūlymo spausdinimas / „Išsaugoti kaip PDF": brėžinys viršuje, po juo
          sudėtis ir kaina — be jokių valdymo elementų */
       @media print {
         html.houmy-proposal, html.houmy-proposal body { height: auto !important; overflow: visible !important; background: #fff !important; }
         html.houmy-proposal body { display: block !important; }
-        html.houmy-proposal #main-area { width: 100% !important; height: 115mm !important; }
-        html.houmy-proposal #workspace { height: 115mm !important; background-image: none !important; border: none !important; }
-        html.houmy-proposal #dimension-display { display: none !important; }
-        html.houmy-proposal #sidebar-right { width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; padding: 0 10mm !important; }
+        html.houmy-proposal #main-area { width: 100% !important; height: 100mm !important; }
+        html.houmy-proposal #workspace { height: 100mm !important; background-image: none !important; border: none !important; }
+        html.houmy-proposal #dimension-display, #pasiulymo-perjungiklis, #pasiulymo-3d { display: none !important; }
+        html.houmy-proposal #workspace { visibility: visible !important; } /* ir žiūrint 3D spausdinamas 2D brėžinys */
+        html.houmy-proposal #sidebar-right { width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border: none !important; padding: 0 10mm !important; }
         html.houmy-proposal #mobile-color-fab, html.houmy-proposal #mobile-color-modal,
         html.houmy-proposal #mobile-color-overlay, html.houmy-proposal .custom-modal,
         html.houmy-proposal #pdf-template, html.houmy-proposal #blueprint-template { display: none !important; }
@@ -397,19 +437,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=1.97"></script>
+    <script src="duomenys.js?v=1.98"></script>
 
-    <script src="funkcijos.js?v=1.97"></script>
+    <script src="funkcijos.js?v=1.98"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=1.97"></script>
+    <script src="meniu-breziniai.js?v=1.98"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=1.97"></script>
+    <script src="crm-rezimas.js?v=1.98"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=1.97"></script>
+    <script type="module" src="firebase-init.js?v=1.98"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>

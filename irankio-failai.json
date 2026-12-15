@@ -1,5 +1,5 @@
 {
- "versija": "1.97",
+ "versija": "1.98",
  "reikia": 1,
  "failai": {
   "3d-modeliai/cloud/Cloud_A.glb": {
@@ -615,20 +615,20 @@
    "dydis": 3425
   },
   "3d-perziura.js": {
-   "sha256": "b16dc9098ba835b50fce86dfeed41cf4d1004b65277745e745567c32273bcfa1",
-   "dydis": 122163
+   "sha256": "46b09890166ec7d784807bc0a63a0c83f289a69f180d7c497829eafa97ab2a75",
+   "dydis": 116479
   },
   "crm-rezimas.js": {
    "sha256": "5c5442eeb8dffd722da352c02edd4b9960b28c9d0e403e320ea9c188677f4d69",
    "dydis": 37925
   },
   "duomenys.js": {
-   "sha256": "0481fa4cc86a0bfccd8113b1ea7865305aca6d97a16bf5df0b68e70347ddae90",
-   "dydis": 313103
+   "sha256": "749e221e000aafa249bffeee52cd71b428f0d27dfa4796cb6c04139763207af5",
+   "dydis": 322462
   },
   "firebase-init.js": {
-   "sha256": "e54fb0b365d266a7c67090ec00bc5023b5440db2c8d6784c0bab62235d00e167",
-   "dydis": 27170
+   "sha256": "7ff9a7643bef1ead13da29669e701d7655dd8b282df150c98f0d3539577687b7",
+   "dydis": 33770
   },
   "fonts/Montserrat-OFL.txt": {
    "sha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e",
@@ -643,8 +643,8 @@
    "dydis": 18020
   },
   "funkcijos.js": {
-   "sha256": "5a4d032796f602cc733f8c1592961fd556f4c2fbdcaee86affa001e5ae46f681",
-   "dydis": 273617
+   "sha256": "1ff7c5147beeaed58c30b5e1f0386aaf004e8f9f5e02802af24493283599e5a8",
+   "dydis": 273944
   },
   "img/apple-touch-icon.png": {
    "sha256": "9829c5a39ed4bd54700bfa733d0e0101ad259be26392903c7f40a82305a387b1",
@@ -671,8 +671,8 @@
    "dydis": 32570
   },
   "index.html": {
-   "sha256": "226b329a09b82dd4754fe6a32b98f4ae305a265f06e9ae185d4f6c9a2022ab38",
-   "dydis": 31226
+   "sha256": "c0d34b84a9ec6768fab13808d32f9f65cb6bc70ae1f0748ac2c335b3dc73fa5b",
+   "dydis": 35491
   },
   "meniu-breziniai.js": {
    "sha256": "da715c60e7439527720fceaea9296c58a2d6c1a0f0981d648a9f72462f7e8de9",
