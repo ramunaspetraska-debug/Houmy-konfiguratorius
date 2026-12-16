@@ -19,7 +19,7 @@
     if (window.houmyParduotuvei) return;
     window.houmyParduotuvei = true;
 
-    const RODYTI = [];
+    const RODYTI = [732];
 
     const PROGRAMA = 'https://konfiguratorius.houmy.lt/klientams.html';
     // PrestaShop prekės numeris → kolekcija. Sofų sudėtys — prekes.js (ar sutampa, tikrina testai/prekes.test.js)
@@ -177,8 +177,10 @@
         ['pointerdown', 'focus', 'click'].forEach((i) => a.addEventListener(i, () => { a.href = adresas(); }));
         antraste.after(a);
         stebeti(a, 'preke ' + id);
-        // Aprašyme esantis langas nebereikalingas: jis krautųsi visiems, nors matosi tik atvėrus „Aprašymą“
-        document.querySelectorAll('iframe[src*="konfiguratorius.houmy.lt/klientams.html"]').forEach((f) => {
+        // Aprašyme esantis langas nebereikalingas: jis krautųsi visiems, nors matosi tik atvėrus „Aprašymą“.
+        // Iki slapukų sprendimo „Cookiebot“ jo adresą laiko data-cookieblock-src ir vėliau grąžina į src.
+        const LANGAS = '*="konfiguratorius.houmy.lt/klientams.html"]';
+        document.querySelectorAll(`iframe[src${LANGAS}, iframe[data-cookieblock-src${LANGAS}`).forEach((f) => {
             const p = f.closest('p');
             (p && !p.textContent.trim() && p.children.length === 1 ? p : f).remove();
         });
@@ -220,6 +222,6 @@
         // Pasikeitus temai ir neradus vietos — mygtuko tiesiog nėra, puslapis lieka sveikas
         [mygtukas, kategorija].forEach((f) => { try { f(); } catch (e) { console.warn('houmy-parduotuvei:', e); } });
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paleisti);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paleisti, { once: true }); // „Cookiebot“ šį įvykį pakartoja
     else paleisti();
 })();
