@@ -57,11 +57,12 @@
         transition:background-color .15s,color .15s,border-color .15s;
       }
       .houmy-delioti {
-        display:flex; align-items:center; justify-content:center; gap:12px;
-        width:100%; max-width:345px; min-height:52px; padding:8px 16px;
-        margin:0 0 26px; border:1px solid #414141; background:#fff;
-        font-size:16px; line-height:1.25;
+        display:flex; align-items:center; justify-content:center; gap:10px;
+        width:fit-content; max-width:100%; min-height:42px; padding:6px 16px;
+        margin:4px 0; border:1px solid #2c2b29; background:#2c2b29; color:#fff!important; /* !important — temos nuorodų spalva stipresnė */
+        font-size:15px; line-height:1.25;
       }
+      .houmy-delioti svg {width:24px;height:auto}
       .houmy-delioti svg,.houmy-kategorija svg { flex:none; }
       .houmy-kategorijos-eile {
         display:flex; align-items:baseline; justify-content:space-between; column-gap:16px;
@@ -89,11 +90,12 @@
       }
       .houmy-kolekcijos img {display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
       .houmy-kolekcijos span {display:block;padding:9px 6px}
-      .houmy-kolekcijos a:hover,.houmy-delioti:focus,.houmy-kolekcijos a:focus {
+      .houmy-kolekcijos a:hover,.houmy-kolekcijos a:focus {
         text-decoration:none;color:#2c2b29;
       }
+      .houmy-delioti:focus {text-decoration:none}
       @media (hover:hover) {
-        .houmy-delioti:hover {background:#2c2b29;border-color:#2c2b29;color:#fff!important;text-decoration:none} /* tema: a:hover:not(…) spalva */
+        .houmy-delioti:hover {background:#fff;color:#2c2b29!important;text-decoration:none}
         .houmy-kategorija:hover {text-decoration:underline;text-underline-offset:4px}
         .houmy-kolekcijos a:hover::after {border-color:#414141}
       }
@@ -105,7 +107,7 @@
       .houmy-kolekcijos a:active {background:#eaeae7}
       .houmy-kolekcijos a:active::after {border-color:#000}
       @media(max-width:991px){
-        .houmy-delioti {max-width:none;margin-bottom:20px}
+        .houmy-delioti {min-height:49px;font-size:14px}
         .houmy-kategorijos-eile {flex-wrap:wrap}
         .houmy-kategorijos-eile h1 {flex-basis:100%;margin-bottom:4px!important}
         .houmy-kategorija {margin-bottom:14px}
@@ -175,7 +177,8 @@
         a.innerHTML = IKONA + (BE_SUDETIES.includes(id) ? 'Susikurkite sofą' : 'Keisti sofos išdėstymą');
         // Variantas galėjo pasikeisti — adresas atnaujinamas prieš pat paspaudimą (ir atidarant naujame skirtuke)
         ['pointerdown', 'focus', 'click'].forEach((i) => a.addEventListener(i, () => { a.href = adresas(); }));
-        antraste.after(a);
+        // Po pasirinkimais (audinys, kampo pusė), prieš kainą. Ne pačiame bloke: PrestaShop jį perrašo kaskart pakeitus variantą
+        (document.querySelector('#col-product-info .product-variants') || antraste).after(a);
         stebeti(a, 'preke ' + id);
         // Aprašyme esantis langas nebereikalingas: jis krautųsi visiems, nors matosi tik atvėrus „Aprašymą“.
         // Iki slapukų sprendimo „Cookiebot“ jo adresą laiko data-cookieblock-src ir vėliau grąžina į src.
