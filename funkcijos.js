@@ -4,6 +4,11 @@ const watermarkEl = document.getElementById('version-watermark');
 watermarkEl.innerText = (typeof APP_VERSION !== 'undefined') ? APP_VERSION.split(' ')[0] : '';
 watermarkEl.style.cssText = "position: absolute; bottom: 8px; right: 10px; font-size: 11px; color: #888; font-weight: normal; z-index: 100; pointer-events: none; font-family: sans-serif; opacity: 0.7;";
 
+// V2.05: pardavėjo langas (index.html; ir įrankyje bei CRM rėmelyje). Jame ekrane nekartojama, kas jau matyti kitur (matmenys, kambario
+// dydis). Klientų puslapyje ir pasiūlymo peržiūroje (?proposal=) viskas rodoma kaip anksčiau.
+const PARDAVEJO_LANGAS = !window.HOUMY_KLIENTO_REZIMAS && !document.documentElement.classList.contains('houmy-proposal');
+if (PARDAVEJO_LANGAS) document.documentElement.classList.add('pardavejo-langas');
+
 let isGridOn = true;
 function toggleGrid() {
     const ws = document.getElementById('workspace');
@@ -445,6 +450,19 @@ function specifikacijosTekstas(modules, angliskai) {
     if (!pagalves) return tekstas;
     if (!tekstas) return pagalves;
     return tekstas + (b.length > 1 ? '\n\n' : '\n') + pagalves;
+}
+
+// V2.05: specifikacija pardavėjo ekrane (šoninė juosta) — be matmenų, jie prie matmenų linijų: „Specifikacija: B L + E1,5“, keli baldai —
+// „1 baldas: …“; kolekcija — tik kai jų kelios. Grąžina [{ p: pavadinimas, t: tekstas }]. Dokumentams — specifikacijosTekstas().
+function specifikacijaEkranui(modules) {
+    const b = specifikacijaPagalBaldus(modules), kelios = new Set(b.flatMap(x => x.kolekcijos)).size > 1;
+    const eil = b.length === 1 ? [{ p: 'Specifikacija', t: b[0].seka }]
+        : b.map(x => ({ p: `${x.nr} baldas${kelios ? ' · ' + x.kolekcijos.join(' + ') : ''}`, t: x.seka }));
+    [pagalviuTekstas(false, kolekcijuSkaicius(modules) > 1), kojuTekstas(false)].filter(Boolean).forEach(t => {
+        const i = t.indexOf(': ');
+        eil.push({ p: t.slice(0, i), t: t.slice(i + 2) });
+    });
+    return eil;
 }
 
 function updateLabels() {
@@ -1378,7 +1396,7 @@ function updateOrderSummary() {
     // Pasiūlymo peržiūroje (?proposal=) šio elemento nėra — be patikros pasukus
     // telefoną nulūždavo perpiešimas ir dingdavo modulių užrašai.
     const chainEl = document.getElementById('module-chain-display');
-    if (chainEl) chainEl.innerText = specifikacijosTekstas(modules); // pagal baldus: „1 baldas · DIZY · 342 × 326 cm"
+    if (chainEl) chainEl.innerHTML = specifikacijaEkranui(modules).map(e => `<div><b>${escapeHtml(e.p)}:</b> ${escapeHtml(e.t)}</div>`).join('');
     
     totalPriceEl.innerText = total;
 }
@@ -1468,6 +1486,15 @@ function detectBackSides(groupModules) {
     return { widthOnTop: up >= down, depthOnLeft: left > right, isLShape: false };
 }
 
+// V2.05: pilnas matmenų tekstas — DOKUMENTAMS (PDF, gamybos brėžinys, kliento pasiūlymas, CRM). Ekrano langelis pardavėjo lange trumpesnis:
+// kol matmenų linijos įjungtos, baldų matmenų jame nėra (jie prie linijų) — tik lova, kambarys, atstumai ir įspėjimai; nieko — langelio nėra.
+let pilniMatmenys = '';
+function rodytiMatmenis(eilutes, ekranui) {
+    const kambario = kambarioInfoEilutes();
+    pilniMatmenys = eilutes.concat(kambario).join('<br>');
+    document.getElementById('dimension-display').innerHTML = PARDAVEJO_LANGAS ? ekranui.concat(kambario).join('<br>') : pilniMatmenys;
+}
+
 function updateDimensions() {
     piestiPagalviuEile(); // V1.80: pagalvėlių eilė seka paskui baldus (ir pastumtus nuotraukai)
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
@@ -1476,8 +1503,7 @@ function updateDimensions() {
     svgAr.style.overflow = 'visible';
     
     if (modules.length === 0) {
-        document.getElementById('dimension-display').innerHTML =
-            ['Išmatavimai: <b>0 x 0 cm</b>'].concat(kambarioInfoEilutes()).join('<br>');
+        rodytiMatmenis(['Išmatavimai: <b>0 x 0 cm</b>'], []);
         svgAr.style.display = 'none';
         return;
     }
@@ -1502,7 +1528,7 @@ function updateDimensions() {
     let svgContent = `<defs><marker id="tick" markerWidth="1.5" markerHeight="10" refX="0.75" refY="5" orient="auto"><rect x="0" y="0" width="1.5" height="10" fill="#555" /></marker></defs>`;
     svgAr.style.display = (dimState > 0) ? 'block' : 'none';
     
-    let displayTexts = [];
+    let displayTexts = [], lovos = [];
 
     groups.forEach((g, index) => {
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -1545,6 +1571,7 @@ function updateDimensions() {
                     return `<b style="color:#28a745">${sW} x ${maxH} cm</b>`;
                 });
                 textPart += ` | Lova: ${sleepTexts.join(' / ')}`;
+                lovos.push(`${groups.length > 1 ? `${index + 1} baldo lova` : 'Lova'}: ${sleepTexts.join(' / ')}`);
             }
         }
         displayTexts.push(textPart);
@@ -1646,8 +1673,7 @@ function updateDimensions() {
     svgAr.innerHTML = svgContent;
     zymetiUzKambarioRibu();
     if (window.piestiInterjera) window.piestiInterjera(); // kameros žiūri į baldą — jam pajudėjus, pasisuka
-    document.getElementById('dimension-display').innerHTML =
-        displayTexts.concat(kambarioInfoEilutes()).join('<br>');
+    rodytiMatmenis(displayTexts, dimState > 0 ? lovos : displayTexts);
 }
 
 // Matmenų užrašas meniu. Paprastai "plotis x gylis", bet netaisyklingos formos
@@ -2811,7 +2837,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.04'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.05'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -3590,6 +3616,7 @@ function laikinaiNuotraukosMastelis() {
         scale = NUOTRAUKOS_MASTELIS;
         piestiKambari();
     }
+    document.documentElement.classList.add('daroma-nuotrauka'); // V2.05: dokumentuose kambario užrašas lieka (pardavėjo ekrane jo nėra)
     // Didesnis pavadinimas — tik ten, kur yra vietos (abi kraštinės ≥ 60 cm, ne porankis / staliukas)
     moduliai.forEach(m => {
         if (Math.min(parseFloat(m.dataset.w), parseFloat(m.dataset.h)) >= 60 && !yraPriedas(m)) {
@@ -3597,6 +3624,7 @@ function laikinaiNuotraukosMastelis() {
         }
     });
     return () => {
+        document.documentElement.classList.remove('daroma-nuotrauka');
         moduliai.forEach(m => m.classList.remove('nuotraukai-didesnis-pavadinimas'));
         if (k !== 1) {
             buveStiliai.forEach(([m, w, h, l, t]) => { m.style.width = w; m.style.height = h; m.style.left = l; m.style.top = t; });
@@ -3814,7 +3842,7 @@ async function ruostiPDF(nustatymai) {
     }
     
     if (dimState > 0) {
-        document.getElementById('pdf-dimensions').innerHTML = document.getElementById('dimension-display').innerHTML.replace(/<br><span[^>]*id="ui-plotas"[^>]*>.*?<\/span>/g, ""); 
+        document.getElementById('pdf-dimensions').innerHTML = pilniMatmenys.replace(/<br><span[^>]*id="ui-plotas"[^>]*>.*?<\/span>/g, ""); 
         document.getElementById('pdf-dimensions').style.display = 'block';
     } else {
         document.getElementById('pdf-dimensions').innerHTML = "";
@@ -4184,7 +4212,7 @@ async function executeExportBlueprint() {
         // Brėžinys skirtas užsienio gamintojams – matmenys tik angliškai.
         // „Dimensions:" antraštė jau yra šablone, todėl lietuvišką „Išmatavimai:" pašaliname,
         // o „Baldo N išmatavimai:" / „Lova:" išverčiame.
-        let bpDimHtml = document.getElementById('dimension-display').innerHTML
+        let bpDimHtml = pilniMatmenys
             .replace(/Baldo\s*(\d+)\s*išmatavimai:\s*/g, 'Item $1: ')
             .replace(/Išmatavimai:\s*/g, '')
             .replace(/Lova:/g, 'Bed:');
@@ -4413,7 +4441,7 @@ if (rightSidebarMenu) {
     
     const title = document.createElement('div');
     title.className = 'color-picker-title';
-    title.innerText = "Sofa / Audinio Spalva";
+    title.innerText = PARDAVEJO_LANGAS ? "Baldo spalva" : "Sofa / Audinio Spalva";
     
     const container = document.createElement('div');
     container.className = 'color-picker-container';
@@ -4822,7 +4850,8 @@ function optimizeMobileLayout() {
     const modelSelect = document.getElementById('model-select');
     const fabricSelect = document.getElementById('fabric-group-select');
     
-    if (fabricSelect && fabricSelect.previousElementSibling) {
+    // Antraštė „Audinio grupė:“ yra tik klientų puslapyje; pardavėjo lange (V2.05) prieš grupę stovi „Spalvos nr.“ laukelis — jis lieka
+    if (fabricSelect && fabricSelect.previousElementSibling && fabricSelect.previousElementSibling.tagName === 'H2') {
         fabricSelect.previousElementSibling.style.display = 'none';
     }
     if (modelSelect && modelSelect.previousElementSibling && modelSelect.previousElementSibling.id !== 'mobile-top-wrap') {
@@ -4966,7 +4995,7 @@ async function _captureCanvasSofaImage() {
     }
 
     let dimsHtml = '';
-    if (dimState > 0) dimsHtml = document.getElementById('dimension-display').innerHTML.replace(/<br><span[^>]*id="ui-plotas"[^>]*>.*?<\/span>/g, "");
+    if (dimState > 0) dimsHtml = pilniMatmenys.replace(/<br><span[^>]*id="ui-plotas"[^>]*>.*?<\/span>/g, "");
 
     return {
         imgData: canvas.toDataURL('image/jpeg', 0.95),

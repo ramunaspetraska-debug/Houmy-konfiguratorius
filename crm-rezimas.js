@@ -218,7 +218,8 @@
     function baldoMatmenys() {
         const els = moduliuElementai();
         const b = els.length ? balduSkaiciavimas(els).matmenys : [];
-        const eil = (document.getElementById('dimension-display').innerText || '').split('\n').map(x => x.trim())
+        const d = document.createElement('div'); // V2.05: pilnas matmenų tekstas (ekrano langelis trumpesnis)
+        const eil = pilniMatmenys.split('<br>').map(x => { d.innerHTML = x; return d.textContent.trim(); })
             .filter(x => x && !/^(Kambarys|Iki sienų|Dėmesio|Įdėkite)/.test(x));
         return { plotis: b.length === 1 ? b[0].plotis : null, gylis: b.length === 1 ? b[0].gylis : null, tekstas: eil.join('; ').slice(0, 400) };
     }

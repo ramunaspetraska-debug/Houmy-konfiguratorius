@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.04 (audinys iš sąrašo, grupė nusistato pati; CRM juosta kaip įprastoje)";
+const APP_VERSION = "V2.05 (pardavėjo lange mažiau pasikartojimų: kainų grupė prie audinio, matmenys vienoje vietoje)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

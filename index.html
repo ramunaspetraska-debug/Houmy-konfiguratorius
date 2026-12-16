@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=2.04">
+    <link rel="stylesheet" href="styles.css?v=2.05">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -155,20 +155,20 @@
                 <option value="stone">STONE</option>
             </select>
             
-            <h2>Audinio grupė:</h2>
-            <select id="fabric-group-select">
-                <option value="1" selected>I Grupė (Bazinė)</option>
-                <option value="2">II Grupė</option>
-                <option value="3">III Grupė</option>
-                <option value="4">IV Grupė</option>
-                <option value="5">V Grupė</option>
-            </select>
             <!-- V2.04: audinys iš gamintojo sąrašo — grupė ir kaina nusistato pačios (funkcijos.js „audinys ir jo kainų grupė“) -->
             <div id="audinio-laukai">
                 <label for="audinio-paieska">Audinys:</label>
                 <label for="audinio-nr">Spalvos nr.:</label>
                 <input id="audinio-paieska" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="audinio-sarasas" autocomplete="off" spellcheck="false" maxlength="80">
                 <input id="audinio-nr" autocomplete="off" spellcheck="false" maxlength="40">
+                <!-- V2.05: kainų grupė — šalia antraštės „Audinys“. Ekrane rodoma label („gr. III“), o dokumentuose — pats tekstas („III Grupė“) -->
+                <select id="fabric-group-select" aria-label="Audinio kainų grupė" title="Audinio kainų grupė">
+                    <option value="1" label="gr. I" selected>I Grupė (Bazinė)</option>
+                    <option value="2" label="gr. II">II Grupė</option>
+                    <option value="3" label="gr. III">III Grupė</option>
+                    <option value="4" label="gr. IV">IV Grupė</option>
+                    <option value="5" label="gr. V">V Grupė</option>
+                </select>
                 <div id="audinio-sarasas" role="listbox" aria-label="Audiniai" hidden></div>
                 <div class="audinio-pastaba" role="status" hidden></div>
             </div>
@@ -216,14 +216,14 @@
                 <div id="canvas-area"></div>
             </div>
             
-            <div id="dimension-display">Išmatavimai: <b>0 x 0 cm</b></div>
+            <div id="dimension-display"></div>
         </div>
     </div>
 
     <div id="sidebar-right">
         <h2 style="margin: 0 0 5px 0;">Sąmata</h2>
         <div id="order-list"></div>
-        <div id="module-chain-display" style="font-size:10px; color:#666; font-weight:bold; margin-bottom:10px; border-top:1px solid #eee; padding-top:5px; min-height: 15px;"></div>
+        <div id="module-chain-display"></div>
         <div class="order-total">
             <span id="discount-display" style="display:none; font-size:11px; color:#d9534f; text-decoration:line-through; margin-bottom:4px;"></span><br>
             Suma: <span id="total-price" style="color:#111;">0</span> €
@@ -459,19 +459,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=2.04"></script>
+    <script src="duomenys.js?v=2.05"></script>
 
-    <script src="funkcijos.js?v=2.04"></script>
+    <script src="funkcijos.js?v=2.05"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=2.04"></script>
+    <script src="meniu-breziniai.js?v=2.05"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=2.04"></script>
+    <script src="crm-rezimas.js?v=2.05"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=2.04"></script>
+    <script type="module" src="firebase-init.js?v=2.05"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>
