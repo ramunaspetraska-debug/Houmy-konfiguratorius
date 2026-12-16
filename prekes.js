@@ -17,6 +17,7 @@
 // ============================================================================
 
 // Sofos kodas — tas pats kaip derinioKodas() (funkcijos.js): modulis,x,y,kampas,išskleista,jungtis (cm).
+// Gale — pagalvėlės (tik ID, katalogo tvarka): LAZY parduodama su P1 + 2 × P2 + P3 + voleliu, jos įskaičiuotos į parduotuvės kainą.
 // Sudėtys surinktos pagal prekių aprašymus, matmenys sutikrinti su prekių savybėmis (2026-12-16).
 // MUTO ST (869) čia nėra: jos staliukas pasuka baldą ~20°, o programa suka tik po 90°.
 const PREKIU_SOFOS = {
@@ -112,12 +113,12 @@ const PREKIU_SOFOS = {
         'desine': 'hola:bl,0,0,0,0,0!es3,26,0,0,0,0!ch3,162,0,0,0,0!bp,255,0,0,0,0',
     },
     882: { // LAZY — kampas LAZY M, 372 × 186 cm
-        'kaire': 'lazy:bok2l,0,0,0,0,0!op1,36,0,0,0,0!op1,136,0,0,0,0!op1,236,0,0,0,0!c,36,36,0,0,0!a,136,36,0,0,0!a,236,36,0,0,0!bok1p,336,0,0,0,0',
-        'desine': 'lazy:bok1l,0,0,0,0,0!op1,36,0,0,0,0!op1,136,0,0,0,0!op1,236,0,0,0,0!a,36,36,0,0,0!a,136,36,0,0,0!c,236,36,0,0,0!bok2p,336,0,0,0,0',
+        'kaire': 'lazy:bok2l,0,0,0,0,0!op1,36,0,0,0,0!op1,136,0,0,0,0!op1,236,0,0,0,0!c,36,36,0,0,0!a,136,36,0,0,0!a,236,36,0,0,0!bok1p,336,0,0,0,0!p1!p2!p2!p3!walek',
+        'desine': 'lazy:bok1l,0,0,0,0,0!op1,36,0,0,0,0!op1,136,0,0,0,0!op1,236,0,0,0,0!a,36,36,0,0,0!a,136,36,0,0,0!c,236,36,0,0,0!bok2p,336,0,0,0,0!p1!p2!p2!p3!walek',
     },
     886: { // LAZY — kampas LAZY S, 336 × 186 cm
-        'kaire': 'lazy:bok2l,0,0,0,0,0!op1,36,0,0,0,0!op1,136,0,0,0,0!op1,236,0,0,0,0!c,36,36,0,0,0!a,136,36,0,0,0!a,236,36,0,0,0',
-        'desine': 'lazy:op1,0,0,0,0,0!op1,100,0,0,0,0!op1,200,0,0,0,0!a,0,36,0,0,0!a,100,36,0,0,0!c,200,36,0,0,0!bok2p,300,0,0,0,0',
+        'kaire': 'lazy:bok2l,0,0,0,0,0!op1,36,0,0,0,0!op1,136,0,0,0,0!op1,236,0,0,0,0!c,36,36,0,0,0!a,136,36,0,0,0!a,236,36,0,0,0!p1!p2!p2!p3!walek',
+        'desine': 'lazy:op1,0,0,0,0,0!op1,100,0,0,0,0!op1,200,0,0,0,0!a,0,36,0,0,0!a,100,36,0,0,0!c,200,36,0,0,0!bok2p,300,0,0,0,0!p1!p2!p2!p3!walek',
     },
     841: { // MUTO — kampas MUTO M, 327 × 151 cm
         'kaire': 'muto:ch15l,100,100,0,0,0!e15,217,100,0,0,0!e15p,310,100,0,0,0',
