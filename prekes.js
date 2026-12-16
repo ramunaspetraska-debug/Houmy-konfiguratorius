@@ -19,7 +19,6 @@
 // Sofos kodas — tas pats kaip derinioKodas() (funkcijos.js): modulis,x,y,kampas,išskleista,jungtis (cm).
 // Gale — pagalvėlės (tik ID, katalogo tvarka): LAZY parduodama su P1 + 2 × P2 + P3 + voleliu, jos įskaičiuotos į parduotuvės kainą.
 // Sudėtys surinktos pagal prekių aprašymus, matmenys sutikrinti su prekių savybėmis (2026-12-16).
-// MUTO ST (869) čia nėra: jos staliukas pasuka baldą ~20°, o programa suka tik po 90°.
 const PREKIU_SOFOS = {
     1077: { // CLOUD — kampas CLOUD M, 340 × 150 cm
         'kaire': 'cloud:bl,100,100,0,0,0!ch4,135,100,0,0,0!e15,225,100,0,0,0!e15,315,100,0,0,0!bp,405,100,0,0,0',
@@ -162,6 +161,10 @@ const PREKIU_SOFOS = {
     848: { // MUTO — kampas MUTO MT, 372 × 151 cm
         'kaire': 'muto:ch15l,100,100,0,0,0!stk45x21,217,100,0,0,0!e15,262,100,0,0,0!e15p,355,100,0,0,0',
         'desine': 'muto:e15l,100,100,0,0,0!e15,217,100,0,0,0!stk45x21,310,100,0,0,0!ch15p,355,100,0,0,0',
+    },
+    869: { // MUTO — kampas MUTO ST, 282 × 185 cm (staliukas STKS 21 baldą pasuka 20°)
+        'kaire': 'muto:ch15l,100,126.6,340,0,0!stks21,198.7,116.5,350,0,0!e15p,250.9,100,0,0,0',
+        'desine': 'muto:e15l,100,100,0,0,0!stks21,209.2,116.5,10,0,0!ch15p,250.9,126.6,20,0,0',
     },
     1098: { // STONE — kampas STONE M, 310 × 150 cm
         'kaire': 'stone:arm_b2_l,100,100,0,0,0!ch3,135,100,0,0,0!es3,215,100,0,0,0!arm_b1_p,375,100,0,0,0',

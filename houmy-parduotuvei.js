@@ -19,8 +19,8 @@
     if (window.houmyParduotuvei) return;
     window.houmyParduotuvei = true;
 
-    // Lentelės PREKES sofos, patikrintos 2026-12-16. Nėra tik 869 (MUTO ST) — programa jos sudėti negali (prekes.js).
-    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1242, 1251, 1098, 1099, 1100, 1077, 1078, 1079, 1289, 882, 886, 841, 842, 847, 848, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173, 1281, 1292, 1293, 1294, 1297, 1298, 1299, 1300];
+    // Lentelės PREKES sofos, patikrintos 2026-12-16 (869 — 2026-12-17).
+    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1242, 1251, 1098, 1099, 1100, 1077, 1078, 1079, 1289, 882, 886, 841, 842, 847, 848, 869, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173, 1281, 1292, 1293, 1294, 1297, 1298, 1299, 1300];
 
     const PROGRAMA = 'https://konfiguratorius.houmy.lt/klientams.html';
     // PrestaShop prekės numeris → kolekcija. Sofų sudėtys — prekes.js (ar sutampa, tikrina testai/prekes.test.js)

@@ -844,7 +844,8 @@ function baldasPlane(k) {
         try { b = furnitureModels[m.c]?.find((x) => x.id === m.id); } catch (e) { /* nėra */ }
         const w = (b ? b.w : 100) / 2, h = (b ? b.h : 100) / 2, r = THREE.MathUtils.degToRad(m.kampas);
         if (MODELIAI[m.c]?.[m.id]?.atlosas) { fx -= Math.sin(r); fy += Math.cos(r); }
-        const konturas = b?.forma ? b.forma.map(([x, y]) => [x - w, y - h]) : [[-w, -h], [w, -h], [w, h], [-w, h]]; // DOVE ENS — ne stačiakampis
+        const forma = b?.forma || (m.kampas % 90 !== 0 && b?.formaKampu); // DOVE ENS, MUTO STKS — ne stačiakampiai (kaip modulioForma funkcijos.js)
+        const konturas = forma ? forma.map(([x, y]) => [x - w, y - h]) : [[-w, -h], [w, -h], [w, h], [-w, h]];
         return konturas.map(([x, y]) => ({ x: m.cx - k.x + x * Math.cos(r) - y * Math.sin(r), y: m.cy - k.y + x * Math.sin(r) + y * Math.cos(r) }));
     });
     if (!moduliai.length) return null;

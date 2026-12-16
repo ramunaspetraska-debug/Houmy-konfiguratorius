@@ -216,7 +216,7 @@ function orderModulesReadingOrder(mods) {
     // Du moduliai – kaimynai, jei jų kraštinės susiliečia (mažas tarpas) IR jie pakankamai
     // persidengia statmena ašimi (kad kampu besiliečiantys nebūtų laikomi kaimynais).
     function adjacent(a, b) {
-        if (nuozulnus(a.m) || nuozulnus(b.m)) return moduliaiSujungti(elementoKonturas(a.m), elementoKonturas(b.m)); // V2.06: kaip baldai skaičiuojami ir CRM
+        if (nuozulnus(a.m) || nuozulnus(b.m)) return moduliaiSujungti(...porosKonturai(a.m, b.m)); // V2.06: kaip baldai skaičiuojami ir CRM
         let ovX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         let ovY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         let hGap = Math.min(Math.abs(a.right - b.left), Math.abs(b.right - a.left));
@@ -364,19 +364,28 @@ function moduliaiSujungti(A, B) {
   return Math.min(ia.max, ib.max) - Math.max(ia.min, ib.min) >= BALDU_KONTAKTAS_CM - BALDU_PAKLAIDA_CM;
 }
 
-// moduliai: [{ w, h, l, t, a, exp, ... }]; isskleisti(m) → [išskleistas plotis, gylis] arba null; forma(m) → kontūras (žr. modulioKampai) arba null.
+// Ar modulis pasuktas ne stačiu kampu (DOVE ENS, MUTO staliukas STKS).
+const pasuktasKampu = (m) => (Number(m?.a) || 0) % 90 !== 0;
+
+// moduliai: [{ w, h, l, t, a, c, exp, ... }]; isskleisti(m) → [išskleistas plotis, gylis] arba null; forma(m) → kontūras (žr. modulioKampai) arba null;
+// forma(m, true) → kontūras lyginant su kampu pasuktu tos pačios kolekcijos moduliu (MUTO): du statūs moduliai visada lyginami kaip stačiakampiai.
 // Grąžina { grupes: [[modulių indeksai]], nepatikrinta: [modulių indeksai], matmenys: [{ plotis, gylis }] — kiekvieno baldo, suskleisto }.
 // Grupės — pagal viršutinį kairįjį kampą (kaip konfigūratoriaus „Baldo N išmatavimai").
 function baldai(moduliai, isskleisti = () => null, forma = () => null) {
   const sar = Array.isArray(moduliai) ? moduliai : [];
   const kampai = sar.map((m) => modulioKampai(m, isskleisti(m), forma(m)));
+  const priePasukto = sar.map((m) => modulioKampai(m, isskleisti(m), forma(m, true)));
+  const sujungti = (i, k) => {
+    const x = sar[i].c === sar[k].c && (pasuktasKampu(sar[i]) || pasuktasKampu(sar[k])) ? priePasukto : kampai;
+    return moduliaiSujungti(x[i].kampai, x[k].kampai);
+  };
   const aplankyta = new Set(); const grupes = [];
   for (let i = 0; i < sar.length; i++) {
     if (aplankyta.has(i)) continue;
     const g = [i]; aplankyta.add(i);
     for (let j = 0; j < g.length; j++) {
       for (let k = 0; k < sar.length; k++) {
-        if (!aplankyta.has(k) && moduliaiSujungti(kampai[g[j]].kampai, kampai[k].kampai)) { aplankyta.add(k); g.push(k); }
+        if (!aplankyta.has(k) && sujungti(g[j], k)) { aplankyta.add(k); g.push(k); }
       }
     }
     grupes.push(g.sort((x, y) => x - y));
@@ -416,23 +425,30 @@ function isskleistiMatmenys(m) {
 }
 
 // V2.06: tikras modulio kontūras (duomenys.js „forma“) — tik ne stačiakampiams moduliams (DOVE ENS, 120° kampas); kitiems — null.
+// V2.07: „formaKampu“ (MUTO) — tikras kontūras kampu sudėtam baldui: galioja pasuktam moduliui ir jį lyginant su tos pačios kolekcijos moduliu
+// (priePasukto). Du statūs moduliai lyginami ir matuojami kaip anksčiau — seni išdėstymai nesikeičia, kad ir kas dar stovėtų lauke.
 const modulioIrasas = (m) => (rawModels[m.c] || []).find(x => x.id === m.id);
-function modulioForma(m) { return modulioIrasas(m)?.forma || null; }
+function modulioForma(m, priePasukto = false) { const d = modulioIrasas(m); return d?.forma || ((priePasukto || pasuktasKampu(m)) && d?.formaKampu) || null; }
 
 // Modulis nuožulnus, kai pasuktas ne stačiu kampu arba turi savo kontūrą. Kol abu lyginami moduliai įprasti, persidengimas, grupės ir
 // skaitymo tvarka skaičiuojami kaip iki šiol — pagal stačiakampius; nuožulniam — pagal tikrus kontūrus.
-const elementoIrasas = (el) => ({ c: el.dataset.collection, id: el.dataset.id });
-const nuozulnus = (el) => (parseInt(el.dataset.angle) || 0) % 90 !== 0 || !!modulioForma(elementoIrasas(el));
-function elementoKonturas(el) { // cm; išskleisto modulio — išskleisto dydžio
+const elementoIrasas = (el) => ({ c: el.dataset.collection, id: el.dataset.id, a: parseInt(el.dataset.angle) || 0 });
+const nuozulnus = (el) => pasuktasKampu(elementoIrasas(el)) || !!modulioForma(elementoIrasas(el));
+function elementoKonturas(el, priePasukto) { // cm; išskleisto modulio — išskleisto dydžio
     const cm = (v) => (parseFloat(v) || 0) / scale;
     return modulioKampai({ w: cm(el.style.width), h: cm(el.style.height), l: cm(el.style.left), t: cm(el.style.top), a: parseInt(el.dataset.angle) || 0 },
-        null, modulioForma(elementoIrasas(el))).kampai;
+        null, modulioForma(elementoIrasas(el), priePasukto)).kampai;
+}
+// Dviejų modulių kontūrai palyginti tarpusavyje — kaip bendroje baldų taisyklėje (baldai)
+function porosKonturai(a, b) {
+    const x = elementoIrasas(a), y = elementoIrasas(b), priePasukto = x.c === y.c && (pasuktasKampu(x) || pasuktasKampu(y));
+    return [elementoKonturas(a, priePasukto), elementoKonturas(b, priePasukto)];
 }
 // Tarpas tarp dviejų kontūrų cm; neigiamas — tiek persidengia
 function konturuTarpas(A, B) {
     return Math.max(...[...asys(A), ...asys(B)].map(ax => { const a = projekcija(A, ax), b = projekcija(B, ax); return Math.max(b.min - a.max, a.min - b.max); }));
 }
-const tikraiArti = (a, b, riba) => (!nuozulnus(a) && !nuozulnus(b)) || konturuTarpas(elementoKonturas(a), elementoKonturas(b)) <= riba;
+const tikraiArti = (a, b, riba) => (!nuozulnus(a) && !nuozulnus(b)) || konturuTarpas(...porosKonturai(a, b)) <= riba;
 
 // Baldai darbo lauke pagal bendrą taisyklę (žr. aukščiau). Grąžina:
 //   grupes — modulių elementai pagal baldus; indeksai — tų pačių modulių numeriai „moduliai" sąraše;
@@ -1995,7 +2011,7 @@ function getConnectedGroup(startModule) {
     let group = new Set([startModule]); let added = true;
     while(added) { added = false; document.querySelectorAll('.canvas-module').forEach(other => { if(!group.has(other)) { for(let m of group) { 
         let r1 = m.getBoundingClientRect(), r2 = other.getBoundingClientRect();
-        const susije = nuozulnus(m) || nuozulnus(other) ? moduliaiSujungti(elementoKonturas(m), elementoKonturas(other)) // V2.06: kaip baldai skaičiuojami ir CRM
+        const susije = nuozulnus(m) || nuozulnus(other) ? moduliaiSujungti(...porosKonturai(m, other)) // V2.06: kaip baldai skaičiuojami ir CRM
             : !(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2);
         if(susije) { group.add(other); added = true; break; }
     } } }); }
@@ -2060,10 +2076,15 @@ function addModuleToWorkspace(modData, collectionKey) {
     if (pagalviuEilesVieta && !pagalviuEilesVieta.rankine && pagalviuEilePoModuliu()) { pagalviuEilesVieta = null; piestiPagalviuEile(); }
     
     saveState(); 
-    setTimeout(() => { updateDimensions(); }, 50);
+    // V2.07: naujas modulis, atsidūręs už matomo lauko krašto (dažniausiai telefone), — vaizdas sumažinamas, kad tilptų visas baldas. Niekada nedidinama.
+    setTimeout(() => { updateDimensions(); if (el.isConnected && !isGlobalDragging && !isPanning && !matomasLauke(el)) centerWorkspaceToModules(); }, 50);
+}
+function matomasLauke(el) {
+    const r = el.getBoundingClientRect(), v = document.getElementById('workspace').getBoundingClientRect();
+    return r.left >= v.left && r.right <= v.right && r.top >= v.top && r.bottom <= v.bottom;
 }
 
-// ---- V2.06: prisijungimas nuožulniu kampu (DOVE ENS) ----
+// ---- V2.06: prisijungimas nuožulniu kampu (DOVE ENS; nuo V2.07 ir MUTO staliukas STKS) ----
 // Modulį nutempus prie ENS nuožulnaus krašto (ar prie jau pasukto modulio galo), kontūras parodo, kur jis stos, o paleistas jis atsistoja
 // tiksliai ir pasisuka pats. Vieta ir kampas — iš duomenys.js „galai“. Stačių jungčių tai neliečia: jos pritraukiamos kaip visada.
 // Kiek arti savo vietos turi būti modulis, cm. Dar nepasuktas, o jau priglaustas prie nuožulnaus krašto jis būna ~20 cm toliau; telefone — bent 22 px.
@@ -2093,8 +2114,12 @@ function rastiPrijungima(el) {
             if (!vieta || (vieta.a % 90 === 0 && ka % 90 === 0)) return;
             const toli = Math.hypot(vieta.l + d.w / 2 - dabar.x, vieta.t + d.h / 2 - dabar.y);
             if (toli > atstumas) return;
-            const konturas = modulioKampai({ ...vieta, w: d.w, h: d.h }, null, d.forma).kampai;
-            if (kiti.some(x => konturuTarpas(konturas, elementoKonturas(x)) < -3)) return; // vieta jau užimta
+            const naujas = { c: el.dataset.collection, id: d.id, w: d.w, h: d.h, ...vieta };
+            const uzima = (x) => { // kaip porosKonturai: tos pačios kolekcijos modulio tikras kontūras — tik kai bent vienas iš poros pasuktas
+                const y = elementoIrasas(x), priePasukto = y.c === naujas.c && (pasuktasKampu(naujas) || pasuktasKampu(y));
+                return konturuTarpas(modulioKampai(naujas, null, modulioForma(naujas, priePasukto)).kampai, elementoKonturas(x, priePasukto)) < -3;
+            };
+            if (kiti.some(uzima)) return; // vieta jau užimta
             geriausias = vieta; atstumas = toli;
         });
     });
@@ -2107,7 +2132,7 @@ function rodytiPrijungima(el) {
     const d = modulioIrasas(elementoIrasas(el));
     if (!z) {
         z = document.createElement('div'); z.id = 'prijungimo-konturas'; canvasArea.appendChild(z);
-        const forma = d.forma || [[0, 0], [d.w, 0], [d.w, d.h], [0, d.h]];
+        const forma = d.forma || d.formaKampu || [[0, 0], [d.w, 0], [d.w, d.h], [0, d.h]];
         z.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${d.w} ${d.h}"><polygon points="${forma.join(' ')}" vector-effect="non-scaling-stroke" /></svg>`;
     }
     z.style.cssText = `left:${prijungimas.l * scale}px; top:${prijungimas.t * scale}px; width:${d.w * scale}px; height:${d.h * scale}px; transform:rotate(${prijungimas.a}deg);`;
@@ -2116,6 +2141,12 @@ function nustatytiKampa(el, a) {
     el.dataset.angle = a; el.style.transform = `rotate(${a}deg)`;
     const z = el.querySelector('.label'); if (z) z.style.transform = `rotate(${-a}deg)`;
 }
+// Kuriuo stačiu kampu modulis stovėjo iki prisijungimo: atimamas (ar pridedamas) kolekcijos jungties kampas — DOVE ENS 60°, MUTO STKS 10° (kelis kartus)
+function statusKampas(a, kolekcija) {
+    const z = (rawModels[kolekcija] || []).flatMap(m => Object.values(m.galai || {})).map(g => Math.abs(g[2])).find(k => k % 90) || 0;
+    for (let n = 1; z && n * z < 90; n++) { if ((a - n * z) % 90 === 0) return laipsniai(a - n * z); if ((a + n * z) % 90 === 0) return laipsniai(a + n * z); }
+    return laipsniai(Math.round(a / 90) * 90);
+}
 // Paleidus modulį: prisijungia arba, jei buvo pasuktas nuožulniai ir liko vienas, vėl atsisuka tiesiai
 function baigtiPrijungima(el) {
     const p = prijungimas;
@@ -2123,7 +2154,7 @@ function baigtiPrijungima(el) {
     if (p) { el.style.left = p.l * scale + 'px'; el.style.top = p.t * scale + 'px'; nustatytiKampa(el, p.a); updateDimensions(); return; }
     const a = laipsniai(parseInt(el.dataset.angle) || 0);
     if (a % 90 === 0 || !modulioIrasas(elementoIrasas(el))?.galai || getConnectedGroup(el).length > 1) return;
-    nustatytiKampa(el, laipsniai((a - 60) % 90 === 0 ? a - 60 : a + 60)); updateDimensions();
+    nustatytiKampa(el, statusKampas(a, el.dataset.collection)); updateDimensions();
 }
 
 function globalDragOrPan(e) {
@@ -2941,7 +2972,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.06'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.07'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
