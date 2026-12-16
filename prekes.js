@@ -86,6 +86,34 @@ const PREKIU_SOFOS = {
         'kaire': 'dizy:ensl,100,100,0,0,0!es15,236,100,0,0,0!es15p,327,100,0,0,0!es15,109.5,210.5,270,0,0!pf1,109.5,301.5,270,0,0',
         'desine': 'dizy:es15l,100,100,0,0,0!es15,215,100,0,0,0!ensp,306,100,0,0,0!es15,341.5,210.5,90,0,0!pf1,341.5,301.5,90,0,0',
     },
+    1281: { // DOVE — sofa DOVE, 220 × 109 cm
+        '': 'dove:es15l,100,100,0,0,0!es15p,210,100,0,0,0',
+    },
+    1292: { // DOVE — sofa DOVE be porankių, 204 × 109 cm
+        '': 'dove:es15,100,100,0,0,0!es15,202,100,0,0,0',
+    },
+    1293: { // DOVE — trivietė sofa DOVE, 322 × 109 cm
+        '': 'dove:es15l,100,100,0,0,0!es15,210,100,0,0,0!es15p,312,100,0,0,0',
+    },
+    1294: { // DOVE — trivietė sofa DOVE be porankių, 306 × 109 cm
+        '': 'dove:es15,100,100,0,0,0!es15,202,100,0,0,0!es15,304,100,0,0,0',
+    },
+    1297: { // DOVE — kampas DOVE su porankiu, 395 × 222 cm
+        'desine': 'dove:es15l,100,100,0,0,0!es15,210,100,0,0,0!ensp,312,100,0,0,0!pf15,377.6,204.6,60,0,0',
+        'kaire': 'dove:pf15,115.4,204.6,300,0,0!ensl,141,100,0,0,0!es15,283,100,0,0,0!es15p,385,100,0,0,0',
+    },
+    1298: { // DOVE — kampas DOVE be porankių, 387 × 222 cm
+        'desine': 'dove:es15,100,100,0,0,0!es15,202,100,0,0,0!ensp,304,100,0,0,0!pf15,369.6,204.6,60,0,0',
+        'kaire': 'dove:pf15,115.4,204.6,300,0,0!ensl,141,100,0,0,0!es15,283,100,0,0,0!es15,385,100,0,0,0',
+    },
+    1299: { // DOVE — mažas kampas DOVE su porankiu, 354 × 136 cm
+        'desine': 'dove:es15l,100,100,0,0,0!es15,210,100,0,0,0!ensp,312,100,0,0,0',
+        'kaire': 'dove:ensl,100,100,0,0,0!es15,242,100,0,0,0!es15p,344,100,0,0,0',
+    },
+    1300: { // DOVE — mažas kampas DOVE be porankių, 346 × 136 cm
+        'desine': 'dove:es15,100,100,0,0,0!es15,202,100,0,0,0!ensp,304,100,0,0,0',
+        'kaire': 'dove:ensl,100,100,0,0,0!es15,242,100,0,0,0!es15,344,100,0,0,0',
+    },
     709: { // DREAM — kampas DREAM, 275 × 158 cm
         'kaire-275': 'dream:al,0,0,0,0,0!ch3,23,0,0,0,0!es3,116,0,0,0,0!ap,252,0,0,0,0',
         'desine-275': 'dream:al,0,0,0,0,0!es3,23,0,0,0,0!ch3,159,0,0,0,0!ap,252,0,0,0,0',
@@ -152,7 +180,7 @@ const PREKIU_SOFOS = {
 
 // Pavyzdinės sofos, kai renkamasi kolekcija: prekė su variantu arba sofos kodas (DESO ir MINT prekės programos dar neturi)
 const KOLEKCIJU_PAVYZDZIAI = {
-    cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', dizy: '732|kaire', dream: '709|kaire-275',
+    cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', dizy: '732|kaire', dove: '1297|desine', dream: '709|kaire-275',
     hola: '1172|kaire', lazy: '886|kaire', muto: '841|kaire', stone: '1098|kaire',
     deso: 'deso:2l_a,100,100,0,0,0!c_a,288,100,0,0,0!otm1s_p_a,288,192,0,0,0', // DESO L, 280 × 218 cm
     mint: 'mint:chl,100,100,0,0,0!es15p,222,100,0,0,0', // kampas MINT, 244 × 175 cm

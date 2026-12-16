@@ -163,10 +163,13 @@ function nextAvailableName(archive, base) {
     return `${base} (${n})`;
 }
 
+// V2.06: du veidrodiniai to paties gaminio brėžiniai (DOVE ENS) turi vieną kainos raktą, kainyne — viena eilutė (be „kainaKaip“)
+const kainosRaktas = (k, m) => k + '_' + (m.kainaKaip || m.id);
+const kainynoEilutes = (k) => [...rawModels[k].filter(m => !m.kainaKaip), ...pagalviuKatalogas(k)];
 const furnitureModels = {};
 for(let k in rawModels) {
     furnitureModels[k] = rawModels[k].map(m => {
-        let pKey = k + '_' + m.id;
+        let pKey = kainosRaktas(k, m);
         let p = appSettings.customPrices[pKey] !== undefined ? appSettings.customPrices[pKey] : (m.price || getPrice(m.w, m.h));
         let processedMod = { ...m, price: p, svg: createSVG(m.w, m.h, m.svg) };
         if(m.expandable && m.svgExpanded) processedMod.svgExpanded = createSVG(m.expW, m.expH, m.svgExpanded);
@@ -213,6 +216,7 @@ function orderModulesReadingOrder(mods) {
     // Du moduliai – kaimynai, jei jų kraštinės susiliečia (mažas tarpas) IR jie pakankamai
     // persidengia statmena ašimi (kad kampu besiliečiantys nebūtų laikomi kaimynais).
     function adjacent(a, b) {
+        if (nuozulnus(a.m) || nuozulnus(b.m)) return moduliaiSujungti(elementoKonturas(a.m), elementoKonturas(b.m)); // V2.06: kaip baldai skaičiuojami ir CRM
         let ovX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         let ovY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         let hGap = Math.min(Math.abs(a.right - b.left), Math.abs(b.right - a.left));
@@ -313,15 +317,15 @@ function suskleistaPadetis(m, isskl) {
   return { l: m.l - dw / 2 + rx, t: m.t - dh / 2 + ry, nepatikrinta: false };
 }
 
-// Suskleisto pasukto modulio 4 kampai (cm).
-function modulioKampai(m, isskl) {
+// Suskleisto pasukto modulio kampai (cm). forma — tikras kontūras [[x, y], …] nuo modulio kairio viršutinio kampo (iškilusis daugiakampis,
+// pvz. 120° kampas DOVE ENS); null — stačiakampis w × h.
+function modulioKampai(m, isskl, forma) {
   const p = suskleistaPadetis(m, isskl);
   const r = (Number(m.a) || 0) * RAD; const c = Math.cos(r); const s = Math.sin(r);
   const cx = p.l + m.w / 2; const cy = p.t + m.h / 2;
-  const kampai = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
-    const dx = (x * m.w) / 2; const dy = (y * m.h) / 2;
-    return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c };
-  });
+  const konturas = forma ? forma.map(([x, y]) => [x - m.w / 2, y - m.h / 2])
+    : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [(x * m.w) / 2, (y * m.h) / 2]);
+  const kampai = konturas.map(([dx, dy]) => ({ x: cx + dx * c - dy * s, y: cy + dx * s + dy * c }));
   return { kampai, nepatikrinta: p.nepatikrinta };
 }
 
@@ -330,14 +334,14 @@ const projekcija = (kampai, ax) => {
   for (const k of kampai) { const v = k.x * ax.x + k.y * ax.y; if (v < min) min = v; if (v > max) max = v; }
   return { min, max };
 };
-const asys = (kampai) => [0, 1].map((i) => {
-  const dx = kampai[i + 1].x - kampai[i].x; const dy = kampai[i + 1].y - kampai[i].y; const ilgis = Math.hypot(dx, dy) || 1;
+const asys = (kampai) => kampai.map((k, i) => {
+  const kitas = kampai[(i + 1) % kampai.length]; const dx = kitas.x - k.x; const dy = kitas.y - k.y; const ilgis = Math.hypot(dx, dy) || 1;
   return { x: -dy / ilgis, y: dx / ilgis };
 });
 
 // Ar du moduliai (jų kampai) priklauso vienam baldui.
 function moduliaiSujungti(A, B) {
-  // Atskyrimo ašys (abiejų stačiakampių kraštų normalės). Tarpas išilgai ašies: teigiamas — tarpas, neigiamas — persidengimas.
+  // Atskyrimo ašys (abiejų modulių kraštų normalės). Tarpas išilgai ašies: teigiamas — tarpas, neigiamas — persidengimas.
   let geriausia = null;
   for (const ax of [...asys(A), ...asys(B)]) {
     const a = projekcija(A, ax); const b = projekcija(B, ax);
@@ -360,12 +364,12 @@ function moduliaiSujungti(A, B) {
   return Math.min(ia.max, ib.max) - Math.max(ia.min, ib.min) >= BALDU_KONTAKTAS_CM - BALDU_PAKLAIDA_CM;
 }
 
-// moduliai: [{ w, h, l, t, a, exp, ... }]; isskleisti(m) → [išskleistas plotis, gylis] arba null.
+// moduliai: [{ w, h, l, t, a, exp, ... }]; isskleisti(m) → [išskleistas plotis, gylis] arba null; forma(m) → kontūras (žr. modulioKampai) arba null.
 // Grąžina { grupes: [[modulių indeksai]], nepatikrinta: [modulių indeksai], matmenys: [{ plotis, gylis }] — kiekvieno baldo, suskleisto }.
 // Grupės — pagal viršutinį kairįjį kampą (kaip konfigūratoriaus „Baldo N išmatavimai").
-function baldai(moduliai, isskleisti = () => null) {
+function baldai(moduliai, isskleisti = () => null, forma = () => null) {
   const sar = Array.isArray(moduliai) ? moduliai : [];
-  const kampai = sar.map((m) => modulioKampai(m, isskleisti(m)));
+  const kampai = sar.map((m) => modulioKampai(m, isskleisti(m), forma(m)));
   const aplankyta = new Set(); const grupes = [];
   for (let i = 0; i < sar.length; i++) {
     if (aplankyta.has(i)) continue;
@@ -411,13 +415,32 @@ function isskleistiMatmenys(m) {
     return d && d.expandable && d.expW && d.expH ? [d.expW, d.expH] : null;
 }
 
+// V2.06: tikras modulio kontūras (duomenys.js „forma“) — tik ne stačiakampiams moduliams (DOVE ENS, 120° kampas); kitiems — null.
+const modulioIrasas = (m) => (rawModels[m.c] || []).find(x => x.id === m.id);
+function modulioForma(m) { return modulioIrasas(m)?.forma || null; }
+
+// Modulis nuožulnus, kai pasuktas ne stačiu kampu arba turi savo kontūrą. Kol abu lyginami moduliai įprasti, persidengimas, grupės ir
+// skaitymo tvarka skaičiuojami kaip iki šiol — pagal stačiakampius; nuožulniam — pagal tikrus kontūrus.
+const elementoIrasas = (el) => ({ c: el.dataset.collection, id: el.dataset.id });
+const nuozulnus = (el) => (parseInt(el.dataset.angle) || 0) % 90 !== 0 || !!modulioForma(elementoIrasas(el));
+function elementoKonturas(el) { // cm; išskleisto modulio — išskleisto dydžio
+    const cm = (v) => (parseFloat(v) || 0) / scale;
+    return modulioKampai({ w: cm(el.style.width), h: cm(el.style.height), l: cm(el.style.left), t: cm(el.style.top), a: parseInt(el.dataset.angle) || 0 },
+        null, modulioForma(elementoIrasas(el))).kampai;
+}
+// Tarpas tarp dviejų kontūrų cm; neigiamas — tiek persidengia
+function konturuTarpas(A, B) {
+    return Math.max(...[...asys(A), ...asys(B)].map(ax => { const a = projekcija(A, ax), b = projekcija(B, ax); return Math.max(b.min - a.max, a.min - b.max); }));
+}
+const tikraiArti = (a, b, riba) => (!nuozulnus(a) && !nuozulnus(b)) || konturuTarpas(elementoKonturas(a), elementoKonturas(b)) <= riba;
+
 // Baldai darbo lauke pagal bendrą taisyklę (žr. aukščiau). Grąžina:
 //   grupes — modulių elementai pagal baldus; indeksai — tų pačių modulių numeriai „moduliai" sąraše;
 //   matmenys — kiekvieno baldo suskleisti matmenys cm; moduliai — moduliuDuomenysCm.
 // Tvarka — pagal viršutinį kairįjį kampą, kaip „Baldo N išmatavimai" (tie patys numeriai).
 function balduSkaiciavimas(modules) {
     const moduliai = moduliuDuomenysCm(modules);
-    const b = baldai(moduliai, isskleistiMatmenys);
+    const b = baldai(moduliai, isskleistiMatmenys, modulioForma);
     return { grupes: b.grupes.map(g => g.map(i => modules[i])), indeksai: b.grupes, matmenys: b.matmenys, moduliai };
 }
 function grupuotiBaldus(modules) { return balduSkaiciavimas(modules).grupes; }
@@ -483,7 +506,7 @@ function getModulePrice(collectionKey, moduleId) {
     if (!modBase) return 0;
     
     let group = parseInt(document.getElementById('fabric-group-select').value) || 1;
-    let pKey = collectionKey + '_' + moduleId;
+    let pKey = kainosRaktas(collectionKey, modBase);
     let specificGroupKey = group === 1 ? pKey : pKey + '_gr' + group;
     
     if (appSettings.customPrices[specificGroupKey] !== undefined) {
@@ -924,7 +947,7 @@ function rastiDarboProblemas() {
         for (let j = i + 1; j < modules.length; j++) {
             const r1 = modules[i].getBoundingClientRect(), r2 = modules[j].getBoundingClientRect();
             if (!(r1.right - tol <= r2.left + tol || r1.left + tol >= r2.right - tol ||
-                  r1.bottom - tol <= r2.top + tol || r1.top + tol >= r2.bottom - tol)) {
+                  r1.bottom - tol <= r2.top + tol || r1.top + tol >= r2.bottom - tol) && tikraiArti(modules[i], modules[j], -2 * tol / scale)) {
                 rezultatas.persidengia = true; break;
             }
         }
@@ -948,7 +971,7 @@ function validateWorkspace() {
             if (!(r1.right - tol <= r2.left + tol || 
                   r1.left + tol >= r2.right - tol || 
                   r1.bottom - tol <= r2.top + tol || 
-                  r1.top + tol >= r2.bottom - tol)) {
+                  r1.top + tol >= r2.bottom - tol) && tikraiArti(modules[i], modules[j], -2 * tol / scale)) {
                 hasOverlap = true;
                 break;
             }
@@ -1087,9 +1110,17 @@ function atnaujintiJungtiesZymas(el) {
     el.querySelectorAll('.jungtis-zyma').forEach(z => z.remove());
     const krastas = el.dataset.jungtys;
     if (!krastas || !JUNGCIU_PUSES[krastas]) return;
+    // V2.06: nuožulnus ENS kraštas — žymos ant jo: nuo atlošo kampo „galai“ iki žemiausio kontūro taško
+    const irasas = modulioIrasas(elementoIrasas(el)), galas = irasas?.forma && irasas.galai[krastas];
+    const apacia = galas && galas[2] && irasas.forma.reduce((p, q) => (q[1] > p[1] ? q : p));
     [33, 67].forEach(proc => {
         const z = document.createElement('div');
         z.className = 'jungtis-zyma';
+        if (apacia) {
+            const taskas = (i, dydis) => (galas[i] + (apacia[i] - galas[i]) * proc / 100) / dydis * 100;
+            z.style.cssText = `left:calc(${taskas(0, irasas.w)}% - 8px); top:calc(${taskas(1, irasas.h)}% - 2px); width:16px; height:4px; transform:rotate(${galas[2]}deg);`;
+            el.appendChild(z); return;
+        }
         if (krastas === 'v') z.style.cssText = `left:calc(${proc}% - 2px); top:-8px; width:4px; height:16px;`;
         if (krastas === 'a') z.style.cssText = `left:calc(${proc}% - 2px); bottom:-8px; width:4px; height:16px;`;
         if (krastas === 'k') z.style.cssText = `top:calc(${proc}% - 2px); left:-8px; width:16px; height:4px;`;
@@ -1137,8 +1168,8 @@ function baldoRibosCm() {
         let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
         let w = parseFloat(m.style.width), h = parseFloat(m.style.height);
         let cx = parseFloat(m.style.left) + w / 2, cy = parseFloat(m.style.top) + h / 2;
-        let dx = w / 2, dy = h / 2;
-        [{x:-dx,y:-dy},{x:dx,y:-dy},{x:dx,y:dy},{x:-dx,y:dy}].forEach(c => {
+        let dx = w / 2, dy = h / 2, forma = modulioForma(elementoIrasas(m));
+        (forma ? forma.map(([x, y]) => ({ x: x * scale - dx, y: y * scale - dy })) : [{x:-dx,y:-dy},{x:dx,y:-dy},{x:dx,y:dy},{x:-dx,y:dy}]).forEach(c => {
             let rx = cx + c.x * Math.cos(angle) - c.y * Math.sin(angle);
             let ry = cy + c.x * Math.sin(angle) + c.y * Math.cos(angle);
             minX = Math.min(minX, rx); maxX = Math.max(maxX, rx);
@@ -1234,9 +1265,9 @@ function zymetiUzKambarioRibu() {
         let angle = (parseInt(m.dataset.angle) || 0) * Math.PI / 180;
         let w = parseFloat(m.style.width), h = parseFloat(m.style.height);
         let cx = parseFloat(m.style.left) + w / 2, cy = parseFloat(m.style.top) + h / 2;
-        let dx = w / 2, dy = h / 2;
+        let dx = w / 2, dy = h / 2, forma = modulioForma(elementoIrasas(m));
         let xs = [], ys = [];
-        [{x:-dx,y:-dy},{x:dx,y:-dy},{x:dx,y:dy},{x:-dx,y:dy}].forEach(c => {
+        (forma ? forma.map(([x, y]) => ({ x: x * scale - dx, y: y * scale - dy })) : [{x:-dx,y:-dy},{x:dx,y:-dy},{x:dx,y:dy},{x:-dx,y:dy}]).forEach(c => {
             xs.push((cx + c.x * Math.cos(angle) - c.y * Math.sin(angle)) / scale);
             ys.push((cy + c.x * Math.sin(angle) + c.y * Math.cos(angle)) / scale);
         });
@@ -1513,7 +1544,7 @@ function updateDimensions() {
     const bald = balduSkaiciavimas(modules);
     let groups = bald.grupes;
     const modRibos = bald.moduliai.map(md => {
-        const k = modulioKampai(md, isskleistiMatmenys(md)).kampai.map(p => ({ x: p.x * scale, y: p.y * scale }));
+        const k = modulioKampai(md, isskleistiMatmenys(md), modulioForma(md)).kampai.map(p => ({ x: p.x * scale, y: p.y * scale }));
         const xs = k.map(p => p.x), ys = k.map(p => p.y);
         return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
     });
@@ -1690,10 +1721,12 @@ function atnaujintiKainuRodyma() {
     Object.keys(pasiulymoLangai).forEach((l) => uzpildytiBendrais(l)); // pasiūlymo langas atvertas dar negavus bendrų tekstų
 }
 
+// V2.06: moduliai su „tikPardavejui“ (kaina dar įvertinta) klientų puslapio meniu nerodomi; gauta nuoroda su jais atsidaro kaip visada
+const meniuModuliai = (k) => (furnitureModels[k] || []).filter(m => !(m.tikPardavejui && window.HOUMY_KLIENTO_REZIMAS));
 function loadModel(modelKey) {
     const list = document.getElementById('module-list'); list.innerHTML = '';
     if(!furnitureModels[modelKey]) return;
-    furnitureModels[modelKey].forEach(mod => {
+    meniuModuliai(modelKey).forEach(mod => {
         const btn = document.createElement('div'); btn.className = 'menu-item';
         btn.innerHTML = `<span>${mod.name}${mod.expandable ? ' ⇕' : ''}<br><small>${matmenuTekstas(mod)} cm</small></span> <span class="menu-price">${getModulePrice(modelKey, mod.id)}€</span>`;
         btn.onclick = () => addModuleToWorkspace(mod, modelKey);
@@ -1962,7 +1995,9 @@ function getConnectedGroup(startModule) {
     let group = new Set([startModule]); let added = true;
     while(added) { added = false; document.querySelectorAll('.canvas-module').forEach(other => { if(!group.has(other)) { for(let m of group) { 
         let r1 = m.getBoundingClientRect(), r2 = other.getBoundingClientRect();
-        if(!(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2)) { group.add(other); added = true; break; }
+        const susije = nuozulnus(m) || nuozulnus(other) ? moduliaiSujungti(elementoKonturas(m), elementoKonturas(other)) // V2.06: kaip baldai skaičiuojami ir CRM
+            : !(r1.right < r2.left-2 || r1.left > r2.right+2 || r1.bottom < r2.top-2 || r1.top > r2.bottom+2);
+        if(susije) { group.add(other); added = true; break; }
     } } }); }
     return Array.from(group);
 }
@@ -2028,6 +2063,69 @@ function addModuleToWorkspace(modData, collectionKey) {
     setTimeout(() => { updateDimensions(); }, 50);
 }
 
+// ---- V2.06: prisijungimas nuožulniu kampu (DOVE ENS) ----
+// Modulį nutempus prie ENS nuožulnaus krašto (ar prie jau pasukto modulio galo), kontūras parodo, kur jis stos, o paleistas jis atsistoja
+// tiksliai ir pasisuka pats. Vieta ir kampas — iš duomenys.js „galai“. Stačių jungčių tai neliečia: jos pritraukiamos kaip visada.
+// Kiek arti savo vietos turi būti modulis, cm. Dar nepasuktas, o jau priglaustas prie nuožulnaus krašto jis būna ~20 cm toliau; telefone — bent 22 px.
+const prijungimoAtstumas = () => Math.min(60, Math.max(40, 22 / scale));
+let prijungimas = null; // { l, t, a } — cm ir laipsniai
+const laipsniai = (a) => ((a % 360) + 360) % 360;
+// Kur stos modulis d, prijungtas prie modulio kd (centras kc, kampas ka) kairės ('k') arba dešinės ('d') pusės: { l, t, a } cm; null — nesijungia
+function vietaPrieGalo(kd, kc, ka, puse, d) {
+    const g = kd.galai?.[puse], s = d.galai?.[puse === 'k' ? 'd' : 'k'];
+    if (!g || !s) return null;
+    const pasukti = (x, y, a) => { const r = a * Math.PI / 180; return { x: x * Math.cos(r) - y * Math.sin(r), y: x * Math.sin(r) + y * Math.cos(r) }; };
+    const a = laipsniai(ka + g[2] - s[2]), p = pasukti(g[0] - kd.w / 2, g[1] - kd.h / 2, ka), q = pasukti(s[0] - d.w / 2, s[1] - d.h / 2, a);
+    return { l: kc.x + p.x - q.x - d.w / 2, t: kc.y + p.y - q.y - d.h / 2, a };
+}
+function rastiPrijungima(el) {
+    const d = modulioIrasas(elementoIrasas(el));
+    if (!d || !d.galai) return null;
+    const cm = (v) => (parseFloat(v) || 0) / scale, centras = (x) => ({ x: cm(x.style.left) + cm(x.style.width) / 2, y: cm(x.style.top) + cm(x.style.height) / 2 });
+    const kiti = Array.from(document.querySelectorAll('.canvas-module')).filter(x => x !== el), dabar = centras(el);
+    let geriausias = null, atstumas = prijungimoAtstumas();
+    kiti.forEach(k => {
+        const kd = k.dataset.collection === el.dataset.collection && modulioIrasas(elementoIrasas(k));
+        if (!kd || !kd.galai) return;
+        const ka = parseInt(k.dataset.angle) || 0, kc = centras(k);
+        ['k', 'd'].forEach(puse => {
+            const vieta = vietaPrieGalo(kd, kc, ka, puse, d);
+            if (!vieta || (vieta.a % 90 === 0 && ka % 90 === 0)) return;
+            const toli = Math.hypot(vieta.l + d.w / 2 - dabar.x, vieta.t + d.h / 2 - dabar.y);
+            if (toli > atstumas) return;
+            const konturas = modulioKampai({ ...vieta, w: d.w, h: d.h }, null, d.forma).kampai;
+            if (kiti.some(x => konturuTarpas(konturas, elementoKonturas(x)) < -3)) return; // vieta jau užimta
+            geriausias = vieta; atstumas = toli;
+        });
+    });
+    return geriausias;
+}
+function rodytiPrijungima(el) {
+    prijungimas = el ? rastiPrijungima(el) : null;
+    let z = document.getElementById('prijungimo-konturas');
+    if (!prijungimas) { if (z) z.remove(); return; }
+    const d = modulioIrasas(elementoIrasas(el));
+    if (!z) {
+        z = document.createElement('div'); z.id = 'prijungimo-konturas'; canvasArea.appendChild(z);
+        const forma = d.forma || [[0, 0], [d.w, 0], [d.w, d.h], [0, d.h]];
+        z.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${d.w} ${d.h}"><polygon points="${forma.join(' ')}" vector-effect="non-scaling-stroke" /></svg>`;
+    }
+    z.style.cssText = `left:${prijungimas.l * scale}px; top:${prijungimas.t * scale}px; width:${d.w * scale}px; height:${d.h * scale}px; transform:rotate(${prijungimas.a}deg);`;
+}
+function nustatytiKampa(el, a) {
+    el.dataset.angle = a; el.style.transform = `rotate(${a}deg)`;
+    const z = el.querySelector('.label'); if (z) z.style.transform = `rotate(${-a}deg)`;
+}
+// Paleidus modulį: prisijungia arba, jei buvo pasuktas nuožulniai ir liko vienas, vėl atsisuka tiesiai
+function baigtiPrijungima(el) {
+    const p = prijungimas;
+    rodytiPrijungima(null);
+    if (p) { el.style.left = p.l * scale + 'px'; el.style.top = p.t * scale + 'px'; nustatytiKampa(el, p.a); updateDimensions(); return; }
+    const a = laipsniai(parseInt(el.dataset.angle) || 0);
+    if (a % 90 === 0 || !modulioIrasas(elementoIrasas(el))?.galai || getConnectedGroup(el).length > 1) return;
+    nustatytiKampa(el, laipsniai((a - 60) % 90 === 0 ? a - 60 : a + 60)); updateDimensions();
+}
+
 function globalDragOrPan(e) {
     if (pagalviuEilesTempimas) { // V1.81: pagalvėlių eilė — atskirai nuo baldų
         const t = pagalviuEilesTempimas, dx = getEventX(e) - t.x, dy = getEventY(e) - t.y;
@@ -2067,6 +2165,7 @@ function globalDragOrPan(e) {
         });
         
         if (snappedX || snappedY) { dragGroup.forEach((m, i) => { m.style.left = (dragInitials[i].left + dx + snapDx) + 'px'; m.style.top = (dragInitials[i].top + dy + snapDy) + 'px'; }); }
+        if (dragPajudejo && dragGroup.length === 1) rodytiPrijungima(dragGroup[0]);
         updateDimensions();
         if(e.cancelable) e.preventDefault();
     } else if (isPanning) {
@@ -2087,6 +2186,7 @@ function globalStopDragOrPan() {
     if (isGlobalDragging) {
         isGlobalDragging = false; 
         dragGroup.forEach(m => m.classList.remove('dragging')); 
+        if (dragPajudejo && dragGroup.length === 1) baigtiPrijungima(dragGroup[0]);
         draggedModule = null;
         cachedOtherRects = [];
         // Išsaugoma tik jei modulis tikrai pajudėjo (paprastas paspaudimas
@@ -2149,6 +2249,10 @@ function rotateSelected(degrees) {
     } else {
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         targetGroup.forEach(m => {
+            if (nuozulnus(m)) { // V2.06: tikros ribos, kad baldas sukdamas nepasislinktų
+                elementoKonturas(m).forEach(k => { minX = Math.min(minX, k.x * scale); maxX = Math.max(maxX, k.x * scale); minY = Math.min(minY, k.y * scale); maxY = Math.max(maxY, k.y * scale); });
+                return;
+            }
             let w = parseFloat(m.style.width), h = parseFloat(m.style.height), cx = parseFloat(m.style.left) + w/2, cy = parseFloat(m.style.top) + h/2;
             let isRotated = ((parseInt(m.dataset.angle) || 0) % 180 !== 0), visualW = isRotated ? h : w, visualH = isRotated ? w : h;
             minX = Math.min(minX, cx - visualW/2); minY = Math.min(minY, cy - visualH/2); maxX = Math.max(maxX, cx + visualW/2); maxY = Math.max(maxY, cy + visualH/2);
@@ -2261,7 +2365,7 @@ function exportToExcel() {
     
     for(let key in rawModels) {
         // V1.79: po modulių — kolekcijos pagalvėlės (tie patys kainų raktai)
-        [...rawModels[key], ...pagalviuKatalogas(key)].forEach(mod => {
+        kainynoEilutes(key).forEach(mod => {
             let pKey = key + '_' + mod.id;
             
             let basePriceDefault = mod.price || getPrice(mod.w, mod.h);
@@ -2518,7 +2622,7 @@ function renderAdminGrid(key) {
     </div>`;
 
     // V1.79: po modulių — kolekcijos pagalvėlės (tie patys kainų raktai, ta pati kainų taisyklė)
-    [...rawModels[key], ...pagalviuKatalogas(key)].forEach(mod => { 
+    kainynoEilutes(key).forEach(mod => { 
         let pKey = key + '_' + mod.id; 
         
         let basePriceDefault = mod.price || getPrice(mod.w, mod.h);
@@ -2837,7 +2941,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.05'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.06'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {

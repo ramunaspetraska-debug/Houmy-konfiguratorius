@@ -107,7 +107,7 @@ function dekoruotiMeniuBreziniais(kolekcijosRaktas) {
     // Kolekcija paduodama iš loadModel (kad visada sutaptų su nupieštu meniu);
     // jei nepaduota — imama iš pasirinkimo lauko.
     kolekcijosRaktas = kolekcijosRaktas || document.getElementById('model-select').value;
-    const moduliai = (typeof furnitureModels !== 'undefined') ? furnitureModels[kolekcijosRaktas] : null;
+    const moduliai = (typeof furnitureModels !== 'undefined') ? meniuModuliai(kolekcijosRaktas) : null;
     if (!moduliai || !moduliai.length) return;
 
     // V1.82: ir pagalvėlių piešiniai (P4 su šonu platesnis už modulius) — kad tilptų tame pačiame stulpelyje

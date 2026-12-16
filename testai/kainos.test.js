@@ -176,6 +176,20 @@ test("PILLOVE: gamintojo išdėstymų plotis ir gylis kaip brėžinyje (PILLOVE.
     assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
 });
 
+test("DOVE: parduodamų komplektų kainos iš modulių (kainininkas, I grupė)", () => {
+    const pagalId = Object.fromEntries(rawModels.dove.map(m => [m.id, m]));
+    const klaidos = [];
+    // [moduliai, kaina €] — houmy.lt prekių sudėtys
+    for (const [ids, kaina] of [[["es15l", "es15p"], 2014], [["es15", "es15"], 1664], [["es15l", "es15", "es15p"], 2846], [["es15", "es15", "es15"], 2496],
+        [["es15l", "es15", "ensp"], 3228], [["es15", "es15", "ensp"], 3053], [["es15l", "es15", "ensp", "pf15"], 3714], [["es15", "es15", "ensp", "pf15"], 3539]]) {
+        const suma = ids.reduce((s, id) => s + pagalId[id].price, 0);
+        if (suma !== kaina) klaidos.push(`${ids.join(" + ")}: ${suma} €, turi būti ${kaina} €`);
+    }
+    // Porankio priedas vienodas: ES1,5 ir CH1,5
+    if (pagalId.es15l.price - pagalId.es15.price !== pagalId.ch15l.price - pagalId.ch15.price) klaidos.push("porankio priedas skiriasi");
+    assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
+});
+
 test("DESO: gamintojo U forma 452/462 cm ir kainos pagal Wersal CANDELO kainininką", () => {
     const pagalId = Object.fromEntries(rawModels.deso.map(m => [m.id, m]));
     const klaidos = [];

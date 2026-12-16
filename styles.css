@@ -132,6 +132,9 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 .canvas-module { position: absolute; background: transparent; display: flex; align-items: center; justify-content: center; cursor: grab; user-select: none; transition: transform 0.1s; filter: drop-shadow(2px 3px 4px rgba(0,0,0,0.15)); }
 .canvas-module.dragging { cursor: grabbing; z-index: 100 !important; transition: none; }
 .canvas-module.selected { outline: 2px dashed #007bff; outline-offset: 3px; }
+#prijungimo-konturas { position: absolute; pointer-events: none; }
+#prijungimo-konturas svg { display: block; overflow: visible; }
+#prijungimo-konturas polygon { fill: rgba(40,167,69,0.08); stroke: #28a745; stroke-width: 2; stroke-dasharray: 7 5; stroke-linejoin: round; } /* V2.06: kur modulis prisijungs (DOVE ENS) */
 
 .canvas-module span.label { position: relative; z-index: 5; background: rgba(255,255,255,0.9); padding: 1.5px 3px; border: 1px solid #ccc; border-radius: 3px; text-align: center; font-weight: bold; font-size: 6.5px; line-height: 1.1; pointer-events: none; }
 .dim-text { font-size: 5.5px; font-weight: normal; color: #666; display: block; margin-top: 1px;}
