@@ -11,6 +11,23 @@ body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: fl
 h2 { margin-top: 0; font-size: 13px; text-transform: uppercase; color: #555; border-bottom: 2px solid #eee; padding-bottom: 4px; margin-bottom: 8px; }
 select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; font-weight: bold; background: #f9f9f9; outline: none; }
 
+/* V2.04: audinys iš gamintojo sąrašo ir spalvos numeris (funkcijos.js audinioPasirinkimas) */
+#audinio-laukai { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 84px; column-gap: 8px; margin-bottom: 12px; }
+#audinio-laukai label { font-size: 13px; font-weight: bold; text-transform: uppercase; color: #555; border-bottom: 2px solid #eee; padding-bottom: 4px; margin-bottom: 8px; white-space: nowrap; }
+#audinio-laukai label + label { font-size: 11px; display: flex; align-items: flex-end; }
+#audinio-laukai input { width: 100%; padding: 8px; font: inherit; font-size: 13px; font-weight: bold; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9; outline: none; }
+#audinio-laukai input:focus { border-color: #007bff; background: #fff; }
+#audinio-sarasas { position: absolute; top: 100%; left: 0; right: 0; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #007bff; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.15); z-index: 50; }
+#audinio-sarasas [role="option"] { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 8px; font-size: 13px; cursor: pointer; }
+#audinio-sarasas small { color: #666; white-space: nowrap; }
+#audinio-sarasas [role="option"]:hover, #audinio-sarasas [aria-selected="true"] { background: #eef5ff; }
+#audinio-sarasas [aria-disabled="true"] { color: #999; cursor: default; background: none; }
+#audinio-sarasas [aria-disabled="true"] small { color: #999; }
+#sidebar-left:has(#audinio-sarasas:not([hidden])) { z-index: 210; } /* telefone — virš darbo lauko mygtukų */
+.audinio-pastaba { grid-column: 1 / -1; margin-top: 6px; font-size: 12px; line-height: 1.35; color: #666; }
+.audinio-pastaba[hidden], #audinio-sarasas[hidden] { display: none; }
+.audinio-pastaba.demesio { padding: 6px 8px; border-radius: 4px; background: #fff4e0; color: #8a5a00; }
+.audinio-pastaba button { padding: 0; border: 0; background: none; color: #007bff; font: inherit; font-weight: bold; text-decoration: underline; cursor: pointer; }
 #module-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex-grow: 1; padding-bottom: 10px; }
 .menu-item { border: 1px solid #ccc; background: white; padding: 8px; text-align: center; cursor: pointer; font-weight: bold; font-size: 11px; transition: all 0.2s; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
 .menu-item:hover { background: #f0f4f8; border-color: #007bff; color: #007bff; transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
@@ -233,6 +250,14 @@ h3:has(> .naujas-pasiulymas) { display: flex; flex-wrap: wrap; align-items: base
     .sidebar-header { display: block; margin-bottom: 4px; }
     h2 { font-size: 10px; margin: 0 0 2px 0; padding: 0; border: none; display: inline-block; width: 48%; }
     select { font-size: 11px; padding: 4px; margin: 0 0 4px 0; height: 26px; width: 48%; display: inline-block; }
+    #audinio-laukai { grid-template-columns: auto minmax(0, 1fr) auto 56px; align-items: center; column-gap: 6px; margin-bottom: 4px; }
+    #audinio-laukai label, #audinio-laukai label + label { display: block; order: 0; font-size: 10px; margin: 0; padding: 0; border: none; }
+    #audinio-laukai label + label { order: 2; }
+    #audinio-laukai #audinio-paieska { order: 1; }
+    #audinio-laukai #audinio-nr { order: 3; }
+    #audinio-laukai #audinio-sarasas, #audinio-laukai .audinio-pastaba { order: 4; }
+    #audinio-laukai input { height: 26px; padding: 4px; font-size: 11px; }
+    .audinio-pastaba { margin-top: 2px; font-size: 10px; }
     #module-list { flex-direction: row; overflow-x: auto; padding-bottom: 2px; margin-bottom: 0; gap: 4px; min-height: 38px; }
     .menu-item { min-width: 85px; padding: 4px; font-size: 9px; min-height: 32px; flex-direction: column; justify-content: center; }
     #main-area { width: 100%; flex: 1 1 auto; }

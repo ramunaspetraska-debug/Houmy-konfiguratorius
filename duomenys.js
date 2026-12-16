@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.03 (originalūs IWC audinių vardai)";
+const APP_VERSION = "V2.04 (audinys iš sąrašo, grupė nusistato pati; CRM juosta kaip įprastoje)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
@@ -583,4 +583,58 @@ function originalusAudinys(tekstas, kolekcijos = []) {
     if (kolekcijos.length && kolekcijos.every((c) => c === 'deso')) return tekstas;
     return Object.entries(ORIGINALUS_AUDINIAI).reduce((t, [iwc, o]) => new RegExp(o.ieskoti, 'i').test(t) ? t
         : t.replace(new RegExp('(^|[^\\p{L}])' + iwc + '(?!\\p{L})(\\d?)', 'giu'), (_, pries, nr) => pries + o.vardas + (nr && ' ' + nr)), tekstas);
+}
+
+// ---- V2.04: audiniai ir jų kainų grupės (Ramūnas, 2026-12-16) ----
+// Kopija iš CRM Kaininko „Audiniai“ (pagrindinis sąrašas ten; gavus naują gamintojo kainininką — atnaujinti ABU). Tik originalūs pavadinimai ir
+// grupės: svetainė vieša, todėl gamintojo pavadinimų, tiekėjų ir pastabų čia nėra. Sąrašas šiame faile, o ne atskirame: įdiegtas pardavėjo įrankis
+// atsinaujindamas priima tik jam žinomus failus. Wersal audiniai vien pagalvėlėms (Corto, Mikka, Be My Pillow, Be Wild) sofoms nesiūlomi.
+const AUDINIAI = {
+    IWC: { // 2026-12-15 sąrašas: A = 1 gr., B = 2 gr. … G = 7 gr.
+        1: 'Abriamo|Adventure|Alia|Aragon|Aurora|Austin|Babel - Easy Clean|Baltic|Born|Bronx|Brooklyn|Casino|Chill Me|Cloud|Cremona|Curio|Diosa|Ditra New|Dunbar|Dune|Egon-FB|Element|Emma|Etna|Fancy|Finn|Gelato|Gemma|Grande|Haga-FB|Heroy-FB|Hevia|Hevre-FB|Hold Me|Holms-FB|Inari|Jasmine|Kingston|Koronka|Landscape|Lars|Leo|Letto|Lincoln|Lincoln D|Lotus|Luet|Lukka|Lumi|Macau - Anti-Stain|Magic Velvet|Maloy-FB|Margo|Matt Velvet|Maya|Melody|Melva|Miles|Milos|Milton New|Misterio|Mito Kebe|Moly|Monolith|Monsun|Monte|Mossa|Neve|Noelle-FB|Nordic|Nube|Ontario|Orea|Orinoco|Over The Horizon|Paris|Perfect Harmony|Piano|Portland|Positano|Poso|Primo|Puente|Quelle|Quinn-FB|Rami|Raven-FB|Retro Bliss|Rino|Riviera|Ronda|Ross|Run Again|Runo|Salvador|Sand|Sawana|Scala|Scala NW|Seattle - Easy Clean|Shanghai|Sicuro|Silva|Soil|Solar|Sole|Solid|Sorella|Soro|Storm|Taro|Terra-NW|Tilda|Tilia|Toro|Tribu|Vera|Verita|Vibe|Vienna|Vinci-FB|Wind|Zoya',
+        2: 'Adore|Air|Alpine Kebe|Altara|Anthology|Astore|Boston|Caprio|Catch Me|Cayenne Kebe|Chanel|City|Coco|Cyber|Deep Breath|Devon|Feel Me|Glory Kebe|Glory Textaafoam|Golden|Grace|Linen Flow|Linen Waves|Lodge|Loris|Lotta-FB|Mito Textaafoam|Mokka|Monet|Neosuede|Ness|Noma|Oasis|Oxford|Pico|Rate Textaafoam|Rotterdam|Serenity|Silencio|Sneak|Sometimes|Spider|Stella Kebe|Ted-FB|Tender Way|Tulia New|Venus Velvet',
+        3: 'Agnes|Alfio|Alice-AC|Alpine Textaafoam|Amsterdam|Apollo|Ascot|Aterno-AC|Attraction|Avente|Baloo|Balzac|Bambi|Brema|Bull|Cayenne Textaafoam|Challenger|Corbett|Coverlet|Dalton|Darien-AC|Doodle|Drop|Good Morning|Good Morning P|Good Night|Guard|Hazel|Home|Impala|Indulge|Innuendo|Lama|Lampart|Luna|Manza|Melton|Omni|One Moment|Poker|Ravena-AC|Rhythm|Sion-AC|Society|Stella Textaafoam|Tia|Veliero|Viento|Vinci|Wing|Zebra',
+        4: 'Agosto|Alboran-AC|Alhambra-AC|Alpine-AC|Amaral-AC|Angora-AC|Assioma|Aston-AC|Baltic-AC|Belice-AC|Bellagio-AC|Bergamo|Bison-AC|Boss|Bravo|Brixton-AC|Caleido-AC|Camila-AC|Carabu-AC|Casual|Cedar|Cinema|Darwin|Daytona HP-AC|Deluxe|Diana|Essence|Fabia-AC|Falcone|Fontana-AC|Giant|Glow-AC|Gusto|Haruka-AC|Hidra-AC|Hornet|Imperial-AC|Jade-AC|Keops-AC|Lago|Land|Laviano-AC|Lech|Loreto|Mare|Minerva-AC|Mingle Mangle|Mondo|Monsieur|Moon-AC|Mystic-AC|Naomi-2022-AC|Natura-AC|Nobel|Nordic-AC|Nuriel-AC|Oasis-AC|Otaru-AC|Padova|Persempra 1.0|Persempra 4.0|Polaris-AC|Ritorno|Sabbia|Samira-AC|Spirit-AC|Spritz|Stamford-AC|Staunch|Terni|Titan-AC|Trench|Treviso|Twig|Universe|Veluxe|Veneto-AC|Venice-AC|Victory-AC|Virtu|Whisper|Wild-FB',
+        5: 'Alaska|Balena|Crown Velvet|Cruso|Earthwild|Estivo|Facet|Isla|Notte|Persempra 2.0|Persempra 5.0|Raptor|Spartacus|Unique|Varenna-AC|Velvelux',
+        6: 'Climbing|Fiume|Piumino|Treccia',
+        7: 'Favola|Fiore|Outshine-Stretch|Smeraldo',
+    },
+    Wersal: { // 2026 kolekcija; Loop — 2 gr. (Ramūnas, 2026-10-21)
+        1: 'Allegro|Aphrodite|Aragon|Artico|Aurora|Austin|Bellagio|Bubble|Cloud|Cremona|Crown|Delight|Eden|Element|Jaguar|Kansas|Ontario|Palladium|Perfect Harmony|Perla|Poso|Quelle|Riviera|Robin|Runo|Salvador|Sereno|Shanghai|Solar|Sorella|Tilia|Vibe|Vogue|Whisper',
+        2: 'Anthology|Dress Me|Euphoria|Ferrol|Illias|Loop|Loris|Puente|Volano|Wolf',
+        3: 'Be Lovely|Buffalo|Cosmo|Skin',
+        4: 'Gavin|Luisiano',
+    },
+};
+const AUDINIO_KAINU_GRUPES = 5; // 6 ir 7 grupių kainų neturime — tokie audiniai rodomi, bet nepasirenkami
+const audiniuGamintojas = (kolekcija) => (kolekcija === 'deso' ? 'Wersal' : 'IWC'); // kas siuva kolekciją (kaip CRM lib/konfiguracija.js KOLEKCIJOS)
+// Lyginimui: be didžiųjų, diakritikų ir brūkšnelių („Nordic–AC“ = „nordic ac“); „4,0“ = „4.0“
+const audinioRaktas = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/(\d),(\d)/g, '$1.$2').replace(/[^a-z0-9.]+/g, ' ').trim();
+// Baldo kolekcijoms tinkantys audiniai abėcėlės tvarka: [{ vardas, grupe, gamintojas, raktas, kaina }]; kaina — ar tos grupės kainą turime
+const audiniuAtmintis = {};
+function audiniuSarasas(kolekcijos) {
+    const gamintojai = [...new Set((kolekcijos || []).map(audiniuGamintojas))].sort(), k = gamintojai.join();
+    return audiniuAtmintis[k] ??= gamintojai.flatMap((gamintojas) => Object.entries(AUDINIAI[gamintojas]).flatMap(([g, vardai]) => vardai.split('|')
+        .map((vardas) => ({ vardas, grupe: Number(g), gamintojas, raktas: audinioRaktas(vardas), kaina: Number(g) <= AUDINIO_KAINU_GRUPES }))))
+        .sort((a, b) => a.vardas.localeCompare(b.vardas, 'lt') || a.gamintojas.localeCompare(b.gamintojas));
+}
+// „Moly 05“ → { audinys, likutis: '05' }: tekstas prasideda audinio pavadinimu (ilgiausias atitikmuo: „Nordic-AC 12“ — ne „Nordic“). Neatpažinta arba
+// abiejų gamintojų audinys skirtingose grupėse (sumaišytas baldas) — null: grupė nespėjama.
+function atpazintiAudinioTeksta(tekstas, sarasas) {
+    const t = String(tekstas || '').trim().replace(/^(audinys|iwc|wersal)\s+/i, ''), r = audinioRaktas(t);
+    const rasti = sarasas.filter((a) => r === a.raktas || r.startsWith(a.raktas + ' ')).sort((a, b) => b.raktas.length - a.raktas.length);
+    const audinys = rasti[0];
+    if (!audinys || rasti.some((a) => a.raktas === audinys.raktas && a.grupe !== audinys.grupe)) return null;
+    let i = 1;
+    while (i < t.length && audinioRaktas(t.slice(0, i)) !== audinys.raktas) i++;
+    return { audinys, likutis: t.slice(i).replace(/^[\s,;–—-]+/, '') };
+}
+// Sąrašas rašant: tuščias tekstas — visi; pirma prasidedantys juo, tada turintys viduje; įrašius ir numerį („moly 05“) — atpažintas audinys
+function audiniuPaieska(tekstas, sarasas) {
+    const q = audinioRaktas(tekstas);
+    if (!q) return sarasas;
+    const rasti = [...sarasas.filter((a) => a.raktas.startsWith(q)), ...sarasas.filter((a) => !a.raktas.startsWith(q) && a.raktas.includes(q))];
+    const tikslus = rasti.length ? null : atpazintiAudinioTeksta(tekstas, sarasas);
+    return tikslus ? [tikslus.audinys] : rasti;
 }

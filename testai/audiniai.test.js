@@ -1,0 +1,82 @@
+// ============================================================================
+// Audinių sąrašo ir atpažinimo patikra (V2.04). Paleidimas: node --test testai/audiniai.test.js
+// ============================================================================
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const k = { localStorage: { getItem: () => null, setItem: () => {} }, console };
+vm.createContext(k);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "duomenys.js"), "utf8") +
+    "\n;Object.assign(globalThis, { rawModels, AUDINIAI, audiniuSarasas, atpazintiAudinioTeksta, audiniuPaieska, audiniuGamintojas });", k);
+const iwc = k.audiniuSarasas(["cloud", "dizy"]), wersal = k.audiniuSarasas(["deso"]), abu = k.audiniuSarasas(["deso", "cloud"]);
+const rasti = (t, s = iwc) => { const r = k.atpazintiAudinioTeksta(t, s); return r && [r.audinys.vardas, r.audinys.grupe, r.likutis]; };
+
+test("sąrašas: kiekiai, be dublikatų, gamintojas pagal kolekciją", () => {
+    assert.equal(iwc.length, 327);
+    assert.equal(iwc.filter((a) => a.kaina).length, 319);
+    assert.equal(wersal.length, 50);
+    assert.equal(abu.length, 377);
+    for (const s of [iwc, wersal]) assert.equal(new Set(s.map((a) => a.raktas)).size, s.length);
+    for (const kolekcija of Object.keys(k.rawModels)) assert.equal(k.audiniuGamintojas(kolekcija), kolekcija === "deso" ? "Wersal" : "IWC");
+    assert.ok(iwc.every((a) => a.vardas === a.vardas.trim() && a.raktas));
+});
+
+test("atpažinimas: pavadinimas, spalvos numeris, ilgiausias atitikmuo", () => {
+    assert.deepEqual(rasti("Moly"), ["Moly", 1, ""]);
+    assert.deepEqual(rasti("moly 05"), ["Moly", 1, "05"]);
+    assert.deepEqual(rasti("IWC Moly 02, smėlio"), ["Moly", 1, "02, smėlio"]);
+    assert.deepEqual(rasti("Audinys Sneak 12"), ["Sneak", 2, "12"]);
+    assert.deepEqual(rasti("Nordic 3"), ["Nordic", 1, "3"]);
+    assert.deepEqual(rasti("nordic ac 3"), ["Nordic-AC", 4, "3"]);
+    assert.deepEqual(rasti("Nordic-AC"), ["Nordic-AC", 4, ""]);
+    assert.deepEqual(rasti("Persempra 4,0 12"), ["Persempra 4.0", 4, "12"]);
+    assert.deepEqual(rasti("Persempra 2.0"), ["Persempra 2.0", 5, ""]);
+    assert.deepEqual(rasti("Lincoln D 7"), ["Lincoln D", 1, "7"]);
+    assert.deepEqual(rasti("Macau anti stain 10"), ["Macau - Anti-Stain", 1, "10"]);
+    assert.deepEqual(rasti("Mito Textaafoam 4"), ["Mito Textaafoam", 2, "4"]);
+    assert.deepEqual(rasti("Climbing 1"), ["Climbing", 6, "1"]);
+    for (const t of ["", "Mito 05", "Persempra 12", "Molyx", "Mol", "smėlio spalvos", "Loop 12"]) assert.equal(rasti(t), null, t);
+});
+
+test("atpažinimas: kiekvienas audinys atpažįsta pats save, ir su numeriu", () => {
+    for (const s of [iwc, wersal]) for (const a of s) {
+        assert.deepEqual(rasti(a.vardas, s), [a.vardas, a.grupe, ""]);
+        assert.deepEqual(rasti(a.vardas + " 07", s), [a.vardas, a.grupe, "07"]);
+    }
+});
+
+test("Wersal ir sumaišytas baldas: skirtinga grupė — nespėjama", () => {
+    assert.deepEqual(rasti("Loop 12", wersal), ["Loop", 2, "12"]);
+    assert.equal(rasti("Corto", wersal), null); // tik pagalvėlėms
+    assert.deepEqual(rasti("Aurora", abu), ["Aurora", 1, ""]);
+    assert.equal(rasti("Whisper 2", abu), null); // Wersal 1 gr., IWC 4 gr.
+    assert.equal(rasti("Puente", abu), null);
+});
+
+test("paieška: prasidedantys — pirmi; su numeriu — atpažintas", () => {
+    const v = (t, s = iwc) => [...k.audiniuPaieska(t, s)].map((a) => a.vardas);
+    assert.equal(v("").length, 327);
+    assert.deepEqual(v("mol"), ["Moly"]);
+    assert.deepEqual(v("velv").slice(0, 1), ["Velvelux"]);
+    assert.ok(v("velv").includes("Magic Velvet"));
+    assert.deepEqual(v("nordic"), ["Nordic", "Nordic-AC"]);
+    assert.deepEqual(v("moly 05"), ["Moly"]);
+    assert.deepEqual(v("nėra tokio"), []);
+});
+
+// Ar sąrašas toks pat kaip CRM Kaininke („Audiniai“): bandymas CRM duomenų bazės nepasiekia, todėl PRIEŠ IŠLEIDŽIANT ši suma palyginama su CRM:
+//   select g.pavadinimas, count(*), md5(string_agg(a.grupe || '|' || a.kolekcija, chr(10) order by a.grupe, a.kolekcija collate "C"))
+//     from gamintoju_audiniai a join gamintojai g on g.id = a.gamintojas_id
+//    where a.galioja and g.pavadinimas in ('IWC', 'Wersal') and coalesce(a.pastaba, '') not ilike '%pagalvėms%' group by 1;
+test("sąrašo suma — palyginti su CRM Kaininku", (t) => {
+    const suma = (g) => {
+        const e = Object.entries(k.AUDINIAI[g]).flatMap(([grupe, v]) => v.split("|").map((x) => [grupe, x]));
+        e.sort(([a, x], [b, y]) => a - b || Buffer.compare(Buffer.from(x), Buffer.from(y)));
+        return e.length + " " + require("crypto").createHash("md5").update(e.map((x) => x.join("|")).join("\n")).digest("hex");
+    };
+    assert.equal(suma("IWC"), "327 b032b7a18edbc814137d84da8f4359ba"); // CRM produkcija 2026-12-16
+    assert.equal(suma("Wersal"), "50 fce051775722a6de1afb4a3b9b81015c");
+});
