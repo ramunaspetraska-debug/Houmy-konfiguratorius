@@ -20,12 +20,12 @@
     window.houmyParduotuvei = true;
 
     // Lentelės PREKES sofos, patikrintos 2026-12-16. Dar laukia patikros: 869, 882, 886, 1100, 1242.
-    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1251, 1098, 1099, 1077, 1078, 1079, 841, 842, 847, 848, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173];
+    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1251, 1098, 1099, 1077, 1078, 1079, 1289, 841, 842, 847, 848, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173];
 
     const PROGRAMA = 'https://konfiguratorius.houmy.lt/klientams.html';
     // PrestaShop prekės numeris → kolekcija. Sofų sudėtys — prekes.js (ar sutampa, tikrina testai/prekes.test.js)
     const PREKES = {
-        dizy: [713, 732], core: [1181, 1182, 1183, 1184, 1241, 1242, 1251], stone: [1098, 1099, 1100], cloud: [1077, 1078, 1079],
+        dizy: [713, 732], core: [1181, 1182, 1183, 1184, 1241, 1242, 1251], stone: [1098, 1099, 1100], cloud: [1077, 1078, 1079, 1289],
         lazy: [882, 886], muto: [841, 842, 847, 848, 869], cushy: [708, 714], dream: [709, 710, 715], hola: [1158, 1159, 1172, 1173],
     };
     const KATEGORIJA = 41; // „Moduliniai baldai“
