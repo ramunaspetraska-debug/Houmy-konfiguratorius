@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.00 (bendri pasiūlymo tekstai nustatymuose)";
+const APP_VERSION = "V2.01 (trumpesnis nuorodos klientui langelis)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
