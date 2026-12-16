@@ -129,7 +129,7 @@ function getArchiveEntry(archive, name) {
 
 // Audinio grupė įsimenama kartu su darbu (naršyklėje) — tik tam, kad automatiškai į archyvą dedamas ankstesnis darbas turėtų savo
 // kainų grupę: atidarant nuorodą laukas jau rodo jos grupę. Perkrovus puslapį grupė, kaip ir iki šiol, pati neatkuriama.
-const GRUPES_RAKTAS = 'houmyGrupe';
+const GRUPES_RAKTAS = atmintiesRaktas('houmyGrupe');
 function irasytiGrupe() {
     try { localStorage.setItem(GRUPES_RAKTAS, document.getElementById('fabric-group-select').value || '1'); } catch (e) { /* atmintis neleidžiama */ }
 }
@@ -965,8 +965,9 @@ function dabartineBusena() {
 function issaugotiBusenaAtmintyje(stateStr) {
     if(saveStateTimeout) clearTimeout(saveStateTimeout);
     saveStateTimeout = setTimeout(() => {
-        try { localStorage.setItem('sofaState', stateStr); } catch (e) {}
+        try { localStorage.setItem(atmintiesRaktas('sofaState'), stateStr); } catch (e) {}
         irasytiGrupe();
+        if (typeof issaugotiKlientoDarba === 'function') issaugotiKlientoDarba(); // tik klientams.html (prekes.js)
     }, 500);
 }
 function saveState() {
@@ -1097,8 +1098,8 @@ let kambarys = null;
 
 function irasytiKambariAtmintin() {
     try {
-        if (kambarys) localStorage.setItem('houmyKambarys', JSON.stringify(kambarys));
-        else localStorage.removeItem('houmyKambarys');
+        if (kambarys) localStorage.setItem(atmintiesRaktas('houmyKambarys'), JSON.stringify(kambarys));
+        else localStorage.removeItem(atmintiesRaktas('houmyKambarys'));
     } catch (e) {}
 }
 
@@ -1336,7 +1337,7 @@ function perstumtiKambari(shiftX, shiftY) {
 // ten kambarys ateina kartu su pasiūlymu)
 if (!new URLSearchParams(window.location.search).has('proposal')) {
     try {
-        const issaugotas = localStorage.getItem('houmyKambarys');
+        const issaugotas = localStorage.getItem(atmintiesRaktas('houmyKambarys'));
         if (issaugotas) { kambarys = JSON.parse(issaugotas); piestiKambari(); }
     } catch (e) {}
     try { // kameros ir langai — tik kartu su savo kambariu; be jo lieka tik apdaila
@@ -2625,7 +2626,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.01'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.02'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -4199,7 +4200,7 @@ function nustatytiDerinioSpalva(hex) {
 function taikytiSpalva(hex, pasirinkta) {
     appSettings.fabricColor = hex;
     appSettings.spalvaPasirinkta = pasirinkta; // 3D: balta sofa rodoma balta tik pardavėjui pasirinkus spalvą pačiam
-    try { localStorage.setItem('houmySettings', JSON.stringify(appSettings)); } catch (e) { /* atmintis neleidžiama */ }
+    try { localStorage.setItem(atmintiesRaktas('houmySettings'), JSON.stringify(appSettings)); } catch (e) { /* atmintis neleidžiama */ }
     document.documentElement.style.setProperty('--sofa-color', hex);
     
     document.querySelectorAll('.color-dot').forEach(d => {
@@ -4474,7 +4475,7 @@ if (sharedStateNew || sharedStateOld) {
 
     // Atmintis gali būti neleidžiama (įterptas langas) ar sugadinta — tada pradedam tuščiu lapu
     try {
-        const saved = localStorage.getItem('sofaState');
+        const saved = isAtminties('sofaState');
         if(saved) {
             restoreState(JSON.parse(saved), true);
         }
@@ -4482,7 +4483,7 @@ if (sharedStateNew || sharedStateOld) {
 
 } else {
     let saved = null;
-    try { saved = localStorage.getItem('sofaState'); } catch (e) {}
+    try { saved = isAtminties('sofaState'); } catch (e) {}
     if(saved) {
         try {
             let parsedState = JSON.parse(saved);

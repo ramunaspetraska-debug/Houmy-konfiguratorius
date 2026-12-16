@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.01 (trumpesnis nuorodos klientui langelis)";
+const APP_VERSION = "V2.02 (iš parduotuvės – su prekės sofa)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
@@ -6,9 +6,18 @@ const defaultSettings = {
     additionalInfo: "",
     customPrices: {}
 };
+// Kliento puslapis (klientams.html) ir pardavėjo programa yra toje pačioje svetainėje, todėl naršyklės atmintis bendra. Kliento sofa,
+// spalva, grupė ir kambarys įrašomi atskirais raktais — kitaip parduotuvėje atidaryta prekė perrašytų pardavėjo pradėtą darbą.
+function atmintiesRaktas(raktas) {
+    return typeof window !== 'undefined' && window.HOUMY_KLIENTO_REZIMAS ? raktas + 'Kliento' : raktas;
+}
+// Kol kliento puslapis savo įrašo dar neturi — skaitomas (ne keičiamas) iki V2.02 buvęs bendras
+function isAtminties(raktas) {
+    return localStorage.getItem(atmintiesRaktas(raktas)) || localStorage.getItem(raktas);
+}
 let appSettings = defaultSettings;
 try {
-    let saved = localStorage.getItem('houmySettings');
+    let saved = isAtminties('houmySettings');
     if (saved) {
         let parsed = JSON.parse(saved);
         appSettings = { ...defaultSettings, ...parsed };

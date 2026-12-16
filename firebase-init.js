@@ -304,9 +304,9 @@ function pritaikytiNustatymusVietoje(isDebesies, irIsiminti) {
     appSettings = { ...appSettings, ...isDebesies };
     if (irIsiminti) {
         try {
-            const buve = localStorage.getItem("houmySettings");
-            if (buve) localStorage.setItem("houmySettingsAtsargine", buve);
-            localStorage.setItem("houmySettings", JSON.stringify(appSettings));
+            const raktas = atmintiesRaktas("houmySettings"), buve = localStorage.getItem(raktas);
+            if (buve) localStorage.setItem(atmintiesRaktas("houmySettingsAtsargine"), buve);
+            localStorage.setItem(raktas, JSON.stringify(appSettings));
         } catch (e) { /* naršyklė neleidžia atminties (pvz. įterptame lange) — kainos vis tiek pritaikytos */ }
     }
     if (typeof atnaujintiKainuRodyma === "function") atnaujintiKainuRodyma();

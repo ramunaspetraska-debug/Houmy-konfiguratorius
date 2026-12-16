@@ -110,6 +110,32 @@
     dalinimosiBtn.onclick = function () { kopijuotiDalinimosiNuoroda(this); };
     document.getElementById('sidebar-right').appendChild(dalinimosiBtn);
 
+    // --- Iš parduotuvės atėjusiam klientui: „← Grįžti“ ir pradinė sofa, jei viskas išvalyta (prekes.js) ---
+    const vieta = typeof klientoVieta === 'undefined' ? null : klientoVieta;
+    if (vieta && (vieta.preke || vieta.pavyzdys) && window.self === window.top) {
+        const grizti = document.createElement('a');
+        grizti.id = 'grizti-btn';
+        grizti.textContent = vieta.preke ? '← Grįžti į prekę' : '← Grįžti';
+        grizti.href = 'https://houmy.lt/' + (vieta.preke ? 'index.php?controller=product&id_product=' + vieta.preke : '41-moduliniai-baldai');
+        // Atėjus iš houmy.lt — naršyklės „Atgal“: prekė lieka ten, kur buvo, su pasirinktu audiniu ir puse
+        grizti.onclick = (e) => {
+            if (/^https:\/\/(www\.)?houmy\.lt(\/|$)/.test(document.referrer) && history.length > 1) { e.preventDefault(); history.back(); }
+        };
+        document.getElementById('workspace').appendChild(grizti);
+    }
+    if (vieta) pazymetiKlientoPradzia();
+    if (vieta && vieta.pradine) {
+        const pradine = document.createElement('button');
+        pradine.id = 'pradine-btn';
+        pradine.textContent = 'Grąžinti pradinę sofą';
+        pradine.onclick = () => location.reload(); // tuščias darbas neišsaugomas, todėl atsidaro prekės sofa
+        document.getElementById('workspace').appendChild(pradine);
+        const lapas = document.getElementById('canvas-area');
+        const rodyti = () => { pradine.style.display = lapas.querySelector('.canvas-module') ? 'none' : 'block'; };
+        new MutationObserver(rodyti).observe(lapas, { childList: true });
+        rodyti();
+    }
+
     // --- 5. „Per visą ekraną" mygtukas (rodomas TIK įterptame lange) ---
     // Naršyklės įterptam langui (iframe) skiria ATSKIRĄ atmintį nei atskiram
     // skirtukui, todėl paprastas mygtukas svetainėje atidaro ne tą būseną.

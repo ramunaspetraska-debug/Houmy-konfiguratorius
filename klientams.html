@@ -21,7 +21,7 @@
     <!-- Kliento režimas: firebase-init.js neįkelia administratoriaus prisijungimo -->
     <script>window.HOUMY_KLIENTO_REZIMAS = true;</script>
 
-    <link rel="stylesheet" href="styles.css?v=2.01">
+    <link rel="stylesheet" href="styles.css?v=2.02">
 
     <!-- KLIENTO režimas: supaprastinta versija houmy.lt lankytojams.
          Redagavimo variklis tas pats, bet paslėpti vidiniai įrankiai
@@ -104,6 +104,26 @@
         #toolbar #arrow-toggle-btn { padding-left: 2px; padding-right: 2px; }
         #toolbar > div:not([id]):empty { margin: 0 !important; }
       }
+      /* Atėjus iš parduotuvės prekės: „← Grįžti“ ten, kur įterptame lange būna „Per visą ekraną“ */
+      #grizti-btn,#pradine-btn {
+        position:absolute;z-index:95;box-sizing:border-box;
+        background:#fff;color:#222;border-radius:6px;box-shadow:none;
+        font-family:inherit;font-weight:400;line-height:1.35;
+        cursor:pointer;text-decoration:none;white-space:nowrap;
+      }
+      #grizti-btn {top:14px;left:14px;padding:8px 12px;border:1px solid #ccc;font-size:14px}
+      #pradine-btn {
+        display:none;top:50%;left:50%;transform:translate(-50%,-50%);
+        padding:12px 18px;font-size:15px;border:1px solid #222;
+      }
+      @media(max-width:768px){
+        #grizti-btn {top:auto;bottom:10px;left:10px;min-height:44px;padding:11px 12px}
+      }
+      @media(hover:hover){
+        #grizti-btn:hover,#pradine-btn:hover {background:#f5f5f5;border-color:#222}
+      }
+      #grizti-btn:focus-visible,#pradine-btn:focus-visible {outline:2px solid #222;outline-offset:3px}
+      #grizti-btn:active,#pradine-btn:active {background:#e9ecef;border-color:#222}
       /* Įterptame lange telefone: vienas pirštas tuščioje vietoje slenka puslapį,
          moduliai tempiami kaip įprasta (žr. klientams.js) */
       html.vienas-pirstas-slenka #workspace { touch-action: pan-y; }
@@ -415,17 +435,20 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=2.01"></script>
+    <script src="duomenys.js?v=2.02"></script>
 
-    <script src="funkcijos.js?v=2.01"></script>
+    <!-- houmy.lt prekių sofos ir kliento darbas prie kiekvienos prekės (prieš funkcijos.js) -->
+    <script src="prekes.js?v=2.02"></script>
+
+    <script src="funkcijos.js?v=2.02"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su vidine programa) -->
-    <script src="meniu-breziniai.js?v=2.01"></script>
+    <script src="meniu-breziniai.js?v=2.02"></script>
 
     <!-- Kliento režimo pritaikymai (paslepia vidinius įrankius, užklausos siuntimas) -->
-    <script src="klientams.js?v=2.01"></script>
+    <script src="klientams.js?v=2.02"></script>
 
     <!-- Firebase ryšys: kainos + užklausų siuntimas -->
-    <script type="module" src="firebase-init.js?v=2.01"></script>
+    <script type="module" src="firebase-init.js?v=2.02"></script>
 </body>
 </html>
