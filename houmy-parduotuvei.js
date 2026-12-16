@@ -6,11 +6,11 @@
 // Visa kita valdoma čia. Skriptas slapukų nenaudoja ir asmens duomenų nerenka.
 //
 // Rodoma TIK dviejose vietose (Ramūnas, 2026-12-16: meniu ir pradžios puslapyje nuorodų nereikia):
-//   1. modulinės sofos puslapyje (lentelė PREKES) — „Keisti sofos išdėstymą“ iškart po pavadinimu; programa
+//   1. modulinės sofos puslapyje (lentelė PREKES) — „Susikurk savo sofą“ po pasirinkimais, prieš kainą; programa
 //      atsidaro su ta pačia sofa ir pasirinkta puse;
 //   2. kategorijoje „Moduliniai baldai“ — „Dėliokite sofą“; paspaudus ten pat atsiveria kolekcijos.
 //
-// KAM RODOMA (RODYTI): [] — niekam; [732] — tik prie šios prekės (bandymas su DIZY L); 'visur' — prie visų sofų ir kategorijoje.
+// KAM RODOMA (RODYTI): [] — niekam; [732, …] — tik prie šių prekių; 'visur' — prie visų sofų ir kategorijoje.
 // Kol prekė neįjungta, jos puslapis lieka toks, koks buvo. Pasižiūrėti neįjungus: prie houmy.lt puslapio adreso pridėti
 //   ?houmy-bandymas=1 (galioja tik šiame naršyklės skirtuke).
 // ============================================================================
@@ -19,7 +19,8 @@
     if (window.houmyParduotuvei) return;
     window.houmyParduotuvei = true;
 
-    const RODYTI = [732];
+    // Lentelės PREKES sofos, patikrintos 2026-12-16. Dar laukia patikros: 869, 882, 886, 1100, 1242.
+    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1251, 1098, 1099, 1077, 1078, 1079, 841, 842, 847, 848, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173];
 
     const PROGRAMA = 'https://konfiguratorius.houmy.lt/klientams.html';
     // PrestaShop prekės numeris → kolekcija. Sofų sudėtys — prekes.js (ar sutampa, tikrina testai/prekes.test.js)
@@ -27,7 +28,6 @@
         dizy: [713, 732], core: [1181, 1182, 1183, 1184, 1241, 1242, 1251], stone: [1098, 1099, 1100], cloud: [1077, 1078, 1079],
         lazy: [882, 886], muto: [841, 842, 847, 848, 869], cushy: [708, 714], dream: [709, 710, 715], hola: [1158, 1159, 1172, 1173],
     };
-    const BE_SUDETIES = [869]; // MUTO ST: programa atsidaro tuščia, todėl ir mygtukas vadinasi kitaip
     const KATEGORIJA = 41; // „Moduliniai baldai“
     // Kolekcija → jos nuotrauka parduotuvėje (tvarka — kaip rodoma)
     const KOLEKCIJOS = {
@@ -174,7 +174,7 @@
         const a = document.createElement('a');
         a.className = 'houmy-delioti';
         a.href = adresas();
-        a.innerHTML = IKONA + (BE_SUDETIES.includes(id) ? 'Susikurkite sofą' : 'Keisti sofos išdėstymą');
+        a.innerHTML = IKONA + 'Susikurk savo sofą';
         // Variantas galėjo pasikeisti — adresas atnaujinamas prieš pat paspaudimą (ir atidarant naujame skirtuke)
         ['pointerdown', 'focus', 'click'].forEach((i) => a.addEventListener(i, () => { a.href = adresas(); }));
         // Po pasirinkimais (audinys, kampo pusė), prieš kainą. Ne pačiame bloke: PrestaShop jį perrašo kaskart pakeitus variantą
