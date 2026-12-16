@@ -1414,23 +1414,32 @@ function atnaujintiKambarioVaizda() {
     dydis();
 }
 
+// IWC audiniai rodomi originaliais vardais (duomenys.js ORIGINALUS_AUDINIAI). Tekstūrų aplankai ir audinys.json lieka su IWC
+// vardais, todėl pervadinimas pasiekia ir jau įdiegtus įrankius.
+function suOriginaliuVardu(a) {
+    const [iwc, nr] = String(a.id || '').split('-'), o = a.gamintojas === 'IWC HOME' && ORIGINALUS_AUDINIAI[iwc];
+    return o ? { ...a, pavadinimas: o.vardas + ' ' + nr } : a;
+}
+
 // Audiniai pagal baldo gamintoją: DESO siuva Wersal, kitas kolekcijas — IWC. savi — baldo gamintojo, kiti — likę.
 function audiniaiBaldui(sarasas) {
     const gamintojai = new Set(lauko_moduliai().map((m) => (m.c === 'deso' ? 'Wersal' : 'IWC HOME')));
-    const visi = (sarasas || []).filter(Boolean);
+    const visi = (sarasas || []).filter(Boolean).map(suOriginaliuVardu);
     const arSavas = (a) => !a.gamintojas || !gamintojai.size || gamintojai.has(a.gamintojas);
     return { savi: visi.filter(arSavas), kiti: visi.filter((a) => !arSavas(a)) };
 }
 
-// Audinys iš pasiūlymo lauko „Audinys“ (laisvas tekstas, pvz. „IWC Cini 01, šviesiai pilkas“) → turima tekstūra
+// Audinys iš pasiūlymo lauko „Audinys“ (laisvas tekstas, pvz. „Vinci 01, šviesiai pilkas“ ar „IWC Cini 01“) → turima tekstūra
 // ({ id, pavadinimas, gamintojas } iš GET /blender/busena) arba null. Pirmas atpažintas „pavadinimas + numeris“, kuriam
 // yra tekstūra; jei numerio nėra — „pavadinimas + spalva“ („Allegro Ash“). Pirmiau — baldo gamintojo audiniai, kad IWC
 // kolekcijos CLOUD pavadinimas nebūtų palaikytas Wersal audiniu Cloud.
 function atpazintiAudini(tekstas, sarasas) {
     const paprastas = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const t = paprastas(tekstas), { savi, kiti } = audiniaiBaldui(sarasas);
+    let t = paprastas(tekstas);
+    for (const [iwc, o] of Object.entries(ORIGINALUS_AUDINIAI)) t = t.replace(new RegExp('(^|[^a-z])' + o.ieskoti + '(?![a-z])', 'g'), '$1' + iwc);
+    const { savi, kiti } = audiniaiBaldui(sarasas);
     for (const dalis of [savi, kiti]) {
-        for (const m of t.matchAll(/([a-z]+)[\s._-]*(\d{1,3})(?!\d)/g)) {
+        for (const m of t.matchAll(/([a-z]+)[\s._:–-]*(\d{1,3})(?![\da-z])/g)) {
             const id = m[1] + '-' + String(parseInt(m[2], 10)).padStart(2, '0');
             const rastas = dalis.find((a) => a.id === id);
             if (rastas) return rastas;
@@ -1682,14 +1691,14 @@ async function rodytiTikroviskaMygtuka(rodyti, galima = true) {
     if (!rodyti) { btn.style.display = 'none'; sel.style.display = 'none'; apl.style.display = 'none'; return; }
     const sarasas = await tikroviskoBusena();
     if (!sarasas || !langas.classList.contains('atvira')) return;
-    tikroviskoSarasas = sarasas;
+    tikroviskoSarasas = sarasas.map(suOriginaliuVardu);
     // Pradinis audinys — iš pasiūlymo lauko „Audinys“, jei jis pasikeitė; kitaip — paskutinis pasirinktas 3D lange
     let lauke = '';
     try { const a = atpazintiAudini(document.getElementById('client-fabric')?.value, sarasas); lauke = a ? a.id : ''; } catch (e) { }
     if (lauke !== laukoAudinys) { laukoAudinys = lauke; langoAudinys = lauke; }
     // Sąraše — baldo gamintojo audiniai (ir lauke įrašytas, jei jis kito gamintojo)
     const { savi, kiti } = audiniaiBaldui(sarasas);
-    const rodomi = [...savi, ...kiti.filter((a) => a.id === lauke)];
+    const rodomi = [...savi.sort((a, b) => a.pavadinimas.localeCompare(b.pavadinimas, 'lt', { numeric: true })), ...kiti.filter((a) => a.id === lauke)];
     if (langoAudinys && !rodomi.some((a) => a.id === langoAudinys)) langoAudinys = rodomi.some((a) => a.id === lauke) ? lauke : '';
     sel.innerHTML = '';
     const be = document.createElement('option');

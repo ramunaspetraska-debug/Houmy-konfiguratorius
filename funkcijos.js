@@ -2626,7 +2626,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.02'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.03'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -3225,7 +3225,7 @@ function surinktiPasiulymoDuomenis() {
         kambarys: kambarys, // null, jei kambarys neįjungtas (Firebase tokio lauko nesaugo)
         fabricGroup: grSelect ? grSelect.value : "1",
         fabricColor: appSettings.fabricColor || "#ffffff",
-        fabricName: document.getElementById('client-fabric').value.trim(),
+        fabricName: originalusAudinys(document.getElementById('client-fabric').value.trim(), moduleEls.map((m) => m.dataset.collection)),
         client: {
             name: document.getElementById('client-name').value.trim(),
             address: document.getElementById('client-address').value.trim(),
@@ -3457,7 +3457,7 @@ async function ruostiPDF(nustatymai) {
     let cName = document.getElementById('client-name').value.trim(), 
         cAddr = document.getElementById('client-address').value.trim(), 
         pName = document.getElementById('project-name').value.trim(), 
-        cFabric = document.getElementById('client-fabric').value.trim(), 
+        cFabric = originalusAudinys(document.getElementById('client-fabric').value.trim(), modules.map((m) => m.dataset.collection)), 
         cDesigner = document.getElementById('client-designer').value.trim(), 
         discountVal = parseInt(document.getElementById('client-discount').value) || 0, 
         manualPriceVal = parseInt(document.getElementById('client-manual-price').value) || 0,
@@ -4927,7 +4927,7 @@ async function generateMultiVariantPDF() {
             if (sharedClient.name) cInfoHtml += `<b>Klientas:</b> ${escapeHtml(sharedClient.name)}<br>`;
             if (sharedClient.addr) cInfoHtml += `<b>Adresas:</b> ${escapeHtml(sharedClient.addr)}<br>`;
             if (sharedClient.designer) cInfoHtml += `<b>Dizaineris:</b> ${escapeHtml(sharedClient.designer)}<br>`;
-            if (sharedClient.fabric) cInfoHtml += `<b>Audinys:</b> ${escapeHtml(sharedClient.fabric)}<br>`;
+            if (sharedClient.fabric) cInfoHtml += `<b>Audinys:</b> ${escapeHtml(originalusAudinys(sharedClient.fabric, modules.map((m) => m.dataset.collection)))}<br>`;
             if (vGroupText && vGroupText !== "I Grupė (Bazinė)") cInfoHtml += `<b>Audinio grupė:</b> ${escapeHtml(vGroupText)}<br>`;
             document.getElementById('pdf-client-info').innerHTML = cInfoHtml;
 

@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.02 (iš parduotuvės – su prekės sofa)";
+const APP_VERSION = "V2.03 (originalūs IWC audinių vardai)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
@@ -565,3 +565,22 @@ const MODELIAI_3D = (() => {
         },
     };
 })();
+
+// IWC dalį audinių vadina savais vardais — programoje rodomi originalūs (Ramūnas, 2026-12-16); numeriai tie patys. ieskoti — kaip
+// originalas rašomas lauke „Audinys“ (mažosiomis, be diakritikų). Nola — IWC sąraše jos nėra, palikta.
+const ORIGINALUS_AUDINIAI = {
+    cini: { vardas: 'Vinci', ieskoti: 'vinci' },
+    doro: { vardas: 'Salvador', ieskoti: 'salvador' },
+    lyn: { vardas: 'Brooklyn', ieskoti: 'brooklyn' },
+    mua: { vardas: 'Macau - Anti-Stain', ieskoti: 'macau(?:[^a-z0-9]*anti[^a-z0-9]*stain)?' },
+    persa: { vardas: 'Persempra 4.0', ieskoti: 'persempra[^a-z0-9]*4(?:[.,]0)?(?![0-9])' }, // yra ir 1.0, 2.0, 5.0 — be versijos nespėjama
+    polly: { vardas: 'Moly', ieskoti: 'moly' },
+    vento: { vardas: 'Vienna', ieskoti: 'vienna' },
+};
+// Lauko „Audinys“ tekstas pasiūlymui (PDF, nuoroda klientui): „IWC Polly 02, smėlio“ → „IWC Moly 02, smėlio“. kolekcijos — baldo modulių;
+// vien DESO (siuva Wersal, savi audiniai) ar jau įrašyto originalaus vardo neliečia. Pats laukas ir brėžinys gamintojui nekeičiami.
+function originalusAudinys(tekstas, kolekcijos = []) {
+    if (kolekcijos.length && kolekcijos.every((c) => c === 'deso')) return tekstas;
+    return Object.entries(ORIGINALUS_AUDINIAI).reduce((t, [iwc, o]) => new RegExp(o.ieskoti, 'i').test(t) ? t
+        : t.replace(new RegExp('(^|[^\\p{L}])' + iwc + '(?!\\p{L})(\\d?)', 'giu'), (_, pries, nr) => pries + o.vardas + (nr && ' ' + nr)), tekstas);
+}
