@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.09 (nauja modulinė kolekcija BALMY)";
+const APP_VERSION = "V2.10 (Wersal spalvų kodai tik iš sąrašo)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
@@ -686,14 +686,16 @@ function audiniuSarasas(kolekcijos) {
 }
 // „Moly 05“ → { audinys, likutis: '05' }: tekstas prasideda audinio pavadinimu (ilgiausias atitikmuo: „Nordic-AC 12“ — ne „Nordic“). Neatpažinta arba
 // abiejų gamintojų audinys skirtingose grupėse (sumaišytas baldas) — null: grupė nespėjama.
+// V2.10: ir be tarpo prieš numerį („Anthology55“ = „Anthology 55“), kad spalvos patikra nebūtų apeinama; „Anthology: 55“ — numeris „55“.
 function atpazintiAudinioTeksta(tekstas, sarasas) {
     const t = String(tekstas || '').trim().replace(/^(audinys|iwc|wersal)\s+/i, ''), r = audinioRaktas(t);
-    const rasti = sarasas.filter((a) => r === a.raktas || r.startsWith(a.raktas + ' ')).sort((a, b) => b.raktas.length - a.raktas.length);
+    const tinka = (a) => r === a.raktas || r.startsWith(a.raktas + ' ') || (/[a-z]$/.test(a.raktas) && r.startsWith(a.raktas) && /\d/.test(r[a.raktas.length]));
+    const rasti = sarasas.filter(tinka).sort((a, b) => b.raktas.length - a.raktas.length);
     const audinys = rasti[0];
     if (!audinys || rasti.some((a) => a.raktas === audinys.raktas && a.grupe !== audinys.grupe)) return null;
     let i = 1;
     while (i < t.length && audinioRaktas(t.slice(0, i)) !== audinys.raktas) i++;
-    return { audinys, likutis: t.slice(i).replace(/^[\s,;–—-]+/, '') };
+    return { audinys, likutis: t.slice(i).replace(/^[\s,;:–—-]+/, '') };
 }
 // Sąrašas rašant: tuščias tekstas — visi; pirma prasidedantys juo, tada turintys viduje; įrašius ir numerį („moly 05“) — atpažintas audinys
 function audiniuPaieska(tekstas, sarasas) {
@@ -702,4 +704,111 @@ function audiniuPaieska(tekstas, sarasas) {
     const rasti = [...sarasas.filter((a) => a.raktas.startsWith(q)), ...sarasas.filter((a) => !a.raktas.startsWith(q) && a.raktas.includes(q))];
     const tikslus = rasti.length ? null : atpazintiAudinioTeksta(tekstas, sarasas);
     return tikslus ? [tikslus.audinys] : rasti;
+}
+
+// ---- V2.10: Wersal audinių spalvos (Ramūnas, 2026-12-17: „leidžiama rašyti bet kokį skaičių“) ----
+// Kopija iš CRM (gamintoju_audiniai.spalvos — Wersal FABRIC CARDS 2025 kortelės; CRM lib/audinio-spalvos.js), kortelės tvarka. kodas — kaip kortelėje
+// („03“), pav — spalvos vardas, jei kortelėje yra. Audiniui su sąrašu spalva renkama tik iš jo; IWC sąrašų nėra — spalva laisva, kaip iki šiol.
+// Gavus naują kortelę — atnaujinti CRM ir čia (testai/audiniai.test.js suma). Kodai ir vardai — vieši gamintojo kortelių duomenys.
+const AUDINIU_SPALVOS = {
+    Wersal: {
+        Allegro: [{ kodas: '1', pav: 'White' }, { kodas: '2', pav: 'Cream' }, { kodas: '3', pav: 'Toffee' }, { kodas: '4', pav: 'Truffle' }, { kodas: '5', pav: 'Rust' }, { kodas: '6', pav: 'Forest' }, { kodas: '7', pav: 'Avocat' }, { kodas: '8', pav: 'Aquamarine' }, { kodas: '9', pav: 'Ocean' }, { kodas: '10', pav: 'Ash' }, { kodas: '11', pav: 'Shark' }, { kodas: '12', pav: 'Carbon' }],
+        Aphrodite: [{ kodas: '1', pav: 'Ivory' }, { kodas: '4', pav: 'Rabbit' }, { kodas: '7', pav: 'Mocca' }, { kodas: '8', pav: 'Chianti' }, { kodas: '9', pav: 'Deep Terra' }, { kodas: '12', pav: 'Olive' }, { kodas: '13', pav: 'Rain Forest' }, { kodas: '15', pav: 'Deep Blue' }, { kodas: '16', pav: 'Pacific' }, { kodas: '19', pav: 'Silver' }, { kodas: '20', pav: 'Grey' }, { kodas: '21', pav: 'Ash' }, { kodas: '22', pav: 'Graphite' }, { kodas: '23', pav: 'Black' }],
+        Aragon: [{ kodas: '03' }, { kodas: '56' }, { kodas: '59' }, { kodas: '39' }, { kodas: '79' }, { kodas: '74' }, { kodas: '75' }, { kodas: '90' }, { kodas: '93' }, { kodas: '80' }, { kodas: '20' }, { kodas: '97' }],
+        Artico: [{ kodas: '2', pav: 'Sand' }, { kodas: '3', pav: 'Nata' }, { kodas: '4', pav: 'Beige' }, { kodas: '5', pav: 'Steel' }, { kodas: '6', pav: 'Forest' }, { kodas: '7', pav: 'Anthracite' }, { kodas: '8', pav: 'Mostaza' }, { kodas: '9', pav: 'Taupe' }, { kodas: '10', pav: 'Rust' }, { kodas: '11', pav: 'Ocean' }, { kodas: '12', pav: 'Moss' }, { kodas: '13', pav: 'Ice' }, { kodas: '14', pav: 'Cement' }, { kodas: '15', pav: 'Black' }],
+        Aurora: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Pearl' }, { kodas: '3', pav: 'Natural' }, { kodas: '4', pav: 'Linen' }, { kodas: '5', pav: 'Beige' }, { kodas: '6', pav: 'Mink' }, { kodas: '7', pav: 'Stone' }, { kodas: '8', pav: 'Deep Terra' }, { kodas: '9', pav: 'Chianti' }, { kodas: '10', pav: 'Amber' }, { kodas: '11', pav: 'Winter Moss' }, { kodas: '14', pav: 'Deep Blue' }, { kodas: '15', pav: 'Silver' }, { kodas: '16', pav: 'Dove' }, { kodas: '17', pav: 'Grey' }, { kodas: '18', pav: 'Ash' }, { kodas: '19', pav: 'Graphite' }, { kodas: '20', pav: 'Black' }],
+        Austin: [{ kodas: '2', pav: 'Beige' }, { kodas: '4', pav: 'Stone' }, { kodas: '5', pav: 'Fossil' }, { kodas: '8', pav: 'Ruby Red' }, { kodas: '11', pav: 'Curcuma' }, { kodas: '12', pav: 'Olive' }, { kodas: '13', pav: 'Winter Moss' }, { kodas: '14', pav: 'Petrol' }, { kodas: '15', pav: 'Deep Blue' }, { kodas: '17', pav: 'Silver' }, { kodas: '18', pav: 'Grey' }, { kodas: '19', pav: 'Anthracite' }, { kodas: '20', pav: 'Graphite' }, { kodas: '21', pav: 'Black' }],
+        Bellagio: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Cream' }, { kodas: '5', pav: 'Dune' }, { kodas: '6', pav: 'Fossil' }, { kodas: '8', pav: 'Rooibos' }, { kodas: '9', pav: 'Honey Mustard' }, { kodas: '10', pav: 'Olive' }, { kodas: '12', pav: 'Cypress' }, { kodas: '13', pav: 'Rain Forest' }, { kodas: '14', pav: 'Poseidon' }, { kodas: '15', pav: 'Antarctica' }, { kodas: '16', pav: 'Flint Grey' }, { kodas: '17', pav: 'Moonstone' }, { kodas: '18', pav: 'Dark Shadow' }],
+        Bubble: [{ kodas: '1' }, { kodas: '3' }, { kodas: '4' }, { kodas: '6' }, { kodas: '7' }, { kodas: '9' }, { kodas: '10' }, { kodas: '11' }, { kodas: '12' }, { kodas: '13' }, { kodas: '15' }, { kodas: '17' }],
+        Cloud: [{ kodas: '03' }, { kodas: '60' }, { kodas: '63' }, { kodas: '68' }, { kodas: '39' }, { kodas: '33' }, { kodas: '37' }, { kodas: '75' }, { kodas: '79' }, { kodas: '74' }, { kodas: '70' }, { kodas: '81' }, { kodas: '82' }, { kodas: '97' }, { kodas: '91' }, { kodas: '84' }],
+        Cremona: [{ kodas: '01' }, { kodas: '24' }, { kodas: '97' }, { kodas: '95' }, { kodas: '96' }, { kodas: '81' }, { kodas: '77' }, { kodas: '59' }, { kodas: '18' }, { kodas: '48' }, { kodas: '38' }, { kodas: '34' }, { kodas: '39' }, { kodas: '93' }, { kodas: '85' }, { kodas: '04' }],
+        Crown: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Beige' }, { kodas: '4', pav: 'Taupe' }, { kodas: '5', pav: 'Espresso' }, { kodas: '6', pav: 'Chianti' }, { kodas: '7', pav: 'Cranberry' }, { kodas: '11', pav: 'Olive' }, { kodas: '12', pav: 'Winter Moss' }, { kodas: '15', pav: 'Deep Blue' }, { kodas: '16', pav: 'Silver' }, { kodas: '17', pav: 'Grey' }, { kodas: '18', pav: 'Dark Grey' }, { kodas: '19', pav: 'Charcoal' }, { kodas: '20', pav: 'Black' }],
+        Delight: [{ kodas: '2', pav: 'Cream' }, { kodas: '3', pav: 'Pearl' }, { kodas: '4', pav: 'Linen' }, { kodas: '5', pav: 'Walnut' }, { kodas: '7', pav: 'Espresso' }, { kodas: '8', pav: 'Rose Berry' }, { kodas: '9', pav: 'Sand Stone' }, { kodas: '11', pav: 'Saga' }, { kodas: '12', pav: 'Winter Moss' }, { kodas: '14', pav: 'Ice Blue' }, { kodas: '16', pav: 'Silver' }, { kodas: '17', pav: 'Grey' }, { kodas: '18', pav: 'Anthracite' }, { kodas: '19', pav: 'Black' }],
+        Eden: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Pearl' }, { kodas: '4', pav: 'Beige' }, { kodas: '6', pav: 'Dove' }, { kodas: '7', pav: 'Stone' }, { kodas: '9', pav: 'Chianti' }, { kodas: '10', pav: 'Terra' }, { kodas: '11', pav: 'Amber' }, { kodas: '12', pav: 'Olive' }, { kodas: '13', pav: 'Winter Moss' }, { kodas: '16', pav: 'Deep Blue' }, { kodas: '17', pav: 'Silver' }, { kodas: '18', pav: 'Grey' }, { kodas: '19', pav: 'Anthracite' }, { kodas: '20', pav: 'Graphite' }, { kodas: '21', pav: 'Black' }],
+        Element: [{ kodas: '1' }, { kodas: '4' }, { kodas: '11' }, { kodas: '5' }, { kodas: '7' }, { kodas: '9' }, { kodas: '8' }, { kodas: '17' }, { kodas: '18' }, { kodas: '20' }, { kodas: '12' }, { kodas: '13' }, { kodas: '14' }, { kodas: '23' }, { kodas: '24' }, { kodas: '22' }],
+        Jaguar: [{ kodas: '2', pav: 'Cream' }, { kodas: '3', pav: 'Pearl' }, { kodas: '4', pav: 'Linen' }, { kodas: '6', pav: 'Rabbit' }, { kodas: '8', pav: 'Mink' }, { kodas: '9', pav: 'Tabasco' }, { kodas: '10', pav: 'Deep Terra' }, { kodas: '11', pav: 'Inca Gold' }, { kodas: '12', pav: 'Olive' }, { kodas: '14', pav: 'Night Sky' }, { kodas: '16', pav: 'Aqua' }, { kodas: '17', pav: 'Coral' }, { kodas: '18', pav: 'Silver' }, { kodas: '19', pav: 'Dove' }, { kodas: '21', pav: 'Anthracite' }, { kodas: '22', pav: 'Black' }],
+        Kansas: [{ kodas: '1', pav: 'Pearl' }, { kodas: '2', pav: 'Ivory' }, { kodas: '5', pav: 'Linen' }, { kodas: '6', pav: 'Beige' }, { kodas: '8', pav: 'Mink' }, { kodas: '18', pav: 'Sangria' }, { kodas: '20', pav: 'Mustard' }, { kodas: '21', pav: 'Olive' }, { kodas: '22', pav: 'Opal Green' }, { kodas: '23', pav: 'Deep Blue' }, { kodas: '24', pav: 'Ice Blue' }, { kodas: '11', pav: 'Silver' }, { kodas: '13', pav: 'Ash' }, { kodas: '14', pav: 'Dark Grey' }, { kodas: '15', pav: 'Anthracite' }, { kodas: '17', pav: 'Black' }],
+        Ontario: [{ kodas: '35' }, { kodas: '37' }, { kodas: '12' }, { kodas: '26' }, { kodas: '20' }, { kodas: '3' }, { kodas: '21' }, { kodas: '31' }, { kodas: '32' }, { kodas: '2' }, { kodas: '14' }, { kodas: '16' }, { kodas: '19' }],
+        Palladium: [{ kodas: '2', pav: 'Beige' }, { kodas: '4', pav: 'Antelope' }, { kodas: '5', pav: 'Brown' }, { kodas: '6', pav: 'Chocolate' }, { kodas: '7', pav: 'Coral' }, { kodas: '8', pav: 'Whisky' }, { kodas: '9', pav: 'Amber' }, { kodas: '10', pav: 'Olive' }, { kodas: '11', pav: 'Winter Moss' }, { kodas: '12', pav: 'Marine' }, { kodas: '13', pav: 'Azur' }, { kodas: '14', pav: 'Ice Blue' }, { kodas: '15', pav: 'Moon Mist' }, { kodas: '16', pav: 'Grey' }, { kodas: '17', pav: 'Anthracite' }, { kodas: '19', pav: 'Graphite' }],
+        'Perfect Harmony': [{ kodas: '02' }, { kodas: '04' }, { kodas: '56' }, { kodas: '39' }, { kodas: '59' }, { kodas: '77' }, { kodas: '80' }, { kodas: '82' }, { kodas: '85' }, { kodas: '90' }],
+        Perla: [{ kodas: '40' }, { kodas: '50' }, { kodas: '55' }, { kodas: '65' }, { kodas: '80' }, { kodas: '75' }, { kodas: '10' }, { kodas: '15' }, { kodas: '20' }, { kodas: '25' }, { kodas: '30' }, { kodas: '35' }],
+        Poso: [{ kodas: '34' }, { kodas: '60' }, { kodas: '22' }, { kodas: '27' }, { kodas: '29' }, { kodas: '6' }, { kodas: '4' }, { kodas: '3' }, { kodas: '2' }, { kodas: '100' }, { kodas: '55' }, { kodas: '26' }, { kodas: '5' }, { kodas: '14' }, { kodas: '1' }, { kodas: '105' }],
+        Quelle: [{ kodas: '01' }, { kodas: '03' }, { kodas: '02' }, { kodas: '06' }, { kodas: '05' }, { kodas: '16' }, { kodas: '38' }, { kodas: '87' }, { kodas: '54' }, { kodas: '83' }, { kodas: '92' }, { kodas: '100' }],
+        Riviera: [{ kodas: '21' }, { kodas: '16' }, { kodas: '26' }, { kodas: '61' }, { kodas: '62' }, { kodas: '87' }, { kodas: '81' }, { kodas: '38' }, { kodas: '91' }, { kodas: '96' }, { kodas: '100' }, { kodas: '29' }, { kodas: '59' }, { kodas: '97' }, { kodas: '41' }, { kodas: '34' }],
+        Robin: [{ kodas: '6' }, { kodas: '7' }, { kodas: '8' }, { kodas: '10' }, { kodas: '11' }, { kodas: '12' }, { kodas: '13' }, { kodas: '14' }, { kodas: '15' }, { kodas: '18' }, { kodas: '5' }, { kodas: '3' }, { kodas: '2' }, { kodas: '1' }],
+        Runo: [{ kodas: '06' }, { kodas: '17' }, { kodas: '16' }, { kodas: '28' }, { kodas: '52' }, { kodas: '56' }, { kodas: '69' }, { kodas: '34' }, { kodas: '35' }, { kodas: '37' }, { kodas: '79' }, { kodas: '76' }, { kodas: '82' }, { kodas: '84' }, { kodas: '89' }, { kodas: '97' }],
+        Salvador: [{ kodas: '1', pav: 'Cream' }, { kodas: '3', pav: 'Brown' }, { kodas: '4', pav: 'Espresso' }, { kodas: '6', pav: 'Burgundy' }, { kodas: '7', pav: 'Rust' }, { kodas: '8', pav: 'Amber' }, { kodas: '9', pav: 'Okra' }, { kodas: '10', pav: 'Olive' }, { kodas: '11', pav: 'Petrol' }, { kodas: '12', pav: 'Mint' }, { kodas: '13', pav: 'Silver' }, { kodas: '14', pav: 'Grey' }, { kodas: '15', pav: 'Anthracite' }, { kodas: '16', pav: 'Graphite' }],
+        Sereno: [{ kodas: '681' }, { kodas: '682' }, { kodas: '684' }, { kodas: '686' }, { kodas: '688' }, { kodas: '690' }, { kodas: '691' }, { kodas: '692' }, { kodas: '693' }, { kodas: '694' }, { kodas: '695' }, { kodas: '696' }],
+        Shanghai: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Beige' }, { kodas: '3', pav: 'Sand' }, { kodas: '4', pav: 'Terra' }, { kodas: '5', pav: 'Cognac' }, { kodas: '6', pav: 'Mint' }, { kodas: '7', pav: 'Forest' }, { kodas: '8', pav: 'Jeans' }, { kodas: '9', pav: 'Sky' }, { kodas: '10', pav: 'Ice' }, { kodas: '11', pav: 'Fog' }, { kodas: '12', pav: 'Cement' }, { kodas: '13', pav: 'Mouse' }, { kodas: '14', pav: 'Black' }],
+        Solar: [{ kodas: '70' }, { kodas: '80' }, { kodas: '03' }, { kodas: '11' }, { kodas: '16' }, { kodas: '28' }, { kodas: '61' }, { kodas: '59' }, { kodas: '37' }, { kodas: '79' }, { kodas: '96' }, { kodas: '99' }],
+        Sorella: [{ kodas: '01' }, { kodas: '03' }, { kodas: '05' }, { kodas: '21' }, { kodas: '34' }, { kodas: '35' }, { kodas: '76' }, { kodas: '70' }, { kodas: '77' }, { kodas: '89' }, { kodas: '88' }, { kodas: '84' }],
+        Tilia: [{ kodas: '01' }, { kodas: '03' }, { kodas: '08' }, { kodas: '11' }, { kodas: '17' }, { kodas: '56' }, { kodas: '52' }, { kodas: '62' }, { kodas: '37' }, { kodas: '39' }, { kodas: '77' }, { kodas: '75' }, { kodas: '83' }, { kodas: '86' }, { kodas: '85' }, { kodas: '90' }, { kodas: '100' }],
+        Vibe: [{ kodas: '03' }, { kodas: '06' }, { kodas: '08' }, { kodas: '21' }, { kodas: '14' }, { kodas: '53' }, { kodas: '56' }, { kodas: '69' }, { kodas: '70' }, { kodas: '77' }, { kodas: '34' }, { kodas: '38' }, { kodas: '86' }, { kodas: '85' }, { kodas: '95' }, { kodas: '97' }, { kodas: '99' }],
+        Vogue: [{ kodas: '1', pav: 'Cream' }, { kodas: '2', pav: 'Sand' }, { kodas: '4', pav: 'Taupe' }, { kodas: '6', pav: 'Brown' }, { kodas: '7', pav: 'Bordeaux' }, { kodas: '8', pav: 'Coral' }, { kodas: '9', pav: 'Amber' }, { kodas: '10', pav: 'Olive' }, { kodas: '11', pav: 'Winter Moss' }, { kodas: '12', pav: 'Pacific' }, { kodas: '13', pav: 'Deep Ocean' }, { kodas: '14', pav: 'Silver' }, { kodas: '15', pav: 'Grey' }, { kodas: '16', pav: 'Graphite' }, { kodas: '17', pav: 'Charcoal' }, { kodas: '18', pav: 'Black' }],
+        Whisper: [{ kodas: '1', pav: 'Cream' }, { kodas: '3', pav: 'Antelope' }, { kodas: '5', pav: 'Stone' }, { kodas: '6', pav: 'Espresso' }, { kodas: '7', pav: 'Sangria' }, { kodas: '9', pav: 'Amber' }, { kodas: '10', pav: 'Okra' }, { kodas: '11', pav: 'Forest' }, { kodas: '12', pav: 'Azur' }, { kodas: '13', pav: 'Night Sky' }, { kodas: '14', pav: 'Grape Wine' }, { kodas: '15', pav: 'Steel Grey' }, { kodas: '16', pav: 'Silver' }, { kodas: '17', pav: 'Grey' }, { kodas: '18', pav: 'Anthracite' }, { kodas: '19', pav: 'Graphite' }],
+        Anthology: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Beige' }, { kodas: '4', pav: 'Antelope' }, { kodas: '6', pav: 'Taupe' }, { kodas: '8', pav: 'Red' }, { kodas: '10', pav: 'Inca Gold' }, { kodas: '12', pav: 'Winter Moss' }, { kodas: '14', pav: 'Deep Blue' }, { kodas: '15', pav: 'Silver' }, { kodas: '16', pav: 'Dove' }, { kodas: '17', pav: 'Grey' }, { kodas: '18', pav: 'Graphite' }],
+        'Dress Me': [{ kodas: '2' }, { kodas: '3' }, { kodas: '5' }, { kodas: '6' }, { kodas: '14' }, { kodas: '15' }, { kodas: '16' }, { kodas: '17' }, { kodas: '18' }, { kodas: '19' }, { kodas: '20' }, { kodas: '21' }, { kodas: '26' }, { kodas: '25' }, { kodas: '22' }, { kodas: '28' }],
+        Euphoria: [{ kodas: '1', pav: 'Ivory' }, { kodas: '3', pav: 'Pearl' }, { kodas: '4', pav: 'Taupe' }, { kodas: '5', pav: 'Stone' }, { kodas: '6', pav: 'Antelope' }, { kodas: '8', pav: 'Chianti' }, { kodas: '9', pav: 'Deep Terra' }, { kodas: '10', pav: 'Honey' }, { kodas: '11', pav: 'Olive' }, { kodas: '13', pav: 'Azur' }, { kodas: '14', pav: 'Deep Blue' }, { kodas: '16', pav: 'Silver' }, { kodas: '17', pav: 'Dove' }, { kodas: '18', pav: 'Grey' }, { kodas: '20', pav: 'Graphite' }, { kodas: '21', pav: 'Black' }],
+        Ferrol: [{ kodas: '13' }, { kodas: '5' }, { kodas: '2' }, { kodas: '57' }, { kodas: '27' }, { kodas: '20' }, { kodas: '15' }, { kodas: '21' }, { kodas: '11' }, { kodas: '7' }, { kodas: '8' }, { kodas: '28' }, { kodas: '30' }, { kodas: '9' }],
+        Illias: [{ kodas: '10' }, { kodas: '14' }, { kodas: '16' }, { kodas: '20' }, { kodas: '18' }, { kodas: '26' }, { kodas: '28' }, { kodas: '37' }, { kodas: '06' }, { kodas: '05' }, { kodas: '02' }, { kodas: '01' }],
+        Loop: [{ kodas: '1', pav: 'Ivory' }, { kodas: '2', pav: 'Cream' }, { kodas: '3', pav: 'Beige' }, { kodas: '6', pav: 'Natural' }, { kodas: '7', pav: 'Linen' }, { kodas: '8', pav: 'Antelope' }, { kodas: '10', pav: 'Terra' }, { kodas: '12', pav: 'Winter Moss' }, { kodas: '14', pav: 'Pacific' }, { kodas: '16', pav: 'Silver' }, { kodas: '17', pav: 'Ash' }, { kodas: '18', pav: 'Grey' }, { kodas: '19', pav: 'Graphite' }, { kodas: '20', pav: 'Black' }],
+        Loris: [{ kodas: '1' }, { kodas: '5' }, { kodas: '16' }, { kodas: '39' }, { kodas: '37' }, { kodas: '75' }, { kodas: '80' }, { kodas: '70' }, { kodas: '79' }, { kodas: '08' }, { kodas: '20' }, { kodas: '97' }],
+        Puente: [{ kodas: '03' }, { kodas: '06' }, { kodas: '80' }, { kodas: '09' }, { kodas: '16' }, { kodas: '33' }, { kodas: '39' }, { kodas: '94' }, { kodas: '92' }, { kodas: '11' }],
+        Volano: [{ kodas: '08' }, { kodas: '09' }, { kodas: '20' }, { kodas: '14' }, { kodas: '15' }, { kodas: '11' }, { kodas: '12' }, { kodas: '07' }, { kodas: '02' }, { kodas: '16' }, { kodas: '32' }, { kodas: '31' }, { kodas: '01' }, { kodas: '19' }, { kodas: '18' }, { kodas: '26' }],
+        Wolf: [{ kodas: '1', pav: 'Snow' }, { kodas: '2', pav: 'Nata' }, { kodas: '3', pav: 'Sand' }, { kodas: '4', pav: 'Toffee' }, { kodas: '5', pav: 'Tabac' }, { kodas: '6', pav: 'Khaki' }, { kodas: '7', pav: 'Pine' }, { kodas: '8', pav: 'Safira' }, { kodas: '9', pav: 'Ice' }, { kodas: '10', pav: 'Stone' }, { kodas: '11', pav: 'Graphite' }, { kodas: '12', pav: 'Charcoal' }],
+        'Be Lovely': [{ kodas: '02', pav: 'White' }, { kodas: '03', pav: 'Ivory' }, { kodas: '11', pav: 'Cream' }, { kodas: '01', pav: 'Nature' }, { kodas: '170', pav: 'Beige' }, { kodas: '04', pav: 'Sand' }, { kodas: '121', pav: 'Silver' }, { kodas: '120', pav: 'Light Grey' }, { kodas: '710', pav: 'Mouse' }, { kodas: '45', pav: 'Grey' }, { kodas: '20', pav: 'Stone' }, { kodas: '46', pav: 'Anthracite' }, { kodas: '17', pav: 'Black' }, { kodas: '757', pav: 'Khaki' }, { kodas: '751', pav: 'Olive' }, { kodas: '07', pav: 'Papyrus' }],
+        Buffalo: [{ kodas: '02', pav: 'White' }, { kodas: '07', pav: 'Papyrus' }, { kodas: '170', pav: 'Beige' }, { kodas: '06', pav: 'Nougat' }, { kodas: '700', pav: 'Almond' }, { kodas: '525', pav: 'Curcuma' }, { kodas: '121', pav: 'Silver' }, { kodas: '20', pav: 'Stone' }, { kodas: '45', pav: 'Grey' }, { kodas: '46', pav: 'Anthracite' }, { kodas: '1750', pav: 'Denim' }, { kodas: '122', pav: 'Cloud' }, { kodas: '751', pav: 'Olive' }, { kodas: '434', pav: 'Kiwi' }],
+        Cosmo: [{ kodas: '121', pav: 'Silver' }, { kodas: '11', pav: 'Cream' }, { kodas: '1680', pav: 'Nude' }, { kodas: '120', pav: 'Light Grey' }, { kodas: '20', pav: 'Stone' }, { kodas: '45', pav: 'Grey' }, { kodas: '46', pav: 'Anthracite' }, { kodas: '760', pav: 'Graphite' }, { kodas: '10', pav: 'Navy' }, { kodas: '1678', pav: 'Midnight' }, { kodas: '14', pav: 'Sage' }, { kodas: '122', pav: 'Cloud' }, { kodas: '26', pav: 'Light Green' }, { kodas: '757', pav: 'Khaki' }, { kodas: '753', pav: 'Forest' }, { kodas: '751', pav: 'Olive' }],
+        Skin: [{ kodas: '08' }, { kodas: '20' }, { kodas: '09' }, { kodas: '18' }, { kodas: '10' }, { kodas: '02' }, { kodas: '05' }, { kodas: '01' }, { kodas: '13' }],
+        Gavin: [{ kodas: '01' }, { kodas: '02' }, { kodas: '03' }, { kodas: '22' }, { kodas: '203' }, { kodas: '04' }, { kodas: '204' }, { kodas: '201' }, { kodas: '24' }, { kodas: '10' }, { kodas: '11' }, { kodas: '29' }],
+        Luisiano: [{ kodas: '08' }, { kodas: '09' }, { kodas: '11' }, { kodas: '12' }, { kodas: '13' }, { kodas: '14' }, { kodas: '16' }, { kodas: '17' }, { kodas: '15' }, { kodas: '07' }, { kodas: '06' }, { kodas: '01' }, { kodas: '02' }, { kodas: '03' }, { kodas: '04' }],
+    },
+};
+// Kaip CRM spalvosRaktas: mažosios raidės, skyrybos ženklai — tarpai, raidės ir skaičiai atskiriami, skaičiai be nulių priekyje („03“ = „3“)
+const spalvosRaktas = (x) => String(x ?? '').trim().toLocaleLowerCase('lt').replace(/[-_.,;:/#]+/g, ' ')
+    .replace(/(\p{L})(\d)/gu, '$1 $2').replace(/(\d)(\p{L})/gu, '$1 $2')
+    .split(/\s+/).filter(Boolean).map((d) => (/^\d+$/.test(d) ? String(Number(d)) : d)).join(' ');
+// Audinio teksto spalvų sąrašas: { audinys, likutis, spalvos } arba null (spalva laisva). Tikrinama, kai audinys taikomas to gamintojo moduliams:
+// sumaišytame IWC + Wersal (DESO) balde „Anthology“, „Aragon“ ir kt. yra abiejų sąrašuose, todėl ieškoma Wersal sąraše.
+function audinioSpalvos(tekstas, kolekcijos = []) {
+    for (const gamintojas of Object.keys(AUDINIU_SPALVOS)) {
+        const savos = kolekcijos.filter((c) => audiniuGamintojas(c) === gamintojas);
+        const a = savos.length ? atpazintiAudinioTeksta(tekstas, audiniuSarasas(savos)) : null;
+        const spalvos = a && AUDINIU_SPALVOS[gamintojas][a.audinys.vardas];
+        if (spalvos) return { audinys: a.audinys, likutis: a.likutis, spalvos };
+    }
+    return null;
+}
+// Įrašytas tekstas → sąrašo spalva arba null (kaip CRM rastiSpalva): kodas („3“, „03“), kodas su vardu („2 Beige“), vienintelis vardas („beige“)
+function rastiSpalva(tekstas, spalvos = [], audinioVardas = '') {
+    let r = spalvosRaktas(tekstas);
+    const a = spalvosRaktas(audinioVardas);
+    if (a && r.startsWith(a + ' ')) r = r.slice(a.length + 1);
+    if (!r) return null;
+    return spalvos.find((s) => spalvosRaktas(s.kodas) === r) || spalvos.find((s) => s.pav && spalvosRaktas(s.kodas + ' ' + s.pav) === r)
+        || ((v) => (v.length === 1 ? v[0] : null))(spalvos.filter((s) => s.pav && spalvosRaktas(s.pav) === r));
+}
+// Sąrašas rašant „Spalvos nr.“: tuščia — visos (kortelės tvarka); kitaip — tikslus kodas, prasidedantys įrašytu tekstu, tada turintys jį viduje
+function spalvuPaieska(spalvos = [], tekstas = '') {
+    const q = spalvosRaktas(tekstas), zalias = String(tekstas ?? '').trim().toLocaleLowerCase('lt');
+    if (!q) return spalvos;
+    const tikslus = [], pradzia = [], viduje = [];
+    for (const s of spalvos) {
+        const k = spalvosRaktas(s.kodas), p = spalvosRaktas(s.pav);
+        if (k === q) tikslus.push(s);
+        else if (k.startsWith(q) || s.kodas.toLocaleLowerCase('lt').startsWith(zalias) || (p && (p.startsWith(q) || p.includes(' ' + q)))) pradzia.push(s);
+        else if (k.includes(q) || (p && p.includes(q))) viduje.push(s);
+    }
+    return [...tikslus, ...pradzia, ...viduje];
+}
+// Tinkamas kodas — kaip kortelėje („Aragon 3“ → „03“, „Anthology beige“ → „2“); be sąrašo, be numerio ar netinkamas — null
+function kortelesKodas(tekstas, kolekcijos) {
+    const as = audinioSpalvos(tekstas, kolekcijos);
+    return (as && as.likutis && rastiSpalva(as.likutis, as.spalvos, as.audinys.vardas)?.kodas) || null;
+}
+// Spalvos patikra: null — tinka arba tikrinti nėra ko (tuščia spalva leidžiama); kitaip { audinys, kodas, t } — tokios spalvos nėra
+function spalvosKlaida(tekstas, kolekcijos) {
+    const as = audinioSpalvos(tekstas, kolekcijos);
+    if (!as || !as.likutis || rastiSpalva(as.likutis, as.spalvos, as.audinys.vardas)) return null;
+    return { audinys: as.audinys.vardas, kodas: as.likutis, t: `${as.audinys.vardas} spalvos „${as.likutis}“ nėra. Pasirinkite iš sąrašo.` };
 }

@@ -18,7 +18,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
     <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="styles.css?v=2.09">
+    <link rel="stylesheet" href="styles.css?v=2.10">
 
     <!-- Kliento pasiūlymo (?proposal=) režimas: iškart paslepiam redagavimo įrankius,
          kad klientas nepamatytų admin sąsajos, kol užsikrauna švari peržiūra. -->
@@ -162,7 +162,7 @@
                 <label for="audinio-paieska">Audinys:</label>
                 <label for="audinio-nr">Spalvos nr.:</label>
                 <input id="audinio-paieska" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="audinio-sarasas" autocomplete="off" spellcheck="false" maxlength="80">
-                <input id="audinio-nr" autocomplete="off" spellcheck="false" maxlength="40">
+                <input id="audinio-nr" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="spalvu-sarasas" autocomplete="off" spellcheck="false" maxlength="40">
                 <!-- V2.05: kainų grupė — šalia antraštės „Audinys“. Ekrane rodoma label („gr. III“), o dokumentuose — pats tekstas („III Grupė“) -->
                 <select id="fabric-group-select" aria-label="Audinio kainų grupė" title="Audinio kainų grupė">
                     <option value="1" label="gr. I" selected>I Grupė (Bazinė)</option>
@@ -172,6 +172,8 @@
                     <option value="5" label="gr. V">V Grupė</option>
                 </select>
                 <div id="audinio-sarasas" role="listbox" aria-label="Audiniai" hidden></div>
+                <!-- V2.10: Wersal audinio spalvos (duomenys.js AUDINIU_SPALVOS) — „Spalvos nr.“ renkamas tik iš jų -->
+                <div id="spalvu-sarasas" role="listbox" aria-label="Spalvos" hidden></div>
                 <div class="audinio-pastaba" role="status" hidden></div>
             </div>
         </div>
@@ -461,19 +463,19 @@
         </div>
     </div>
 
-    <script src="duomenys.js?v=2.09"></script>
+    <script src="duomenys.js?v=2.10"></script>
 
-    <script src="funkcijos.js?v=2.09"></script>
+    <script src="funkcijos.js?v=2.10"></script>
 
     <!-- Modulių brėžinukai meniu (bendras failas su klientų versija) -->
-    <script src="meniu-breziniai.js?v=2.09"></script>
+    <script src="meniu-breziniai.js?v=2.10"></script>
     <script>ijungtiMeniuBrezinius(false);</script>
 
     <!-- CRM režimas (?crm=1, tik HOUMY CRM lange; kitur nieko nedaro) -->
-    <script src="crm-rezimas.js?v=2.09"></script>
+    <script src="crm-rezimas.js?v=2.10"></script>
 
     <!-- Firebase ryšys: kainų sinchronizacija + kliento pasiūlymų nuorodos -->
-    <script type="module" src="firebase-init.js?v=2.09"></script>
+    <script type="module" src="firebase-init.js?v=2.10"></script>
     <!-- 3D peržiūra (tik vidinė versija): 3d-perziura.js ir Three.js
          kraunami tik paspaudus mygtuką „3D" įrankių juostoje. -->
 </body>

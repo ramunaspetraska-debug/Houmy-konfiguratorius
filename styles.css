@@ -17,19 +17,21 @@ select { width: 100%; padding: 8px; margin-bottom: 12px; font-size: 13px; border
 #audinio-laukai label + label { font-size: 11px; display: flex; align-items: flex-end; }
 #audinio-laukai input { width: 100%; padding: 8px; font: inherit; font-size: 13px; font-weight: bold; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9; outline: none; }
 #audinio-laukai input:focus { border-color: #007bff; background: #fff; }
+#audinio-laukai input[aria-invalid="true"] { border-color: #d9534f; } /* V2.10: tokios spalvos nėra */
 /* V2.05: kainų grupė antraštės „Audinys“ eilutės dešinėje — be atskiros eilutės */
 #audinio-laukai #fabric-group-select { position: absolute; top: -4px; right: 92px; width: auto; field-sizing: content; height: 24px; margin: 0; padding: 0 2px; border: 0; border-radius: 4px; background: transparent; font-size: 13px; color: #333; }
 #audinio-laukai #fabric-group-select:hover { background: #eef5ff; }
 #audinio-laukai #fabric-group-select:focus-visible { outline: 2px solid #007bff; }
-#audinio-sarasas { position: absolute; top: 100%; left: 0; right: 0; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #007bff; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.15); z-index: 50; }
-#audinio-sarasas [role="option"] { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 8px; font-size: 13px; cursor: pointer; }
+#audinio-sarasas, #spalvu-sarasas { position: absolute; top: 100%; left: 0; right: 0; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #007bff; border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,0.15); z-index: 50; }
+#audinio-sarasas [role="option"], #spalvu-sarasas [role="option"] { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding: 6px 8px; font-size: 13px; cursor: pointer; }
 #audinio-sarasas small { color: #666; white-space: nowrap; }
-#audinio-sarasas [role="option"]:hover, #audinio-sarasas [aria-selected="true"] { background: #eef5ff; }
+#audinio-sarasas [role="option"]:hover, #audinio-sarasas [aria-selected="true"], #spalvu-sarasas [role="option"]:hover, #spalvu-sarasas [aria-selected="true"] { background: #eef5ff; }
+#spalvu-sarasas { left: auto; width: 170px; } /* V2.10: platesnis už numerio laukelį, lygiuojamas pagal dešinį kraštą */
 #audinio-sarasas [aria-disabled="true"] { color: #999; cursor: default; background: none; }
 #audinio-sarasas [aria-disabled="true"] small { color: #999; }
-#sidebar-left:has(#audinio-sarasas:not([hidden])) { z-index: 210; } /* telefone — virš darbo lauko mygtukų */
+#sidebar-left:has(#audinio-sarasas:not([hidden]), #spalvu-sarasas:not([hidden])) { z-index: 210; } /* telefone — virš darbo lauko mygtukų */
 .audinio-pastaba { grid-column: 1 / -1; margin-top: 6px; font-size: 12px; line-height: 1.35; color: #666; }
-.audinio-pastaba[hidden], #audinio-sarasas[hidden] { display: none; }
+.audinio-pastaba[hidden], #audinio-sarasas[hidden], #spalvu-sarasas[hidden] { display: none; }
 .audinio-pastaba.demesio { padding: 6px 8px; border-radius: 4px; background: #fff4e0; color: #8a5a00; }
 .audinio-pastaba button { padding: 0; border: 0; background: none; color: #007bff; font: inherit; font-weight: bold; text-decoration: underline; cursor: pointer; }
 #module-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; flex-grow: 1; padding-bottom: 10px; }

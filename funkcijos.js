@@ -1774,21 +1774,25 @@ const dabartinisAudinys = (tekstas = audinioTekstas()) => atpazintiAudinioTeksta
 const keliuGamintoju = () => new Set(baldoKolekcijos().map(audiniuGamintojas)).size > 1;
 const audinioGrupe = () => Number(document.getElementById('fabric-group-select').value) || 1;
 
-// Kodėl audinys netinka kainai: { nera: kainos neturime, taikyti: audinio grupė, laisvas: nėra sąraše, t: paaiškinimas }; tinka ar neįrašytas — null
+// Kodėl audinys netinka kainai: { nera: kainos neturime, spalva: tokios spalvos nėra (V2.10, tik pardavėjui), taikyti: audinio grupė,
+// laisvas: nėra sąraše, t: paaiškinimas }; tinka ar neįrašytas — null
 function audinioNeatitikimas(tekstas, kolekcijos, grupe) {
     if (!tekstas) return null;
     const sarasas = audiniuSarasas(kolekcijos), a = atpazintiAudinioTeksta(originalusAudinys(tekstas, kolekcijos), sarasas)?.audinys;
     if (a && !a.kaina) return { nera: true, t: `${a.vardas} — ${a.grupe} gr.: kainos dar nėra.` };
+    const sk = !window.HOUMY_KLIENTO_REZIMAS && spalvosKlaida(tekstas, kolekcijos); // klientų puslapyje spalva laisva, kaip iki šiol
+    if (sk) return { spalva: true, t: sk.t };
     if (a) return a.grupe === grupe ? null : { taikyti: a.grupe, t: `${a.vardas} — ${a.grupe} gr., o kaina skaičiuojama pagal ${grupe} gr.` };
     if (sarasas.some((x) => `${audinioRaktas(tekstas)} `.startsWith(x.raktas + ' '))) return { t: 'Šio audinio grupė pas IWC ir Wersal skiriasi — patikrinkite grupę.' };
     return { laisvas: true, t: `${[...new Set(kolekcijos.map(audiniuGamintojas))].join(' ir ')} sąraše tokio audinio nėra — grupę pasirinkite patys.` };
 }
-// Prieš pasiūlymą klientui (PDF, nuoroda): 6–7 gr. audinys galėjo likti iš seno darbo — be kainos pasiūlymo nekuriame. (Į CRM perkelti galima: ten apie
-// grupę perspėja pati CRM, o užsakymo su sutarta kaina išdėstymą turi būti galima keisti.)
+// Prieš pasiūlymą klientui (PDF, nuoroda): 6–7 gr. audinys galėjo likti iš seno darbo — be kainos pasiūlymo nekuriame; V2.10: ir su Wersal spalva,
+// kurios nėra kortelėje. (Į CRM perkelti galima: ten apie grupę ir spalvą perspėja pati CRM, o užsakymo su sutarta kaina išdėstymą turi būti galima keisti.)
 function audinysBeKainos() {
     const n = audinioNeatitikimas(audinioTekstas(), baldoKolekcijos(), audinioGrupe());
     if (n?.nera) alert(`${n.t} Pasirinkite kitą audinį.`);
-    return !!n?.nera;
+    else if (n?.spalva) alert(n.t);
+    return !!(n?.nera || n?.spalva);
 }
 
 // Programiškai (ir po žmogaus pasirinkimo): tekstas visur vienodas, grupė — ne
@@ -1818,7 +1822,7 @@ function rodytiAudinioLaukus() {
 function patvirtintiAudini(tekstas, { taikyti = false, pasiulymoLange = false } = {}) {
     const a = dabartinisAudinys(tekstas);
     if (!a) return nustatytiAudinioTeksta(tekstas);
-    const { audinys, likutis } = a;
+    const { audinys } = a, likutis = kortelesKodas(tekstas, baldoKolekcijos()) || a.likutis; // V2.10: Wersal spalva — kaip kortelėje („Aragon 3“ → „03“)
     if (!audinys.kaina) {
         nustatytiAudinioTeksta('', `${audinys.vardas} — ${audinys.grupe} gr.: kainos dar nėra, pasirinkti negalima.`);
         if (pasiulymoLange) alert(audinioPranesimas); // kad iškart spaudžiant „Generuoti PDF“ pasiūlymas netyčia neliktų be audinio
@@ -1850,9 +1854,10 @@ function rodytiAudinioPastaba() {
     if (!document.activeElement?.closest('#audinio-laukai')) rodytiAudinioLaukus(); // pasikeitė baldas — gal ir gamintojas
     const tekstas = audinioTekstas(), n = audinioNeatitikimas(tekstas, baldoKolekcijos(), audinioGrupe());
     const pastaba = n ? n.t : audinioPranesimas, taikyti = n?.taikyti;
+    document.getElementById('audinio-nr')?.setAttribute('aria-invalid', String(!!n?.spalva)); // V2.10: tokios spalvos nėra — laukas raudonas
     vietos.forEach((d) => {
         d.hidden = !pastaba;
-        d.classList.toggle('demesio', !!(taikyti || n?.nera));
+        d.classList.toggle('demesio', !!(taikyti || n?.nera || n?.spalva));
         d.textContent = pastaba;
         const grazinti = !tekstas && grazintinasAudinys;
         if (!taikyti && !grazinti) return;
@@ -1920,9 +1925,56 @@ function rodytiAudinioPastaba() {
         } else if (e.key === 'Escape' && !sarasas.hidden) { e.stopPropagation(); uzdaryti(); rasyta = false; rodytiAudinioLaukus(); }
     });
     paieska.addEventListener('blur', () => { uzdaryti(); baigti(); });
-    nr.addEventListener('input', () => { rasyta = true; });
-    nr.addEventListener('blur', baigti);
-    nr.addEventListener('keydown', (e) => { if (e.key === 'Enter') nr.blur(); });
+    // V2.10: „Spalvos nr.“ — audiniui su gamintojo spalvų sąrašu (Wersal) siūlomos tik jo spalvos, laukelyje lieka numeris; kitiems (IWC) laukas
+    // laisvas, kaip iki šiol. Netinkamas kodas neištrinamas: laukas raudonas, pastaba, PDF ir nuoroda stabdomi (audinysBeKainos).
+    const spSarasas = document.getElementById('spalvu-sarasas');
+    let spRodomos = [], spZymeti = -1;
+    const spUzdaryti = () => { spSarasas.hidden = true; spZymeti = -1; nr.setAttribute('aria-expanded', 'false'); nr.removeAttribute('aria-activedescendant'); };
+    const spPazymeti = (i) => {
+        spZymeti = i;
+        Array.from(spSarasas.children).forEach((el, j) => el.setAttribute('aria-selected', String(j === i)));
+        const el = spSarasas.children[i];
+        if (el) { el.scrollIntoView({ block: 'nearest' }); nr.setAttribute('aria-activedescendant', el.id); } else nr.removeAttribute('aria-activedescendant');
+    };
+    const spRodyti = (visos) => {
+        const as = paieska.value.trim() ? audinioSpalvos(paieska.value.trim(), baldoKolekcijos()) : null;
+        spRodomos = !as ? [] : visos ? as.spalvos : spalvuPaieska(as.spalvos, nr.value);
+        spSarasas.replaceChildren(...spRodomos.map((s, i) => {
+            const d = document.createElement('div');
+            d.id = 'spalva-' + i;
+            d.setAttribute('role', 'option');
+            d.textContent = s.pav ? `${s.kodas} · ${s.pav}` : s.kodas;
+            return d;
+        }));
+        spSarasas.hidden = !spRodomos.length;
+        spSarasas.style.top = nr.offsetTop + nr.offsetHeight + 2 + 'px';
+        nr.setAttribute('aria-expanded', String(!!spRodomos.length));
+        const dabar = as && nr.value.trim() ? rastiSpalva(nr.value, as.spalvos) : null;
+        spPazymeti(dabar ? spRodomos.indexOf(dabar) : !visos && nr.value.trim() ? 0 : -1);
+    };
+    const spRinktis = (s) => {
+        if (!s) return;
+        nr.value = s.kodas;
+        rasyta = true;
+        spUzdaryti();
+        baigti();
+    };
+    nr.addEventListener('focus', () => { nr.select(); spRodyti(true); });
+    nr.addEventListener('click', () => { if (spSarasas.hidden) spRodyti(true); });
+    nr.addEventListener('input', () => { rasyta = true; spRodyti(false); });
+    nr.addEventListener('blur', () => { spUzdaryti(); baigti(); });
+    nr.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (spSarasas.hidden) { spRodyti(true); if (!spSarasas.hidden) e.preventDefault(); return; }
+            e.preventDefault();
+            const i = spZymeti + (e.key === 'ArrowDown' ? 1 : -1);
+            if (i >= 0 && i < spRodomos.length) spPazymeti(i);
+        } else if (e.key === 'Enter') {
+            if (!spSarasas.hidden && spZymeti >= 0) { e.preventDefault(); spRinktis(spRodomos[spZymeti]); } else nr.blur();
+        } else if (e.key === 'Escape' && !spSarasas.hidden) { e.stopPropagation(); spUzdaryti(); }
+    });
+    spSarasas.addEventListener('mousedown', (e) => e.preventDefault());
+    spSarasas.addEventListener('click', (e) => { const el = e.target.closest('[role="option"]'); if (el) spRinktis(spRodomos[Array.from(spSarasas.children).indexOf(el)]); });
     sarasas.addEventListener('mousedown', (e) => e.preventDefault()); // fokusas lieka lauke, kol pasirenkama
     sarasas.addEventListener('click', (e) => { const el = e.target.closest('[role="option"]'); if (el) rinktis(rodomi[Array.from(sarasas.children).indexOf(el)]); });
     // Pasiūlymo lange rašomas tas pats audinys
@@ -2972,7 +3024,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.09'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.10'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -5215,10 +5267,11 @@ async function generateMultiVariantPDF() {
     const netinka = selected.map((v) => {
         const kolekcijos = [...new Set(v.modules.map((m) => m.c))], g = Number(v.group || document.getElementById('fabric-group-select').value) || 1;
         const audinys = bendrasAudinys || v.audinys || '', n = audinioNeatitikimas(audinys, kolekcijos, g);
-        return n && { nera: n.nera, t: `• ${v.name}: ${n.laisvas ? `„${audinys}“ — ` : ''}${n.t}` };
+        return n && { nera: n.nera, spalva: n.spalva, t: `• ${v.name}: ${n.laisvas ? `„${audinys}“ — ` : ''}${n.t}` };
     }).filter(Boolean);
     const netinkaTekstas = netinka.map((x) => x.t).join('\n');
     if (netinka.some((x) => x.nera)) { alert(`Pasirinkite kitą audinį:\n${netinkaTekstas}`); return; }
+    if (netinka.some((x) => x.spalva)) { alert(`Pataisykite audinio spalvą:\n${netinkaTekstas}`); return; } // V2.10: tokios Wersal spalvos nėra
     if (netinka.length && !confirm(`Patikrinkite audinį ir kainos grupę:\n${netinkaTekstas}\n\nVis tiek kurti pasiūlymą?`)) return;
 
     let sharedClient = {
