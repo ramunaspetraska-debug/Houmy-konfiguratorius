@@ -180,6 +180,20 @@ const PREKIU_SOFOS = {
         'kaire': 'muto:ch15l,100,126.6,340,0,0!stks21,198.7,116.5,350,0,0!e15p,250.9,100,0,0,0',
         'desine': 'muto:e15l,100,100,0,0,0!stks21,209.2,116.5,10,0,0!ch15p,250.9,126.6,20,0,0',
     },
+    1275: { // PILLOVE — dvivietė sofa PILLOVE, 236 × 102 cm
+        '': 'pillove:al,100,100,0,0,0!es15,126,100,0,0,0!es15,218,100,0,0,0!ap,310,100,0,0,0',
+    },
+    1276: { // PILLOVE — trivietė sofa PILLOVE, 328 × 102 cm
+        '': 'pillove:al,100,100,0,0,0!es15,126,100,0,0,0!es15,218,100,0,0,0!es15,310,100,0,0,0!ap,402,100,0,0,0',
+    },
+    1278: { // PILLOVE — didelis kampas PILLOVE, 328 × 157 cm
+        'desine': 'pillove:al,100,100,0,0,0!es15,126,100,0,0,0!es15,218,100,0,0,0!ch15,310,100,0,0,0!bp,402,100,0,0,0',
+        'kaire': 'pillove:bl,100,100,0,0,0!ch15,126,100,0,0,0!es15,218,100,0,0,0!es15,310,100,0,0,0!ap,402,100,0,0,0',
+    },
+    1279: { // PILLOVE — kampas PILLOVE, 236 × 157 cm
+        'kaire': 'pillove:bl,100,100,0,0,0!ch15,126,100,0,0,0!es15,218,100,0,0,0!ap,310,100,0,0,0',
+        'desine': 'pillove:al,100,100,0,0,0!es15,126,100,0,0,0!ch15,218,100,0,0,0!bp,310,100,0,0,0',
+    },
     1098: { // STONE — kampas STONE M, 310 × 150 cm
         'kaire': 'stone:arm_b2_l,100,100,0,0,0!ch3,135,100,0,0,0!es3,215,100,0,0,0!arm_b1_p,375,100,0,0,0',
         'desine': 'stone:arm_b1_l,100,100,0,0,0!es3,135,100,0,0,0!ch3,295,100,0,0,0!arm_b2_p,375,100,0,0,0',
@@ -198,7 +212,7 @@ const PREKIU_SOFOS = {
 // Pavyzdinės sofos, kai renkamasi kolekcija: prekė su variantu arba sofos kodas (DESO ir MINT prekės programos dar neturi)
 const KOLEKCIJU_PAVYZDZIAI = {
     balmy: '1303|desine', cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', dizy: '732|kaire', dove: '1297|desine', dream: '709|kaire-275',
-    hola: '1172|kaire', lazy: '886|kaire', muto: '841|kaire', stone: '1098|kaire',
+    hola: '1172|kaire', lazy: '886|kaire', muto: '841|kaire', pillove: '1278|desine', stone: '1098|kaire',
     deso: 'deso:2l_a,100,100,0,0,0!c_a,288,100,0,0,0!otm1s_p_a,288,192,0,0,0', // DESO L, 280 × 218 cm
     mint: 'mint:chl,100,100,0,0,0!es15p,222,100,0,0,0', // kampas MINT, 244 × 175 cm
 };
