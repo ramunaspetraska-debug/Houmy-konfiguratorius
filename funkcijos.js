@@ -1814,14 +1814,18 @@ function irasytiAudini() {
 function rodytiAudinioLaukus() {
     const vardas = document.getElementById('audinio-paieska'), nr = document.getElementById('audinio-nr');
     if (!vardas) return;
-    const a = dabartinisAudinys();
+    // V2.10: sumaišytame IWC + DESO balde audinys, kurio grupė pas gamintojus skiriasi („Bellagio“, „Whisper“), grupės neturi, bet spalva atskiriama
+    const a = dabartinisAudinys() || audinioSpalvos(audinioTekstas(), baldoKolekcijos());
     vardas.value = a ? a.audinys.vardas : audinioTekstas();
     nr.value = a ? a.likutis : '';
 }
 // Žmogus baigė rašyti ar pasirinko iš sąrašo: atpažintas audinys — originaliu pavadinimu ir su savo grupe
 function patvirtintiAudini(tekstas, { taikyti = false, pasiulymoLange = false } = {}) {
     const a = dabartinisAudinys(tekstas);
-    if (!a) return nustatytiAudinioTeksta(tekstas);
+    if (!a) { // grupė nespėjama; Wersal spalvą vis tiek įrašome kaip kortelėje (V2.10)
+        const as = audinioSpalvos(tekstas, baldoKolekcijos());
+        return nustatytiAudinioTeksta(as ? as.audinys.vardas + (as.likutis ? ' ' + (kortelesKodas(tekstas, baldoKolekcijos()) || as.likutis) : '') : tekstas);
+    }
     const { audinys } = a, likutis = kortelesKodas(tekstas, baldoKolekcijos()) || a.likutis; // V2.10: Wersal spalva — kaip kortelėje („Aragon 3“ → „03“)
     if (!audinys.kaina) {
         nustatytiAudinioTeksta('', `${audinys.vardas} — ${audinys.grupe} gr.: kainos dar nėra, pasirinkti negalima.`);
@@ -1949,8 +1953,9 @@ function rodytiAudinioPastaba() {
         spSarasas.hidden = !spRodomos.length;
         spSarasas.style.top = nr.offsetTop + nr.offsetHeight + 2 + 'px';
         nr.setAttribute('aria-expanded', String(!!spRodomos.length));
+        // Pažymima tik tiksliai atitinkanti spalva: „Aragon 5“ + Enter neturi tyliai tapti „56“ (artimesnę pasirenka pats pardavėjas — ↓ ar paspaudęs)
         const dabar = as && nr.value.trim() ? rastiSpalva(nr.value, as.spalvos) : null;
-        spPazymeti(dabar ? spRodomos.indexOf(dabar) : !visos && nr.value.trim() ? 0 : -1);
+        spPazymeti(dabar ? spRodomos.indexOf(dabar) : -1);
     };
     const spRinktis = (s) => {
         if (!s) return;
