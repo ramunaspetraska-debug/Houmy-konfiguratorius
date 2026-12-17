@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- © 2026 MB „Praktiški baldai". Visos teisės saugomos. Žr. LICENSE failą. -->
+<!-- V2.08: baldo peržiūra klientui pagal nuorodą iš HOUMY laiško (CRM lib/perziura-3d.js): 3d.html?s=<išdėstymas>&m=342x302.
+     Dizainas ir tekstai — Codex (2026-12-17). Nuorodoje tik moduliai ir matmenys — jokių kliento duomenų, kainų ar laisvo teksto. Logika — 3d-puslapis.js. -->
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOUMY</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body { min-height: 100%; height: 100dvh; display: flex; flex-direction: column; background: #f3f2ef; color: #282c32; font: 14px/1.45 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+      [hidden] { display: none !important; }
+      a { color: inherit; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      a:focus-visible, button:focus-visible { outline: 3px solid #2582dc; outline-offset: 2px; border-radius: 4px; }
+      button { font: inherit; cursor: pointer; }
+      header, .pavadinimas, footer { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px; }
+      header { padding-top: 22px; }
+      header img { display: block; height: 22px; width: auto; }
+      .trumpai { display: none; }
+      .pavadinimas { padding-top: 22px; align-items: flex-start; }
+      h1 { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; }
+      .matmenys { margin: 4px 0 0; font-size: 15px; color: #5d6068; }
+      .perjungiklis { display: flex; gap: 2px; padding: 3px; background: #fff; border: 1px solid #d5dae0; border-radius: 9px; }
+      .perjungiklis button { width: 66px; height: 36px; padding: 0; border: 0; border-radius: 6px; background: #fff; color: #48515e; font-weight: 600; }
+      .perjungiklis button[aria-pressed="true"] { background: #5a3e8a; color: #fff; }
+      @media (hover: hover) { .perjungiklis button:not([aria-pressed="true"]):hover { background: #f2eff7; } }
+      main { position: relative; flex: 1 1 auto; min-height: 0; }
+      #vaizdas-3d, #vaizdas-2d { position: absolute; inset: 0; }
+      #vaizdas-2d svg { display: block; width: 100%; height: 100%; }
+      #vaizdas-2d .modulis * { vector-effect: non-scaling-stroke; }
+      .busena { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; font-size: 15px; color: #42434a; }
+      .busena p { margin: 0; max-width: 420px; }
+      .busena .krauna::before { content: ''; display: block; width: 22px; height: 22px; margin: 0 auto 12px; border-radius: 50%; border: 3px solid #dfdae6; border-top-color: #5a3e8a; animation: sukasi .9s linear infinite; }
+      @keyframes sukasi { to { transform: rotate(360deg); } }
+      .busena .mygtukai { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+      .busena button, .busena .mygtukas { min-height: 42px; padding: 9px 16px; border: 1px solid #5a3e8a; border-radius: 6px; background: #5a3e8a; color: #fff; font-weight: 600; }
+      .busena button + button { background: #fff; color: #5a3e8a; }
+      .valdymas { position: absolute; right: 28px; bottom: 10px; display: flex; gap: 6px; }
+      .valdymas button { width: 42px; height: 42px; padding: 0; border: 1px solid #d5dae0; border-radius: 8px; background: #fff; color: #48515e; font-size: 20px; line-height: 1; }
+      @media (hover: hover) { .valdymas button:hover { background: #f2eff7; } }
+      .pastabos { flex: 0 0 auto; min-height: 20px; margin: 10px 28px 0; font-size: 13px; color: #5d6068; }
+      footer { padding-top: 14px; padding-bottom: 18px; font-size: 13px; color: #48515e; }
+      @media (max-width: 640px) {
+        header, .pavadinimas, footer { padding-left: 16px; padding-right: 16px; }
+        header { padding-top: 16px; }
+        header img { height: 19px; }
+        .pilnai { display: none; }
+        .trumpai { display: inline; }
+        .pavadinimas { flex-direction: column; gap: 14px; padding-top: 18px; }
+        h1 { font-size: 19px; }
+        .perjungiklis { align-self: center; }
+        .perjungiklis button { height: 40px; }
+        .valdymas { right: 16px; }
+        .pastabos { margin: 10px 16px 0; }
+        footer { padding-bottom: 14px; }
+      }
+      @media (max-height: 480px) { /* telefonas paguldytas */
+        header { padding-top: 8px; }
+        .pavadinimas { flex-direction: row; padding-top: 6px; gap: 12px; }
+        h1 { font-size: 16px; } .matmenys { margin: 0; font-size: 13px; }
+        .perjungiklis button { height: 32px; }
+        .pastabos { margin-top: 4px; font-size: 12px; }
+        footer { padding-top: 4px; padding-bottom: 6px; }
+      }
+      @media (prefers-reduced-motion: reduce) { .busena .krauna::before { animation: none; } }
+    </style>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+    </script>
+</head>
+<body>
+    <header>
+        <a href="https://houmy.lt" aria-label="HOUMY"><img src="img/houmy-logo.svg" alt="HOUMY"></a>
+        <a href="tel:+37067504607" aria-label="Skambinti +370 675 04607"><span class="pilnai">+370 675 04607</span><span class="trumpai">Skambinti</span></a>
+    </header>
+    <div class="pavadinimas" id="pavadinimas" hidden>
+        <div><h1></h1><p class="matmenys"></p></div>
+        <div class="perjungiklis" role="group" aria-label="Baldo vaizdas">
+            <button type="button" id="rodyti-2d" aria-label="2D brėžinys" aria-pressed="false">2D</button>
+            <button type="button" id="rodyti-3d" aria-label="3D peržiūra" aria-pressed="true">3D</button>
+        </div>
+    </div>
+    <main>
+        <div id="vaizdas-3d" hidden></div>
+        <div id="vaizdas-2d" hidden></div>
+        <div class="valdymas" id="valdymas" hidden>
+            <button type="button" data-kas="pradzia" aria-label="Atkurti pradinį vaizdą" title="Atkurti pradinį vaizdą">↺</button>
+            <button type="button" data-kas="toliau" aria-label="Atitolinti" title="Atitolinti">−</button>
+            <button type="button" data-kas="arciau" aria-label="Priartinti" title="Priartinti">+</button>
+        </div>
+        <div class="busena" id="busena" role="status"><noscript><p>Ši naršyklė nepalaiko 3D peržiūros.</p></noscript></div>
+    </main>
+    <p class="pastabos" id="pastabos"></p>
+    <footer><a href="mailto:info@houmy.lt">info@houmy.lt</a><a href="https://houmy.lt">houmy.lt</a></footer>
+
+    <script src="duomenys.js"></script>
+    <script src="3d-puslapis.js"></script>
+</body>
+</html>

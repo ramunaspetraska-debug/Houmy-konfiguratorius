@@ -539,7 +539,8 @@ function uzdaryti3D() {
 // ---------- Kliento pasiūlymo puslapis (?proposal=, firebase-init.js) ----------
 // 3D rodomas ten pat, kur 2D brėžinys: tik sukamas baldas, be juostos, mygtukų ir kojelių keitimo; kampas naršyklėje neįsimenamas.
 // Krovimo, klaidos ir pastabų užrašus rodo pats puslapis. Nepavykus — meta klaidą, kviesti galima dar kartą.
-async function paruostiPasiulymo3D(vieta, spalva) {
+// V2.08: visi — moduliai iš nuorodos (3d.html; tie patys laukai kaip lauko_moduliai, miegama dalis jau suskleista); nenurodyti — iš darbo lauko.
+async function paruostiPasiulymo3D(vieta, spalva, visi = lauko_moduliai()) {
     pasiulymoSpalva = String(spalva || '');
     if (!langas) {
         kurtiLanga();
@@ -549,7 +550,6 @@ async function paruostiPasiulymo3D(vieta, spalva) {
         langas.setAttribute('aria-label', 'Baldo 3D vaizdas');
         vieta.appendChild(langas);
     }
-    const visi = lauko_moduliai();
     try { await paruostiSofa(visi); } catch (e) {
         if (!renderer && drobe) drobe.remove(); // WebGL nepavyko — kitas bandymas sukuria naują drobę
         throw e;
@@ -559,6 +559,10 @@ async function paruostiPasiulymo3D(vieta, spalva) {
         pagalves.length ? pagalviuZodis(pagalves) + ' nerodomos.' : '',
         visi.some((m) => m.isskleistas) ? 'Miegama dalis parodyta suskleista.' : ''].filter(Boolean);
 }
+
+// V2.08: 3d.html mygtukai „+" (1), „−" (-1) ir „↺"
+function artintiPasiulymo3D(kryptis) { artinimas -= kryptis * 0.25; }
+function atkurtiPasiulymo3D() { if (sofa) ikadruoti(); }
 
 let kadroDydis = null; // { w, h } — kokiam dydžiui pritaikytas atstumas; null — dar nerodyta
 function rodytiPasiulymo3D(rodyti) {
@@ -1783,6 +1787,6 @@ function issaugotiTikroviska() {
 
 // Kraunama tik paspaudus „3D" arba pažymėjus „Pridėti 3D vaizdą" (funkcijos.js: ikelti3D()),
 // kad Three.js nelėtintų konfigūratoriaus.
-export { atidaryti3D, uzdaryti3D, ar3DGalimas, pasiulymoVaizdas3D, pasiulymoVaizdasBlender, pasiulymoEiga, atpazintiAudini, tikroviskoVaizdoAprasas, tikroviskoAplinka, tikroviskoTrukme, ijungtiInterjera, paruostiPasiulymo3D, rodytiPasiulymo3D };
+export { atidaryti3D, uzdaryti3D, ar3DGalimas, pasiulymoVaizdas3D, pasiulymoVaizdasBlender, pasiulymoEiga, atpazintiAudini, tikroviskoVaizdoAprasas, tikroviskoAplinka, tikroviskoTrukme, ijungtiInterjera, paruostiPasiulymo3D, rodytiPasiulymo3D, artintiPasiulymo3D, atkurtiPasiulymo3D };
 window.atidaryti3D = atidaryti3D;
 window.uzdaryti3D = uzdaryti3D;

@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.07 (MUTO staliukai STKS jungiasi kampu)";
+const APP_VERSION = "V2.08 (baldo 3D peržiūra klientui iš laiško)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
