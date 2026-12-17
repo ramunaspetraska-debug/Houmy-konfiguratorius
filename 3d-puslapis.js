@@ -51,7 +51,7 @@ function skaitytiNuoroda(paieska) {
             }
             const d = /^([^,]+),(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(-?\d{1,4}),([01]),\d$/.exec(irasas);
             const b = d && rawModels[c].find((x) => x.id === d[1]);
-            if (!b) return null;
+            if (!b || !MODELIAI_3D[c]?.[b.id]) return null; // V2.09: modulis be 3D modelio (BALMY) — nepilno baldo nerodome
             const l = Number(d[2]), t = Number(d[3]), kampas = ((Number(d[4]) % 360) + 360) % 360, isskleistas = d[5] === '1' && !!b.expandable;
             const w = isskleistas ? b.expW : b.w, h = isskleistas ? b.expH : b.h;
             // Išskleisto (miegama dalis) modulio atlošas lieka vietoje — suskleisto centras kaip 3d-perziura.js suskleisti()

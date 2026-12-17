@@ -46,8 +46,15 @@ test("nukirpta, pakeista ar svetima nuoroda negalioja", () => {
     for (const x of ["", "?s=abc&m=342x120", `?s=${encodeURIComponent(btoa_(DIZY))}&m=342x120`, nuoroda(DIZY, "342x302"), nuoroda(DIZY, "0x120"), nuoroda(DIZY + "!nera,0,0,0,0,0", "342x120"), nuoroda(DIZY + "!<img src=x>", "342x120"),
         nuoroda("constructor:a,0,0,0,0,0", "10x10"), nuoroda("dizy:es15,0,0,0,0", "91x110"), nuoroda("dizy:kojos_juodos", "91x110")]) assert.equal(skaitytiNuoroda(x), null, x);
 });
-test("kiekvienas modulis turi 3D modelį ir rodomas vienas", () => {
+// V2.09: BALMY 3D modelių dar neturi — CRM jai nuorodos nekuria (lib/moduliu-kodai.js BE_3D sudaromas iš MODELIAI_3D), o puslapis tokios neatveria.
+// Atsiradus BALMY modeliams, šią išimtį reikia pašalinti (tada bandymas primins).
+test("kiekvienas modulis turi 3D modelį ir rodomas vienas; be modelių — tik visa BALMY kolekcija", () => {
     for (const [c, sar] of Object.entries(rawModels)) for (const m of sar) {
+        if (c === "balmy") { // ir rankomis sudaryta nuoroda su BALMY moduliu neatveriama
+            assert.ok(!MODELIAI_3D[c], "BALMY jau turi 3D — pašalinkite išimtį");
+            assert.equal(skaitytiNuoroda(nuoroda(`${c}:${m.id},0,0,0,0,0`, `${Math.round(m.w)}x${Math.round(m.h)}`)), null, `${c} ${m.id}`);
+            continue;
+        }
         assert.ok(MODELIAI_3D[c]?.[m.id], `${c} ${m.id} — nėra 3D modelio`);
         const d = skaitytiNuoroda(nuoroda(`${c}:${m.id},0,0,0,0,0`, `${Math.round(m.w)}x${Math.round(m.h)}`));
         assert.ok(d && d.moduliai.length === 1, `${c} ${m.id}`);

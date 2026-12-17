@@ -483,9 +483,10 @@ async function atidaryti3D() {
     const su3d = visi.filter((m) => MODELIAI[m.c]?.[m.id]);
     const be3d = visi.filter((m) => !MODELIAI[m.c]?.[m.id]);
     if (!su3d.length) {
-        busena(visi.length
-            ? 'Šie moduliai 3D vaizdo dar neturi: ' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '.'
-            : 'Darbo lauke nėra modulių. Sudėliokite baldą ir spauskite „3D“.');
+        const kolekcijos = [...new Set(be3d.map((m) => m.c))]; // visa kolekcija be 3D (BALMY) — trumpas pranešimas
+        busena(!visi.length ? 'Darbo lauke nėra modulių. Sudėliokite baldą ir spauskite „3D“.'
+            : kolekcijos.length === 1 && !MODELIAI[kolekcijos[0]] ? String(kolekcijos[0]).toUpperCase() + ' kolekcijos 3D vaizdo dar nėra.'
+            : 'Šie moduliai 3D vaizdo dar neturi: ' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '.');
         return;
     }
     if (kraunama) return;

@@ -19,15 +19,15 @@
     if (window.houmyParduotuvei) return;
     window.houmyParduotuvei = true;
 
-    // Lentelės PREKES sofos, patikrintos 2026-12-16 (869 — 2026-12-17).
-    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1242, 1251, 1098, 1099, 1100, 1077, 1078, 1079, 1289, 882, 886, 841, 842, 847, 848, 869, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173, 1281, 1292, 1293, 1294, 1297, 1298, 1299, 1300];
+    // Lentelės PREKES sofos, patikrintos 2026-12-16 (869 ir BALMY 1301–1304 — 2026-12-17).
+    const RODYTI = [713, 732, 1181, 1182, 1183, 1184, 1241, 1242, 1251, 1098, 1099, 1100, 1077, 1078, 1079, 1289, 882, 886, 841, 842, 847, 848, 869, 708, 714, 709, 710, 715, 1158, 1159, 1172, 1173, 1281, 1292, 1293, 1294, 1297, 1298, 1299, 1300, 1301, 1302, 1303, 1304];
 
     const PROGRAMA = 'https://konfiguratorius.houmy.lt/klientams.html';
     // PrestaShop prekės numeris → kolekcija. Sofų sudėtys — prekes.js (ar sutampa, tikrina testai/prekes.test.js)
     const PREKES = {
         dizy: [713, 732], core: [1181, 1182, 1183, 1184, 1241, 1242, 1251], stone: [1098, 1099, 1100], cloud: [1077, 1078, 1079, 1289],
         lazy: [882, 886], muto: [841, 842, 847, 848, 869], cushy: [708, 714], dream: [709, 710, 715], hola: [1158, 1159, 1172, 1173],
-        dove: [1281, 1292, 1293, 1294, 1297, 1298, 1299, 1300],
+        dove: [1281, 1292, 1293, 1294, 1297, 1298, 1299, 1300], balmy: [1301, 1302, 1303, 1304],
     };
     const KATEGORIJA = 41; // „Moduliniai baldai“
     // Kolekcija → jos nuotrauka parduotuvėje (tvarka — kaip rodoma)
@@ -38,6 +38,7 @@
         cushy: '7824-large_default/modulinis-minkstas-kampas-cushy.jpg', dream: '7916-large_default/minkstas-kampas-dream.jpg',
         hola: '13469-large_default/minkstas-kampas-hola.jpg', mint: '7878-large_default/minkstas-kampas-mint.jpg',
         deso: '849-large_default/minkstas-kampas-deso-l.jpg', dove: '15325-large_default/modulinis-kampas-dove-su-porankiu.jpg',
+        balmy: '15416-large_default/modulinis-kampas-balmy.jpg',
     };
     // Prekės pasirinkimai (PrestaShop požymio reikšmė → varianto dalis prekes.js raktuose)
     const POZYMIAI = {

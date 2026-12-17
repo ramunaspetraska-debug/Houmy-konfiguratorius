@@ -54,6 +54,20 @@
         }
     }
 
+    // --- 3D mygtukas: kolekcijai be 3D modelių (BALMY) jis nerodomas. Jei darbo lauke yra modulių su 3D — rodomas ---
+    const btn3d = document.getElementById('btn-3d');
+    if (btn3d && typeof MODELIAI_3D !== 'undefined') {
+        const lapas3d = document.getElementById('canvas-area');
+        const rodyti3d = () => {
+            const ant = Array.from(lapas3d.querySelectorAll('.canvas-module'));
+            const yra = ant.length ? ant.some(m => MODELIAI_3D[m.dataset.collection]?.[m.dataset.id]) : !!MODELIAI_3D[kolekcijosSelect.value];
+            btn3d.style.display = yra ? '' : 'none';
+        };
+        new MutationObserver(rodyti3d).observe(lapas3d, { childList: true });
+        kolekcijosSelect.addEventListener('change', rodyti3d);
+        rodyti3d();
+    }
+
     // --- 2. Audinio grupė: visada bazinė, pasirinkimas paslepiamas ---
     const grupesSelect = document.getElementById('fabric-group-select');
     grupesSelect.value = '1';

@@ -20,6 +20,20 @@
 // Gale — pagalvėlės (tik ID, katalogo tvarka): LAZY parduodama su P1 + 2 × P2 + P3 + voleliu, jos įskaičiuotos į parduotuvės kainą.
 // Sudėtys surinktos pagal prekių aprašymus, matmenys sutikrinti su prekių savybėmis (2026-12-16).
 const PREKIU_SOFOS = {
+    1301: { // BALMY — dvivietė sofa BALMY, 230 × 112 cm
+        '': 'balmy:es15l,100,100,0,0,0!es15p,215,100,0,0,0',
+    },
+    1302: { // BALMY — trivietė sofa BALMY, 321 × 112 cm
+        '': 'balmy:es15l,100,100,0,0,0!es15,215,100,0,0,0!es15p,306,100,0,0,0',
+    },
+    1303: { // BALMY — kampas BALMY, 344 × 237 cm
+        'desine': 'balmy:es15l,100,100,0,0,0!es15,215,100,0,0,0!ensp,306,100,0,0,0!es15p,330.5,223.5,90,0,0',
+        'kaire': 'balmy:ensl,100,100,0,0,0!es15,238,100,0,0,0!es15p,329,100,0,0,0!es15l,98.5,223.5,270,0,0',
+    },
+    1304: { // BALMY — didelis kampas BALMY, 344 × 328 cm
+        'desine': 'balmy:es15l,100,100,0,0,0!es15,215,100,0,0,0!ensp,306,100,0,0,0!es15,342.5,211.5,90,0,0!es15p,330.5,314.5,90,0,0',
+        'kaire': 'balmy:ensl,100,100,0,0,0!es15,238,100,0,0,0!es15p,329,100,0,0,0!es15,110.5,211.5,270,0,0!es15l,98.5,314.5,270,0,0',
+    },
     1077: { // CLOUD — kampas CLOUD M, 340 × 150 cm
         'kaire': 'cloud:bl,100,100,0,0,0!ch4,135,100,0,0,0!e15,225,100,0,0,0!e15,315,100,0,0,0!bp,405,100,0,0,0',
         'desine': 'cloud:bl,100,100,0,0,0!e15,135,100,0,0,0!e15,225,100,0,0,0!ch4,315,100,0,0,0!bp,405,100,0,0,0',
@@ -183,7 +197,7 @@ const PREKIU_SOFOS = {
 
 // Pavyzdinės sofos, kai renkamasi kolekcija: prekė su variantu arba sofos kodas (DESO ir MINT prekės programos dar neturi)
 const KOLEKCIJU_PAVYZDZIAI = {
-    cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', dizy: '732|kaire', dove: '1297|desine', dream: '709|kaire-275',
+    balmy: '1303|desine', cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', dizy: '732|kaire', dove: '1297|desine', dream: '709|kaire-275',
     hola: '1172|kaire', lazy: '886|kaire', muto: '841|kaire', stone: '1098|kaire',
     deso: 'deso:2l_a,100,100,0,0,0!c_a,288,100,0,0,0!otm1s_p_a,288,192,0,0,0', // DESO L, 280 × 218 cm
     mint: 'mint:chl,100,100,0,0,0!es15p,222,100,0,0,0', // kampas MINT, 244 × 175 cm
