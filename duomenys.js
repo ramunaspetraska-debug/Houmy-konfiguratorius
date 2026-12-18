@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.13 (CRM: kainos visoms audinio grupėms)";
+const APP_VERSION = "V2.14 (DESO: Susikurk savo sofą prie 5 prekių)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

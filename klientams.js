@@ -68,9 +68,25 @@
         rodyti3d();
     }
 
-    // --- 2. Audinio grupė: visada bazinė, pasirinkimas paslepiamas ---
+    // --- 2. Audinio grupė: bazinė (I gr.), pasirinkimas paslepiamas. Kitokia grupė (DESO L parduodamas tik II gr. audiniu) —
+    //        tik kartu su ta sofa, kuriai ji priklauso:
+    //        a) houmy.lt prekė — jos grupė (prekes.js PREKIU_GRUPES);
+    //        b) nuoroda su ?g= arba atkurtas kliento darbas su grupe — lauke jau nustatė funkcijos.js (adresą jis išvalo);
+    //        c) perkrautas puslapis be nuorodos, prekės ir pavyzdžio — sofa iš naršyklės atminties, todėl ir jos grupė iš atminties;
+    //        kitaip (naujas ar pavyzdinis derinys) — I gr. Grupė įrašoma kiekvieną kartą, kad atmintyje ji atitiktų paskutinę sofą. ---
     const grupesSelect = document.getElementById('fabric-group-select');
-    grupesSelect.value = '1';
+    const vt = typeof klientoVieta !== 'undefined' ? klientoVieta : null;
+    const kitaGrupe = (g) => ['2', '3', '4', '5'].includes(String(g));
+    let grupe = '1';
+    if (vt && vt.preke && vt.pradine) grupe = String(vt.grupe || 1);
+    else if (kitaGrupe(grupesSelect.value)) grupe = grupesSelect.value;
+    else if (vt && !vt.nuoroda && !vt.atkurta && !vt.pavyzdys && document.querySelector('.canvas-module')
+        && typeof isimintaGrupe === 'function' && kitaGrupe(isimintaGrupe())) grupe = isimintaGrupe();
+    if (grupesSelect.value !== grupe) {
+        grupesSelect.value = grupe;
+        grupesSelect.dispatchEvent(new Event('change')); // kainos perskaičiuojamos pagal naują grupę
+    }
+    if (typeof irasytiGrupe === 'function') irasytiGrupe();
     grupesSelect.style.display = 'none';
 
     // Antraštės „Kolekcija:" ir „Audinio grupė:" paslepiamos visada
@@ -183,6 +199,9 @@ function pilnoEkranoNuoroda() {
         // encodeURIComponent BŪTINAS: base64 gali turėti +/= simbolius,
         // kurie be kodavimo URL'e virstų tarpais ir sugadintų atkūrimą.
         url += '&s=' + encodeURIComponent(derinioKodas()) + spalvosDalis();
+        // Ne I audinio grupė (houmy.lt prekė, parduodama brangesnės grupės audiniu) — nuoroda atsidaro su ta pačia kaina
+        const grupe = document.getElementById('fabric-group-select').value;
+        if (['2', '3', '4', '5'].includes(grupe)) url += '&g=' + grupe;
     }
     // Kambarys keliauja kartu su dėlione
     if (typeof kambarys !== 'undefined' && kambarys) {
@@ -374,7 +393,7 @@ async function siustiUzklausa(btn) {
             breakdown: pilnas.breakdown,
             total: pilnas.total,
             finalTotal: pilnas.total,
-            fabricGroup: '1',
+            fabricGroup: document.getElementById('fabric-group-select').value || '1', // ta pati, kuria skaičiuota suma
             fabricColor: pilnas.fabricColor
         };
 

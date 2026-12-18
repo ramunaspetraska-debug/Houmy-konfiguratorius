@@ -91,6 +91,26 @@ const PREKIU_SOFOS = {
     714: { // CUSHY — sofa CUSHY, 232 × 102 cm
         '': 'cushy:es15l,100,100,0,0,0!es15p,216,100,0,0,0',
     },
+    // DESO (Wersal CANDELO 70): sudėtys — pagal gamintojo brėžinius prekių nuotraukose. Kampo pusė — kur šezlongas, t. y. giliausias modulis
+    // (kaip CRM): mini ir XL — OTM, L — OTM1S. Kampinio C A atlošas — į išorę: kairėje gale 0°, dešinėje 90°.
+    44: { // DESO — kampas DESO mini, 308 × 172 cm
+        'kaire': 'deso:otm_l_a,100,100,0,0,0!1bb_a,220,100,0,0,0!1p_a,300,100,0,0,0',
+        'desine': 'deso:1l_a,100,100,0,0,0!1bb_a,207,100,0,0,0!otm_p_a,287,100,0,0,0',
+    },
+    119: { // DESO — sofa DESO, 214 × 102 cm
+        '': 'deso:1l_a,100,100,0,0,0!1p_a,207,100,0,0,0',
+    },
+    120: { // DESO — kampas DESO L, 280 × 218 cm
+        'desine': 'deso:2l_a,100,100,0,0,0!c_a,288,100,90,0,0!otm1s_p_a,288,192,0,0,0',
+        'kaire': 'deso:c_a,100,100,0,0,0!2p_a,192,100,0,0,0!otm1s_l_a,100,192,0,0,0',
+    },
+    180: { // DESO — kampas DESO XL, 372 × 218 cm
+        'kaire': 'deso:otm_l_a,100,100,0,0,0!2bb_a,220,100,0,0,0!c_a,380,100,90,0,0!otm1s_p_a,380,192,0,0,0',
+        'desine': 'deso:c_a,100,100,0,0,0!2bb_a,192,100,0,0,0!otm_p_a,352,100,0,0,0!otm1s_l_a,100,192,0,0,0',
+    },
+    1039: { // DESO — sofa DESO L, 296 × 102 cm
+        '': 'deso:2l_a,100,100,0,0,0!1p_a,288,100,0,0,0',
+    },
     713: { // DIZY — kampas DIZY M, 321 × 165 cm
         'kaire': 'dizy:ch15l,100,100,0,0,0!es15,215,100,0,0,0!es15p,306,100,0,0,0',
         'desine': 'dizy:es15l,100,100,0,0,0!es15,215,100,0,0,0!ch15p,306,100,0,0,0',
@@ -209,11 +229,10 @@ const PREKIU_SOFOS = {
     },
 };
 
-// Pavyzdinės sofos, kai renkamasi kolekcija: prekė su variantu arba sofos kodas (DESO ir MINT prekės programos dar neturi)
+// Pavyzdinės sofos, kai renkamasi kolekcija: prekė su variantu arba sofos kodas (MINT prekės programos dar neturi)
 const KOLEKCIJU_PAVYZDZIAI = {
-    balmy: '1303|desine', cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', dizy: '732|kaire', dove: '1297|desine', dream: '709|kaire-275',
-    hola: '1172|kaire', lazy: '886|kaire', muto: '841|kaire', pillove: '1278|desine', stone: '1098|kaire',
-    deso: 'deso:2l_a,100,100,0,0,0!c_a,288,100,0,0,0!otm1s_p_a,288,192,0,0,0', // DESO L, 280 × 218 cm
+    balmy: '1303|desine', cloud: '1077|kaire', core: '1184|be', cushy: '708|kaire', deso: '120|desine', dizy: '732|kaire', dove: '1297|desine',
+    dream: '709|kaire-275', hola: '1172|kaire', lazy: '886|kaire', muto: '841|kaire', pillove: '1278|desine', stone: '1098|kaire',
     mint: 'mint:chl,100,100,0,0,0!es15p,222,100,0,0,0', // kampas MINT, 244 × 175 cm
 };
 
@@ -229,10 +248,36 @@ function kolekcijosPavyzdys(kolekcija) {
     return p.includes(':') ? p : prekesSofa(...p.split('|'));
 }
 
+// Audinio grupė, kuria atidaroma prekės sofa (be įrašo — I gr.): tik prekės, kurias houmy.lt parduoda vien brangesnės grupės audiniu,
+// kad kaina programoje sutaptų su parduotuve. Ar sutampa su houmy.lt audiniais — tikrina kainų sargas (irankiai/kainu-sargas.mjs).
+const PREKIU_GRUPES = {
+    120: 2, // DESO L — houmy.lt tik „Loop“ (Wersal II gr.)
+};
+function prekesGrupe(preke) {
+    return Object.prototype.hasOwnProperty.call(PREKIU_GRUPES, preke) ? PREKIU_GRUPES[preke] : 1;
+}
+
 // --- Kliento darbas prie kiekvienos prekės atskirai ---
 const KLIENTO_DARBAI = 'houmyKlientoDarbai', KLIENTO_DARBU_RIBA = 20;
 const SOFOS_KODO_FORMA = /^[a-z]+:[\w,.!-]+$/;
-let klientoVieta = null; // { raktas, pradine, preke, pavyzdys, irasyta } — kas atidaryta šiame puslapyje
+let klientoVieta = null; // { raktas, pradine, preke, pavyzdys, grupe, nuoroda, atkurta, irasyta } — kas atidaryta šiame puslapyje
+const KLIENTO_GRUPES = ['2', '3', '4', '5']; // ne bazinė audinio grupė (I gr. neįrašoma)
+
+// Iš nuorodos atidaryta sofa šiame naršyklės skirtuke (sessionStorage): perkrovus puslapį rodoma ji, o ne ankstesnis tos pačios vietos
+// kliento darbas — jis lieka naršyklės atmintyje nepakeistas, kol klientas nuorodos sofos nepakeičia (Codex peržiūra, V2.13).
+const KLIENTO_SKIRTUKAS = 'houmyKlientoSkirtukas';
+function skirtukoSofa(raktas) {
+    try {
+        const d = JSON.parse(sessionStorage.getItem(KLIENTO_SKIRTUKAS) || 'null');
+        return d && d.raktas === raktas && SOFOS_KODO_FORMA.test(d.s) ? d : null;
+    } catch (e) { return null; }
+}
+function irasytiSkirtukoSofa(raktas, s, spalva, g) {
+    try {
+        if (s && SOFOS_KODO_FORMA.test(s)) sessionStorage.setItem(KLIENTO_SKIRTUKAS, JSON.stringify(g ? { raktas, s, spalva, g } : { raktas, s, spalva }));
+        else sessionStorage.removeItem(KLIENTO_SKIRTUKAS);
+    } catch (e) {} // skirtuko atmintis neleidžiama — kaip iki šiol
+}
 
 function klientoDarbai() {
     try {
@@ -241,8 +286,13 @@ function klientoDarbai() {
     } catch (e) { return {}; }
 }
 
+// Kliento audinio grupė ('' — bazinė I): ji keliauja kartu su sofa, kad perkrovus puslapį kaina nepasikeistų (DESO L — II gr.)
+function klientoGrupe() {
+    const el = typeof document.getElementById === 'function' ? document.getElementById('fabric-group-select') : null;
+    return el && KLIENTO_GRUPES.includes(String(el.value)) ? String(el.value) : '';
+}
 function klientoSofa() {
-    return { s: document.querySelector('.canvas-module') ? atob(derinioKodas()) : '', spalva: derinioSpalva().slice(1) };
+    return { s: document.querySelector('.canvas-module') ? atob(derinioKodas()) : '', spalva: derinioSpalva().slice(1), g: klientoGrupe() };
 }
 // Puslapiui užsikrovus (klientams.js): nuo čia žinoma, ar klientas ką nors pakeitė
 function pazymetiKlientoPradzia() {
@@ -255,11 +305,12 @@ function pazymetiKlientoPradzia() {
 function issaugotiKlientoDarba() {
     if (!klientoVieta || klientoVieta.irasyta === undefined) return;
     try {
-        const { s, spalva } = klientoSofa(), dabar = JSON.stringify({ s, spalva });
+        const { s, spalva, g } = klientoSofa(), dabar = JSON.stringify({ s, spalva, g });
         if (dabar === klientoVieta.irasyta) return;
+        if (skirtukoSofa(klientoVieta.raktas)) irasytiSkirtukoSofa(klientoVieta.raktas, s, spalva, g); // nuorodos sofa pakeista — skirtuke ir ji
         const darbai = klientoDarbai();
         if (!s || (s === klientoVieta.pradine && !spalva)) delete darbai[klientoVieta.raktas];
-        else darbai[klientoVieta.raktas] = { s, spalva, t: Date.now() };
+        else darbai[klientoVieta.raktas] = g ? { s, spalva, g, t: Date.now() } : { s, spalva, t: Date.now() };
         Object.keys(darbai).sort((a, b) => (darbai[b].t || 0) - (darbai[a].t || 0)).slice(KLIENTO_DARBU_RIBA).forEach((r) => delete darbai[r]);
         localStorage.setItem(KLIENTO_DARBAI, JSON.stringify(darbai));
         klientoVieta.irasyta = dabar;
@@ -275,17 +326,26 @@ function issaugotiKlientoDarba() {
     if (!Object.prototype.hasOwnProperty.call(rawModels, kolekcija)) return; // be kolekcijos — laisvas pasirinkimas, kaip iki šiol
     const pavyzdys = !preke && q.has('pavyzdys');
     if (pavyzdys) pradine = kolekcijosPavyzdys(kolekcija);
-    klientoVieta = { raktas: preke ? `p${preke}|${v}` : `k|${kolekcija}`, pradine, preke, pavyzdys };
+    klientoVieta = { raktas: preke ? `p${preke}|${v}` : `k|${kolekcija}`, pradine, preke, pavyzdys, grupe: preke && pradine ? prekesGrupe(preke) : 1,
+        nuoroda: q.has('s'), atkurta: false };
     window.addEventListener('pagehide', issaugotiKlientoDarba);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') issaugotiKlientoDarba(); });
-    if (q.has('s')) return; // atsiųsta nuoroda visada svarbesnė
+    if (q.has('s')) { // atsiųsta nuoroda visada svarbesnė; šiame skirtuke ji lieka ir perkrovus puslapį
+        let s = '';
+        try { s = atob(q.get('s')); } catch (e) {}
+        const spalva = /^[0-9a-f]{6}$/i.test(q.get('spalva') || '') ? q.get('spalva').toLowerCase() : '';
+        irasytiSkirtukoSofa(klientoVieta.raktas, s, spalva, KLIENTO_GRUPES.includes(q.get('g')) ? q.get('g') : '');
+        return;
+    }
 
-    const darbas = klientoDarbai()[klientoVieta.raktas];
+    const darbas = skirtukoSofa(klientoVieta.raktas) || klientoDarbai()[klientoVieta.raktas];
     const savas = darbas && SOFOS_KODO_FORMA.test(darbas.s) && darbas.s.startsWith(kolekcija + ':');
     q.set('kolekcija', kolekcija);
     if (savas || pradine) {
         q.set('s', btoa(savas ? darbas.s : pradine));
         if (savas && /^[0-9a-f]{6}$/.test(darbas.spalva)) q.set('spalva', darbas.spalva);
+        if (savas && KLIENTO_GRUPES.includes(String(darbas.g))) q.set('g', String(darbas.g)); // funkcijos.js pritaiko kaip nuorodos grupę
+        klientoVieta.atkurta = !!savas;
     } else if (preke) {
         try { localStorage.setItem(atmintiesRaktas('sofaState'), '[]'); } catch (e) {} // prekė be sudėties — nerodom kitos prekės sofos
     }
