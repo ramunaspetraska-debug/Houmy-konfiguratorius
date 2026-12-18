@@ -1,5 +1,5 @@
 {
- "versija": "2.12",
+ "versija": "2.13",
  "reikia": 1,
  "failai": {
   "3d-modeliai/cloud/Cloud_A.glb": {
@@ -655,12 +655,12 @@
    "dydis": 118064
   },
   "crm-rezimas.js": {
-   "sha256": "aefe7375048f7511a96a66b9160cf5c11421703d881b792902250ddec4a49a35",
-   "dydis": 38916
+   "sha256": "ee993e53831b7fca1ffa1e8c3eef068d9f69b1c84bc59fd81e9a17ffc874d727",
+   "dydis": 40949
   },
   "duomenys.js": {
-   "sha256": "0dc97e1a407f90957aa1aec4335927977bea26ab59249074ff711bb2d9550ba0",
-   "dydis": 445340
+   "sha256": "195e0c98d8f72827ca69c0297b655297588075cb9100d79c87c4183828453feb",
+   "dydis": 445349
   },
   "firebase-init.js": {
    "sha256": "356896d8a28af3d185a5f4942873a7b70fa814796b517cc90d01b7872ea3b40f",
@@ -679,8 +679,8 @@
    "dydis": 18020
   },
   "funkcijos.js": {
-   "sha256": "29e5fd25cf9d8fe99ab0640d7d94c960fd9aa0cfe4f320a738fdf4d279a77d2e",
-   "dydis": 317661
+   "sha256": "349ee9fce158407192105b36ce0f99e0acf7959bd3af16fd66cf505b06a17271",
+   "dydis": 317883
   },
   "img/apple-touch-icon.png": {
    "sha256": "9829c5a39ed4bd54700bfa733d0e0101ad259be26392903c7f40a82305a387b1",
@@ -707,7 +707,7 @@
    "dydis": 32570
   },
   "index.html": {
-   "sha256": "cde8c7c9092e11f2c49af1590941c7a80bd0f9af2aabf382e33783dcdbc8415b",
+   "sha256": "66bc74a6ce33456aed92559d79437aa373ef48918d36f85bb241c1d3706f0906",
    "dydis": 38676
   },
   "meniu-breziniai.js": {

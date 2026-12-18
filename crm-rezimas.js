@@ -147,6 +147,29 @@
         }
         return null;
     }
+    // V2.13: DABARTINĖS kainos kiekvienai audinio grupei (grupių sąrašas — #fabric-group-select): { "1": { moduliu, moduliai?, pagalves? }, … }.
+    // moduliu — modulių ir pagalvėlių suma (centais suapvalinta); moduliai / pagalves (kaip kainos.moduliai) — tik kai jų Σ sutampa iki cento.
+    // Bent vienas lauko modulis ar pagalvėlė nežinomi (getModulePrice jiems grąžintų 0) — null: tokia kaina nepatikima, CRM perskaičiuos per konfigūratorių.
+    function kainosPagalGrupe(els) {
+        const zinomas = (c, id) => !!(rawModels[c]?.find(m => m.id === id) || pagalvesIrasas(c, id));
+        if (!els.every(m => zinomas(m.dataset.collection, m.dataset.id)) || !pagalviuSarasas().every(x => zinomas(x.c, x.id))) return null;
+        const grupes = Array.from(document.getElementById('fabric-group-select').options, o => parseInt(o.value)).filter(g => Number.isInteger(g) && g >= 1);
+        if (!grupes.length) return null;
+        const rez = {};
+        for (const g of grupes) {
+            const kaina = x => yraPagalve(x) ? getModulePrice(x.c, x.id, g) : getModulePrice(x.dataset.collection, x.dataset.id, g);
+            const suma = els.reduce((s, m) => s + kaina(m), 0) + pagalviuSarasas().reduce((s, x) => s + kaina(x) * x.kiekis, 0);
+            if (!Number.isFinite(suma) || suma < 0) return null;
+            const irasas = { moduliu: Math.round(suma * 100) / 100 };
+            const mod = moduliuKainos(els, kaina), pag = pagalviuKainos(kaina);
+            if (mod && mod.length && pag && centais(mod) + centais(pag) === Math.round(suma * 100)) {
+                irasas.moduliai = mod;
+                if (pag.length) irasas.pagalves = pag;
+            }
+            rez[g] = irasas;
+        }
+        return rez;
+    }
     // Pasiūlyme buvusios kainos: iš pasiūlymo „breakdown" [{ name, qty, unit }] (pagal rodomą pavadinimą, kaip PDF lentelėje).
     // V1.79: ir pagalvėlių; kolekcija pavadinime — kai lauke ir tarp pagalvėlių 2+ kolekcijos (kaip sąmatoje).
     const kainosIsPasiulymo = breakdown => Array.isArray(breakdown) && breakdown.length ? (els => {
@@ -287,6 +310,9 @@
             // V1.79: kartu ir pagalvėlių (kainos.pagalves) — tik kai yra pagalvėlių.
             const kainuEil = kainuEilutes(els, kainos.moduliu, sutarta);
             if (kainuEil) { kainos.moduliai = kainuEil.moduliai; if (kainuEil.pagalves.length) kainos.pagalves = kainuEil.pagalves; }
+            // V2.13: sumos visoms audinio grupėms — CRM pakeitus audinį kainą perskaičiuoja pati (ir sutartam pasiūlymui — Ramūno sprendimas).
+            const pagalGrupe = kainosPagalGrupe(els);
+            if (pagalGrupe) kainos.pagal_grupe = pagalGrupe;
             const pagalves = pagalviuDuomenys();
             const duomenys = {
                 moduliai: moduliai(),

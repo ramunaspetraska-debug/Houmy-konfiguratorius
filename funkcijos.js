@@ -517,11 +517,12 @@ function updateLabels() {
 }
 
 // Modulio arba (V1.79) pagalvėlės kaina pasirinktai audinio grupei — ta pati taisyklė ir tie patys kainų raktai (kolekcija_id).
-function getModulePrice(collectionKey, moduleId) {
+// V2.13: grupe — neprivaloma (CRM gauna kainas visoms grupėms, kad pakeitus audinį kaina persiskaičiuotų pati); be jos — pasirinkta grupė, kaip anksčiau.
+function getModulePrice(collectionKey, moduleId, grupe) {
     let modBase = rawModels[collectionKey]?.find(m => m.id === moduleId) || pagalvesIrasas(collectionKey, moduleId);
     if (!modBase) return 0;
     
-    let group = parseInt(document.getElementById('fabric-group-select').value) || 1;
+    let group = Number.isInteger(grupe) && grupe >= 1 ? grupe : (parseInt(document.getElementById('fabric-group-select').value) || 1);
     let pKey = kainosRaktas(collectionKey, modBase);
     let specificGroupKey = group === 1 ? pKey : pKey + '_gr' + group;
     
@@ -3029,7 +3030,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.12'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.13'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {

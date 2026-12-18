@@ -224,3 +224,43 @@ test("DESO: gamintojo U forma 452/462 cm ir kainos su keturiomis Wersal audinių
     }
     assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
 });
+
+// V2.13: CRM gauna kainas visoms audinio grupėms (crm-rezimas.js kainosPagalGrupe) — getModulePrice(c, id, grupe) turi duoti TĄ PAČIĄ kainą,
+// kaip pasirinkus tą grupę sąraše (tikrinama tikra funkcija iš funkcijos.js, su keliais rankiniais grupių kainų įrašais).
+test("V2.13: getModulePrice su grupe = kaina pasirinkus tą grupę", () => {
+    const src = fs.readFileSync(path.join(__dirname, "..", "funkcijos.js"), "utf8");
+    const funkcija = src.match(/function getModulePrice\([\s\S]*?\r?\n\}\r?\n/);
+    assert.ok(funkcija, "funkcijos.js neturi getModulePrice");
+    const ctx = {
+        rawModels, pasirinkta: "1", customPrices: {},
+        pagalvesIrasas: (c, id) => (rawPagalves[c] || []).find((p) => p.id === id) || null,
+        kainosRaktas: (k, m) => k + "_" + (m.kainaKaip || m.id),
+        getPrice: (w, h) => Math.floor((w + h) * 1.8 / 5) * 5,
+    };
+    ctx.document = { getElementById: () => ({ value: ctx.pasirinkta }) };
+    ctx.appSettings = { customPrices: ctx.customPrices };
+    vm.createContext(ctx);
+    vm.runInContext(funkcija[0] + "\n;globalThis.__kaina = getModulePrice;", ctx);
+    const kolekcijos = [...Object.entries(rawModels), ...Object.entries(rawPagalves)];
+    // Keli rankiniai įrašai: bazinė ir konkrečios grupės kaina
+    const [c0, m0] = [kolekcijos[0][0], kolekcijos[0][1][0]];
+    ctx.customPrices[c0 + "_" + (m0.kainaKaip || m0.id)] = 1000;
+    ctx.customPrices[c0 + "_" + (m0.kainaKaip || m0.id) + "_gr3"] = 1333;
+    const klaidos = [];
+    for (const [c, moduliai] of kolekcijos) {
+        for (const m of moduliai) {
+            for (let g = 1; g <= 5; g++) {
+                ctx.pasirinkta = String(g);
+                const pasirinkus = ctx.__kaina(c, m.id);
+                ctx.pasirinkta = String(g === 1 ? 2 : 1); // kita pasirinkta grupė neturi įtakos
+                const suGrupe = ctx.__kaina(c, m.id, g);
+                if (pasirinkus !== suGrupe) klaidos.push(`${c}/${m.id} gr${g}: ${pasirinkus} ≠ ${suGrupe}`);
+            }
+        }
+    }
+    assert.deepStrictEqual(klaidos, []);
+    ctx.pasirinkta = "4";
+    assert.strictEqual(ctx.__kaina(c0, m0.id), ctx.__kaina(c0, m0.id, 4), "be grupės — pasirinkta grupė");
+    assert.strictEqual(ctx.__kaina(c0, m0.id, 3), 1333);
+    assert.strictEqual(ctx.__kaina("nera", "x", 2), 0, "nežinomas modulis — 0 (CRM tokiai kainai netiki)");
+});
