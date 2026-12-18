@@ -190,7 +190,7 @@ test("DOVE: parduodamų komplektų kainos iš modulių (kainininkas, I grupė)",
     assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
 });
 
-test("DESO: gamintojo U forma 452/462 cm ir kainos pagal Wersal CANDELO kainininką", () => {
+test("DESO: gamintojo U forma 452/462 cm ir kainos su keturiomis Wersal audinių grupėmis", () => {
     const pagalId = Object.fromEntries(rawModels.deso.map(m => [m.id, m]));
     const klaidos = [];
     // OTM + 3×1BB + C (CANDELO ELEMENTS.pdf: A=452; B gamintojas rašo 460, modulių suma 462)
@@ -200,20 +200,27 @@ test("DESO: gamintojo U forma 452/462 cm ir kainos pagal Wersal CANDELO kaininin
         // OTM sėdimoji dalis + pufo dalis (70/80) = OTM gylis
         if (pagalId["otm_l_" + v].h !== pagalId["1bb_" + v].h + (v === "a" ? 70 : 80)) klaidos.push(`OTM ${v.toUpperCase()} gylis nesutampa su 1BB + pufo dalimi`);
     }
-    // houmy.lt rinkiniai (katalogas Wersal_CORNERS_2025 p.139): [sudėtis, plotis cm, kaina €]
+    // houmy.lt rinkiniai (katalogas Wersal_CORNERS_2025 p.139): [sudėtis, plotis cm, I gr. kaina €]
     const rinkiniai = [
-        [["otm_l_a", "2bb_a", "c_a"], 372, null], [["otm_l_a", "2bb_a", "c_a", "otm1s_p_a"], null, 1990], // 70 XL
-        [["2l_a", "c_a"], 280, null], [["2l_a", "c_a", "otm1s_p_a"], null, 1490],                          // L 70
-        [["otm_l_a", "1bb_a", "1p_a"], 307, 1390],                                                          // mini 70 (kataloge 306)
-        [["1l_a", "1p_a"], 214, 930],                                                                       // sofa 214
+        [["otm_l_a", "2bb_a", "c_a"], 372, null], [["otm_l_a", "2bb_a", "c_a", "otm1s_p_a"], null, 1977], // 70 XL
+        [["2l_a", "c_a"], 280, null], [["2l_a", "c_a", "otm1s_p_a"], null, 1487],                          // L 70
+        [["otm_l_a", "1bb_a", "1p_a"], 307, 1392],                                                          // mini 70 (kataloge 306)
+        [["1l_a", "1p_a"], 214, 924],                                                                       // sofa 214
+        [["2l_a", "1p_a"], 295, 1091],                                                                      // sofa DESO L (houmy.lt 296 cm)
     ];
     for (const [ids, plotis, suma] of rinkiniai) {
         const p = ids.reduce((s, id) => s + pagalId[id].w, 0);
         const k = ids.reduce((s, id) => s + kaina({}, "deso", pagalId[id], 1), 0);
         if (plotis !== null && p !== plotis) klaidos.push(`${ids.join("+")}: ${p} cm, turi būti ${plotis}`);
-        if (suma !== null && Math.abs(k - suma) > 10) klaidos.push(`${ids.join("+")}: ${k} €, houmy.lt ${suma} €`);
+        if (suma !== null && k !== suma) klaidos.push(`${ids.join("+")}: ${k} €, turi būti ${suma} €`);
     }
-    // I ir II audinio grupės kaina vienoda
-    for (const m of rawModels.deso) if (kaina({}, "deso", m, 2) !== kaina({}, "deso", m, 1)) klaidos.push(`${m.id}: II gr. kaina skiriasi nuo I gr.`);
+    for (const m of rawModels.deso) {
+        // Wersal turi keturias audinių grupes: II brangesnė už I, V lygi IV
+        if (!(kaina({}, "deso", m, 2) > kaina({}, "deso", m, 1))) klaidos.push(`${m.id}: II gr. kaina turi būti didesnė už I gr.`);
+        if (kaina({}, "deso", m, 5) !== kaina({}, "deso", m, 4)) klaidos.push(`${m.id}: V gr. kaina skiriasi nuo IV gr.`);
+        // P modulis kainuoja kaip L
+        const p = pagalId[m.id.replace(/^(\d)l_/, "$1p_").replace(/_l_/, "_p_")];
+        if (p && p !== m) for (let g = 1; g <= 5; g++) if (kaina({}, "deso", p, g) !== kaina({}, "deso", m, g)) klaidos.push(`${p.id}: ${g} gr. kaina skiriasi nuo ${m.id}`);
+    }
     assert.deepStrictEqual(klaidos, [], klaidos.join("\n"));
 });
