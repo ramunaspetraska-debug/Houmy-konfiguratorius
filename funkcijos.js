@@ -1437,6 +1437,7 @@ function clearWorkspace() {
 
 function updateOrderSummary() {
     const modules = Array.from(document.querySelectorAll('.canvas-module'));
+    if (tvarkytiGrupiuSarasa()) loadModel(modelSelect.value); // V2.15: vien DESO baldui — be V gr. (meniu kainos — pagal naują grupę)
     rodytiAudinioPastaba(); // V2.04: pasikeitus baldui audinys gali būti kito gamintojo
     const { eilutes, total } = samata(modules); // V1.79: kartu su pagalvėlėmis
     orderList.innerHTML = eilutes.length ? eilutes.map(e => `<div class="order-item"><span><b>${e.qty}x</b> ${escapeHtml(e.name)}</span><span>${e.unit * e.qty} €</span></div>`).join('') : '<div style="color:#888; text-align:center; padding: 20px 0;">Sofa tuščia</div>';
@@ -1752,7 +1753,7 @@ function loadModel(modelKey) {
     pagalviuMeniu(modelKey); // V1.79: modulių sąrašo gale — šios kolekcijos pagalvėlės
 }
 
-modelSelect.onchange = (e) => { loadModel(e.target.value); rodytiAudinioPastaba(); };
+modelSelect.onchange = (e) => { tvarkytiGrupiuSarasa(); loadModel(e.target.value); rodytiAudinioPastaba(); };
 document.getElementById('fabric-group-select').onchange = () => { audinysPagalGrupe(); loadModel(modelSelect.value); updateOrderSummary(); irasytiGrupe(); };
 
 // ---- V2.04: audinys ir jo kainų grupė (Ramūnas, 2026-12-16; sąrašas — duomenys.js AUDINIAI) ----
@@ -1774,6 +1775,21 @@ const galimiAudiniai = () => audiniuSarasas(baldoKolekcijos());
 const dabartinisAudinys = (tekstas = audinioTekstas()) => atpazintiAudinioTeksta(originalusAudinys(tekstas, baldoKolekcijos()), galimiAudiniai());
 const keliuGamintoju = () => new Set(baldoKolekcijos().map(audiniuGamintojas)).size > 1;
 const audinioGrupe = () => Number(document.getElementById('fabric-group-select').value) || 1;
+// V2.15 (Ramūnas, 2026-12-18): Wersal (DESO) turi tik I–IV audinių grupes, todėl vien iš jų sudėtam baldui V gr. nesiūloma (paslėpta ir
+// nepasirenkama — ir CRM lange, kuris kainas siunčia tik rodomoms grupėms). Buvusi V (sena nuoroda, darbas) tampa IV: DESO V gr. kaina lygi IV,
+// todėl suma nesikeičia. Sumaišytame IWC + DESO balde V lieka. Grąžina true, kai grupė pakeista.
+// Pasiūlymo peržiūra (?proposal=) — klientui pateiktas dokumentas: grupė rodoma tokia, kokia įrašyta (Codex, 2026-12-18).
+const PASIULYMO_PERZIURA = new URLSearchParams(location.search).has('proposal');
+function tvarkytiGrupiuSarasa() {
+    const sel = document.getElementById('fabric-group-select');
+    if (!sel || PASIULYMO_PERZIURA) return false;
+    const riba = kainuGrupiuRiba(baldoKolekcijos());
+    for (const o of sel.options) { const virs = Number(o.value) > riba; o.hidden = virs; o.disabled = virs; }
+    if (audinioGrupe() <= riba) return false;
+    sel.value = String(riba);
+    irasytiGrupe();
+    return true;
+}
 
 // Kodėl audinys netinka kainai: { nera: kainos neturime, spalva: tokios spalvos nėra (V2.10, tik pardavėjui), taikyti: audinio grupė,
 // laisvas: nėra sąraše, t: paaiškinimas }; tinka ar neįrašytas — null
@@ -3030,7 +3046,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.14'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.15'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -5296,6 +5312,7 @@ async function generateMultiVariantPDF() {
     let savedKambarys = kambarys; // kiekvienas variantas gali turėti savo kambarį
     let savedSpalva = derinioSpalva(); // V1.90: kiekvienas variantas — savo spalva (senesni įrašai, kaip iki šiol, — dabartinė)
     let savedPagalviuVieta = pagalviuEilesVieta; // V1.81: kiekvieno varianto eilė — po jo baldu, savo — grąžinama
+    const savedGrupe = document.getElementById('fabric-group-select').value; // V2.15: DESO variantas ją gali apriboti iki IV — grąžinama finally
 
     document.getElementById('multi-modal').style.display = 'none';
     selectModule(null);
@@ -5334,7 +5351,7 @@ async function generateMultiVariantPDF() {
             // sutaptų su tuo, kas buvo kuriant variantą. Po skaičiavimo grupę grąžinam.
             const groupSelect = document.getElementById('fabric-group-select');
             let _prevGroup = groupSelect.value;
-            if (v.group) groupSelect.value = v.group;
+            groupSelect.value = variantoGrupe(v.group, savedGrupe, kainuGrupiuRiba(baldoKolekcijos())); // V2.15: vien DESO — ne aukštesnė už IV
             let vGroupText = groupSelect.options[groupSelect.selectedIndex].text;
 
             // V1.79: su šio varianto pagalvėlėmis (restoreState jas atkūrė kartu su moduliais)
@@ -5444,6 +5461,9 @@ async function generateMultiVariantPDF() {
         nustatytiKambariIsDuomenu(savedKambarys, false); // grąžinam savo kambarį
         nustatytiDerinioSpalva(savedSpalva);
         restoreState(savedCurrent, false);
+        // V2.15: atkuriant DESO variantą pagrindinio darbo V gr. galėjo tapti IV — grąžinama, kaip buvo (ir naršyklės atmintyje)
+        const grupesSel = document.getElementById('fabric-group-select');
+        if (grupesSel.value !== savedGrupe) { grupesSel.value = savedGrupe; loadModel(modelSelect.value); updateOrderSummary(); irasytiGrupe(); }
         if (savedPagalviuVieta && pagalviuEilesVienetai().length) { pagalviuEilesVieta = savedPagalviuVieta; piestiPagalviuEile(); }
         currentPanX = savedPanX; currentPanY = savedPanY;
         document.getElementById('canvas-wrapper').style.transform = `translate(${currentPanX}px, ${currentPanY}px)`;

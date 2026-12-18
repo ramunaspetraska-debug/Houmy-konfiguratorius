@@ -153,7 +153,8 @@
     function kainosPagalGrupe(els) {
         const zinomas = (c, id) => !!(rawModels[c]?.find(m => m.id === id) || pagalvesIrasas(c, id));
         if (!els.every(m => zinomas(m.dataset.collection, m.dataset.id)) || !pagalviuSarasas().every(x => zinomas(x.c, x.id))) return null;
-        const grupes = Array.from(document.getElementById('fabric-group-select').options, o => parseInt(o.value)).filter(g => Number.isInteger(g) && g >= 1);
+        // V2.15: tik rodomos grupės (vien DESO baldui V gr. paslėpta — Wersal jos neturi)
+        const grupes = Array.from(document.getElementById('fabric-group-select').options).filter(o => !o.disabled).map(o => parseInt(o.value)).filter(g => Number.isInteger(g) && g >= 1);
         if (!grupes.length) return null;
         const rez = {};
         for (const g of grupes) {
@@ -374,9 +375,11 @@
         await perkelti(true);
     }
 
+    // V2.15: sąmata čia neperskaičiuojama — lauke dar senas baldas (vien DESO jis apribotų naujo IWC baldo V gr. iki IV, Codex 2026-12-18);
+    // po šios visada kviečiama ikeltiModulius → restoreState, kuri perskaičiuoja jau su naujais moduliais.
     function nustatytiGrupe(g) {
         const sel = document.getElementById('fabric-group-select');
-        if (sel && g && Array.from(sel.options).some(o => o.value === String(g))) { sel.value = String(g); loadModel(modelSelect.value); updateOrderSummary(); updateLabels(); }
+        if (sel && g && Array.from(sel.options).some(o => o.value === String(g))) { sel.value = String(g); loadModel(modelSelect.value); }
     }
     // V1.79: pagalves — CRM išsaugotos [{ id, c, kiekis }] (pasiūlymuose pagalvėlės jau yra modulių sąraše — tada nepaduodama).
     // V1.91: kojeles — CRM išsaugota DIZY kojelių spalva (pasiūlymuose ji — taip pat tarp modulių įrašų).

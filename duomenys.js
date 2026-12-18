@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.14 (DESO: Susikurk savo sofą prie 5 prekių)";
+const APP_VERSION = "V2.15 (DESO: be V audinio grupės)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
@@ -675,6 +675,12 @@ const AUDINIAI = {
 };
 const AUDINIO_KAINU_GRUPES = 5; // 6 ir 7 grupių kainų neturime — tokie audiniai rodomi, bet nepasirenkami
 const audiniuGamintojas = (kolekcija) => (kolekcija === 'deso' ? 'Wersal' : 'IWC'); // kas siuva kolekciją (kaip CRM lib/konfiguracija.js KOLEKCIJOS)
+// V2.15: aukščiausia baldo audinio kainų grupė — gamintojo audinių grupė, kuriai turime kainą (IWC — 5, Wersal — 4, kaip ir CRM kainose);
+// sumaišytame IWC + Wersal balde — aukštesnė. Grupių pasirinkime aukštesnės nerodomos (funkcijos.js tvarkytiGrupiuSarasa).
+const kainuGrupiuRiba = (kolekcijos) => Math.max(1, ...(kolekcijos || []).flatMap((c) =>
+    Object.keys(AUDINIAI[audiniuGamintojas(c)] || {}).map(Number).filter((g) => g <= AUDINIO_KAINU_GRUPES)));
+// Kelių variantų PDF: varianto grupė — jo įrašyta, be jos — pagrindinio darbo (ne ankstesnio, apriboto varianto); ne aukštesnė už baldo ribą
+const variantoGrupe = (savo, pagrindine, riba) => String(Math.min(Number(savo || pagrindine) || 1, riba));
 // Lyginimui: be didžiųjų, diakritikų ir brūkšnelių („Nordic–AC“ = „nordic ac“); „4,0“ = „4.0“
 const audinioRaktas = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/(\d),(\d)/g, '$1.$2').replace(/[^a-z0-9.]+/g, ' ').trim();
