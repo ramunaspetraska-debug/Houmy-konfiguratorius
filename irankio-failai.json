@@ -1,5 +1,5 @@
 {
- "versija": "2.15",
+ "versija": "2.16",
  "reikia": 1,
  "failai": {
   "3d-modeliai/cloud/Cloud_A.glb": {
@@ -651,16 +651,16 @@
    "dydis": 3425
   },
   "3d-perziura.js": {
-   "sha256": "a68dda584a90436ee2355d3bed94102b313f0284eb62799e8dc910caefdf5826",
-   "dydis": 118064
+   "sha256": "592ff0a5e60ef5f8b83a6011348a060a9d2b6d41a4496426d6bd4948a40eff00",
+   "dydis": 119705
   },
   "crm-rezimas.js": {
    "sha256": "2d69b4fb023c9b4d6c35fc8e8879d5353c219fba52bb88a765a0324aed610e9b",
    "dydis": 41295
   },
   "duomenys.js": {
-   "sha256": "2de3de3ab15d298ed5aacd99722f1ada18ad04b32849361bb1c7b65939298e10",
-   "dydis": 446085
+   "sha256": "d9e10337800594214929448eeb427726bb9ff86cd77fbbe190b1a39280c460c1",
+   "dydis": 446093
   },
   "firebase-init.js": {
    "sha256": "356896d8a28af3d185a5f4942873a7b70fa814796b517cc90d01b7872ea3b40f",
@@ -679,8 +679,8 @@
    "dydis": 18020
   },
   "funkcijos.js": {
-   "sha256": "48b75dcf6da1f1a504213d1c565fcaa84e6dacb6ea1907370cf3c005d4940061",
-   "dydis": 319691
+   "sha256": "16e4511966279da0def697746b509d3abf47e022c3c8a7edc6ed814b3d75098f",
+   "dydis": 324989
   },
   "img/apple-touch-icon.png": {
    "sha256": "9829c5a39ed4bd54700bfa733d0e0101ad259be26392903c7f40a82305a387b1",
@@ -707,8 +707,8 @@
    "dydis": 32570
   },
   "index.html": {
-   "sha256": "ce94cd322df6a9a6ba2386391fdf07848cdbad085391ce35d4e7bd442509c9bb",
-   "dydis": 38676
+   "sha256": "b8d3355a56f1db4aeed093d4cf0c1ac71228dc71de049c01dc7e7501673893b8",
+   "dydis": 38742
   },
   "meniu-breziniai.js": {
    "sha256": "d2b0ae878c66901a17e19a9720424bbd99d327a8452c933b372363d7ec6c5840",
@@ -719,12 +719,12 @@
    "dydis": 4325
   },
   "styles.css": {
-   "sha256": "f7aea164d071c73fd8bb61b03d0c4b1206b42bd7b5ec69bde6a1513a560da125",
-   "dydis": 31839
+   "sha256": "60852e9cba056e44841cd238b2802d363fb3ec7c109fdc4de295d50b0c0a68df",
+   "dydis": 32083
   },
   "vendor/qr/qr.js": {
-   "sha256": "9622da434b5fc801d13b21f4e3870dfb956ef495f2fa44ceac55bd186ed00b76",
-   "dydis": 6092
+   "sha256": "797317192591df5c0131e11a99e9b4bf41dc7af6149eecdaa6ff2672e920fc73",
+   "dydis": 7334
   },
   "vendor/three/LICENSE": {
    "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",

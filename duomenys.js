@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.15 (DESO: be V audinio grupės)";
+const APP_VERSION = "V2.16 (QR kodas pasiūlymuose ir 3D lange)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
