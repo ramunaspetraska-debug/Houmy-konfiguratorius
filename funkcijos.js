@@ -3764,7 +3764,7 @@ async function sukurtiPdfNuoroda(duomenys) {
         try {
             n.sukurta = await Promise.race([
                 (async () => {
-                    n.qr = (await import('./vendor/qr/qr.js')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
+                    n.qr = (await import('./vendor/qr/qr.js?v=2.16')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
                     if (!laukiama) return 0; // laukimas baigėsi — vėluojantis bandymas nieko nebeįrašo
                     return window.houmyCloud.irasytiPasiulymaSuId(n.id, duomenys);
                 })(),
@@ -3827,7 +3827,7 @@ async function perziurosQr(modules) {
     try {
         const adresas = perziuros3DAdresas(modules);
         if (!adresas) return null;
-        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js'),
+        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js?v=2.16'),
             new Promise((_, atmesti) => { laikmatis = setTimeout(() => atmesti(new Error('QR failas neįkeltas')), PERZIUROS_LAUKIMAS_MS); })]);
         return { adresas, qr: qrSvg(adresas) };
     } catch (e) {

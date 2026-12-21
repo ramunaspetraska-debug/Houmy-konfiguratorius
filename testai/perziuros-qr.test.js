@@ -102,7 +102,7 @@ test("QR klaida ar per ilgas adresas pasiūlymo nestabdo", async () => {
     const qr = await import(pathToFileURL(path.join(SAKNIS, "vendor", "qr", "qr.js")).href);
     const kurti = (adresas, ikelti) => {
         const c = vm.createContext({ setTimeout, clearTimeout, console: { error() {} }, perziuros3DAdresas: adresas, ikelti });
-        vm.runInContext("const PERZIUROS_LAUKIMAS_MS = 30;" + tarp("async function perziurosQr", "\n}\n").replace("import('./vendor/qr/qr.js')", "ikelti()") + "\n}\n;globalThis.f = perziurosQr;", c);
+        vm.runInContext("const PERZIUROS_LAUKIMAS_MS = 30;" + tarp("async function perziurosQr", "\n}\n").replace(/import\('\.\/vendor\/qr\/qr\.js\?v=[\d.]+'\)/, "ikelti()") + "\n}\n;globalThis.f = perziurosQr;", c);
         return c.f([]);
     };
     assert.ok((await kurti(() => "https://konfiguratorius.houmy.lt/3d.html?s=a", async () => qr)).qr.startsWith("<svg "));
