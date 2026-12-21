@@ -241,6 +241,9 @@ h3:has(> .naujas-pasiulymas) { display: flex; flex-wrap: wrap; align-items: base
 #pdf-nuorodos-qr { position: absolute; top: 0; right: 0; width: 92px; height: 92px; }
 #pdf-nuorodos-qr svg { display: block; }
 #pdf-nuorodos-data { display: block; margin-top: 5px; font-size: 11px; color: #535861; }
+/* V2.16: baldo 2D ir 3D peržiūra — adresas ilgesnis, todėl QR kodas 30 mm (kaip CRM brėžinio priede) */
+.su-perziura .pdf-title { min-height: 113px; padding-right: 125px; }
+.su-perziura #pdf-nuorodos-qr { width: 113px; height: 113px; }
 
 .pdf-image-box { flex-grow: 1; min-height: 0; display: flex; justify-content: center; align-items: center; margin-bottom: 8px; padding: 0; border: none; }
 .pdf-image-box img { max-width: 100%; max-height: 100%; object-fit: contain; }

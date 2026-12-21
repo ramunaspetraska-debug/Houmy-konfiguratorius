@@ -3783,10 +3783,73 @@ async function sukurtiPdfNuoroda(duomenys) {
     return { adresas, qr: n.qr, iki: houmyDateStr(new Date(n.sukurta + NUORODOS_GALIOJIMAS_MS)) };
 }
 
-// Vieta nuorodai PDF antraštėje (pirmas lapas, dešinė). Be varnelės elementų nėra visai — PDF toks pat kaip iki V1.99.
-function pasalintiPdfNuoroda() {
-    document.querySelectorAll('#pdf-nuoroda, #pdf-nuorodos-data, #pdf-nuorodos-qr').forEach((e) => e.remove());
-    document.querySelector('#pdf-template .pdf-header').classList.remove('su-nuoroda');
+// ---- V2.16: QR kodas į baldo 2D ir 3D peržiūrą (3d.html) — pats, be varnelės ----
+// Adresas toks pat kaip CRM brėžinio priede (houmy-crm lib/perziura-3d.js): tik moduliai, jų vietos, pagalvėlių bei kojelių kodai ir matmenys.
+// Kainų, kliento duomenų ir laisvo teksto jame nėra, niekur nieko neįrašoma, todėl nuoroda nepasibaigia. Skaito 3d-puslapis.js skaitytiNuoroda.
+const PERZIUROS_MODULIU = 60, PERZIUROS_ZENKLU = 4000, PERZIUROS_BALDU = 9; // ribos kaip 3d-puslapis.js
+const PERZIUROS_LAUKIMAS_MS = 4000;
+// TA PATI funkcija kaip 3d-puslapis.js kontrole() ir CRM (testai/perziuros-qr.test.js tikrina, kad sutampa)
+function perziurosKontrole(s, m) {
+    let h = 0x811c9dc5;
+    for (const z of `${s}|${m}`) h = Math.imul(h ^ z.charCodeAt(0), 0x01000193) >>> 0;
+    return h.toString(36);
+}
+// Darbo lauko baldas → adresas arba null, kai peržiūra rodytų ne tą ar nepilną baldą (modulis be 3D — BALMY, pasikeitę katalogo matmenys).
+// m — „342x302“; kai laukuose keli atskiri baldai — jų visų bendras plotas ir baldų skaičius „342x410x2“.
+function perziuros3DAdresas(modules) {
+    if (!modules.length || modules.length > PERZIUROS_MODULIU) return null;
+    const { grupes, matmenys, moduliai } = balduSkaiciavimas(modules);
+    for (const m of moduliai) {
+        const b = modulioIrasas(m);
+        if (!b || !MODELIAI_3D[m.c]?.[m.id] || b.w !== m.w || b.h !== m.h) return null;
+    }
+    let { plotis, gylis } = matmenys[0];
+    if (grupes.length > 1) {
+        const k = moduliai.flatMap((m) => modulioKampai(m, isskleistiMatmenys(m), modulioForma(m)).kampai), x = k.map((t) => t.x), y = k.map((t) => t.y);
+        plotis = Math.round(Math.max(...x) - Math.min(...x));
+        gylis = Math.round(Math.max(...y) - Math.min(...y));
+    }
+    if (grupes.length > PERZIUROS_BALDU || Math.min(plotis, gylis) < 10 || Math.max(plotis, gylis) > 9999) return null;
+    // Vietos — nuo išdėstymo krašto: tas pats baldas visada duoda tą patį adresą, kad ir kur lauke jis sudėtas
+    const l0 = Math.min(...moduliai.map((m) => m.l)), t0 = Math.min(...moduliai.map((m) => m.t)), kolekcijos = {};
+    const deti = (c, irasas) => { (kolekcijos[c] = kolekcijos[c] || []).push(irasas); };
+    moduliai.forEach((m) => deti(m.c, [m.id, padetisCm(m.l - l0), padetisCm(m.t - t0), m.a, m.exp ? 1 : 0, Math.max(0, JUNGCIU_SEKA.indexOf(m.j))].join(',')));
+    pagalviuSarasas().forEach((p) => deti(p.c, p.id)); // vaizde nerodomos — tik pastaba, todėl kiekio nereikia
+    kojuBusena().forEach((p) => deti(p.c, p.id));
+    const s = btoa(Object.keys(kolekcijos).map((c) => `${c}:${kolekcijos[c].join('!')}`).join('~'));
+    if (s.length > PERZIUROS_ZENKLU) return null;
+    const m = `${plotis}x${gylis}` + (grupes.length > 1 ? 'x' + grupes.length : '');
+    return `${VIESAS_KONFIGURATORIUS}/3d.html?s=${encodeURIComponent(s)}&m=${m}&k=${perziurosKontrole(s, m)}`;
+}
+// { adresas, qr } arba null. QR — tik priedas: klaida, per ilgas adresas (daugiau kaip ~10 modulių) ar dingęs ryšys pasiūlymo nestabdo.
+async function perziurosQr(modules) {
+    let laikmatis = null;
+    try {
+        const adresas = perziuros3DAdresas(modules);
+        if (!adresas) return null;
+        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js'),
+            new Promise((_, atmesti) => { laikmatis = setTimeout(() => atmesti(new Error('QR failas neįkeltas')), PERZIUROS_LAUKIMAS_MS); })]);
+        return { adresas, qr: qrSvg(adresas) };
+    } catch (e) {
+        console.error('Peržiūros QR kodas:', e);
+        return null;
+    } finally {
+        clearTimeout(laikmatis);
+    }
+}
+
+// Vieta QR kodui PDF antraštėje (pirmas lapas, dešinė). Lape visada tik vienas: su varnele „Pridėti nuorodą“ — pasiūlymas su kaina
+// (ten irgi yra „2D | 3D“), be jos (V2.16) — baldo peržiūra be kainos. Nėra nei vieno — lapas toks pat kaip iki V1.99.
+function pasalintiPdfNuoroda() { // tik šablone: kelių variantų PDF lapai — jo kopijos
+    document.querySelectorAll('#pdf-template :is(#pdf-nuoroda, #pdf-nuorodos-data, #pdf-nuorodos-qr)').forEach((e) => e.remove());
+    document.querySelector('#pdf-template .pdf-header').classList.remove('su-nuoroda', 'su-perziura');
+}
+function pridetiPdfPerziura({ adresas, qr }) {
+    document.querySelector('#pdf-template .pdf-header').classList.add('su-nuoroda', 'su-perziura');
+    document.querySelector('#pdf-template .pdf-title').insertAdjacentHTML('beforeend', '<a id="pdf-nuoroda">Baldo peržiūra 2D ir 3D</a><a id="pdf-nuorodos-qr"></a>');
+    const kodas = document.querySelector('#pdf-template #pdf-nuorodos-qr');
+    document.querySelector('#pdf-template #pdf-nuoroda').href = kodas.href = adresas; // PDF paspaudžiami abu
+    kodas.innerHTML = qr;
 }
 function pridetiPdfNuoroda() {
     document.querySelector('#pdf-template .pdf-header').classList.add('su-nuoroda');
@@ -4064,6 +4127,7 @@ async function ruostiPDF(nustatymai) {
     let finalTotal = _kaina.finalTotal;
     let discountInfoText = '';
     const duomenysNuorodai = suNuoroda ? nuorodosDuomenys() : null; // tuo pačiu metu kaip lentelė ir kaina — nuorodoje tas pats
+    const perziura = await perziurosQr(modules); // V2.16: baldo 2D ir 3D peržiūra be kainos — kai nėra nuorodos į pasiūlymą
 
     if (manualPriceVal > 0 && manualPriceVal < total) {
         let diff = total - manualPriceVal;
@@ -4102,6 +4166,7 @@ async function ruostiPDF(nustatymai) {
     const pdfTemplate = document.getElementById('pdf-template'); 
     pdfTemplate.style.display = 'flex'; 
     if (suNuoroda) pridetiPdfNuoroda(); // kol kas tik vieta: įrašoma prieš pat spausdinimą
+    else if (perziura) pridetiPdfPerziura(perziura);
     
     // --- Proporcingas, neiškraipytas brėžinio dydis ---
     // html2canvas nepalaiko object-fit, todėl mastelį skaičiuojame patys:
@@ -4124,6 +4189,9 @@ async function ruostiPDF(nustatymai) {
         pdfSofaImg.style.width = (targetW * fitScale) + 'px';
         pdfSofaImg.style.height = (targetH * fitScale) + 'px';
     };
+    // QR — tik jei jam yra vietos: dėl jo pasiūlymas neturi netilpti į lapą
+    const beQrJeiNetelpa = () => { if (pdfImgBox.clientHeight < 60) pasalintiPdfNuoroda(); };
+    if (!suNuoroda) beQrJeiNetelpa();
     pritaikytiBrezini();
     // Labai ilgas pasiūlymas: brėžiniui lape vietos nebelieka, toliau nukerpama ir kaina — pardavėjas turi tai žinoti prieš spausdindamas
     if (pdfImgBox.clientHeight < 60 && !confirm('Pasiūlymas netelpa viename lape. Sutrumpinkite tekstą arba padalykite pasiūlymą.\n\nSpausdinti vis tiek?')) {
@@ -4180,7 +4248,11 @@ async function ruostiPDF(nustatymai) {
         uzdarytiPdfEiga(); // langelis „Kuriama nuoroda…“ — po tikroviško vaizdo eigos
         const nuoroda = await sukurtiPdfNuoroda(duomenysNuorodai);
         if (nuoroda) uzpildytiPdfNuoroda(nuoroda);
-        else { pasalintiPdfNuoroda(); pritaikytiBrezini(); }
+        else { // „PDF be nuorodos“ — lieka baldo peržiūra
+            pasalintiPdfNuoroda();
+            if (perziura) { pridetiPdfPerziura(perziura); beQrJeiNetelpa(); }
+            pritaikytiBrezini();
+        }
     }
     document.body.classList.add('print-single');
     if (su3DLapu) document.body.classList.add('su-3d');
@@ -5409,12 +5481,16 @@ async function generateMultiVariantPDF() {
 
             document.getElementById('pdf-module-chain').innerText = chainText;
 
+            const perziura = await perziurosQr(modules); // V2.16: kiekvienas variantas — su savo QR kodu
             pdfTemplate.style.display = 'flex';
+            pasalintiPdfNuoroda();
+            if (perziura) pridetiPdfPerziura(perziura);
             pdfSofaImg.src = cap.imgData;
             const PDF_PX_PER_CM = 1.65;
             pdfSofaImg.style.width = '';
             pdfSofaImg.style.height = '';
             const pdfImgBox = document.querySelector('.pdf-image-box');
+            if (pdfImgBox.clientHeight < 60) pasalintiPdfNuoroda(); // QR — tik jei jam yra vietos
             const availW = pdfImgBox.clientWidth, availH = pdfImgBox.clientHeight;
             const targetW = cap.imgCmW * PDF_PX_PER_CM, targetH = cap.imgCmH * PDF_PX_PER_CM;
             const fitScale = Math.min(1, availW / targetW, availH / targetH);
@@ -5458,6 +5534,7 @@ async function generateMultiVariantPDF() {
         document.body.classList.remove('print-multi');
     } finally {
         pdfTemplate.style.display = 'none';
+        pasalintiPdfNuoroda();
         nustatytiKambariIsDuomenu(savedKambarys, false); // grąžinam savo kambarį
         nustatytiDerinioSpalva(savedSpalva);
         restoreState(savedCurrent, false);
