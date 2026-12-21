@@ -90,6 +90,9 @@ function stiliai() {
 #perziura-3d .p3d-kameros { position:absolute; right:10px; top:10px; z-index:1; display:flex; gap:6px; }
 #perziura-3d .p3d-kameros button { padding:6px 10px; background:rgba(255,255,255,0.92); color:#5a3e8a; border:1px solid #b9a6d9; }
 #perziura-3d .p3d-kameros button.aktyvi { background:#5a3e8a; color:#fff; }
+#perziura-3d .p3d-qr { position:absolute; right:12px; bottom:12px; z-index:1; display:none; padding:4px 4px 7px; background:#fff; border:1px solid #d5dae0; border-radius:8px; text-align:center; font-size:12px; font-weight:bold; color:#48515e; text-decoration:none; }
+#perziura-3d .p3d-qr svg { display:block; margin:0 auto; }
+@media (min-width: 760px) and (min-height: 480px) { #perziura-3d .p3d-qr.yra { display:block; } #perziura-3d .p3d-qr.yra ~ .p3d-pastabos { right:200px; } }
 #perziura-3d .p3d-rezultatas { position:absolute; inset:0; z-index:5; background:#fff; display:none; flex-direction:column; }
 #perziura-3d .p3d-rezultatas.atviras { display:flex; }
 #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-audinys, #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-aplinka, #perziura-3d.rodomas-rezultatas .p3d-juosta .p3d-tikroviskas,
@@ -129,6 +132,7 @@ function kurtiLanga() {
   <label class="p3d-kojos" style="display:none">DIZY kojelės <select><option value="">Nepasirinkta</option><option value="sviesios">Šviesios</option><option value="juodos">Juodos</option></select></label>
   <div class="p3d-kameros"></div>
   <div class="p3d-busena"></div>
+  <a class="p3d-qr" target="_blank" rel="noopener noreferrer"></a>
   <div class="p3d-pastabos"></div>
   <div class="p3d-rezultatas">
     <div class="p3d-rez-juosta">
@@ -143,7 +147,7 @@ function kurtiLanga() {
     langas.querySelector('.p3d-uzdaryti').addEventListener('click', uzdaryti3D);
     langas.querySelector('.p3d-saugoti').addEventListener('click', issaugotiVaizda);
     langas.querySelector('.p3d-tikroviskas').addEventListener('click', tikroviskasVaizdasLange);
-    langas.querySelector('.p3d-kojos select').addEventListener('change', (e) => { window.dizyKojos(e.target.value); perdazyti(); });
+    langas.querySelector('.p3d-kojos select').addEventListener('change', (e) => { window.dizyKojos(e.target.value); perdazyti(); rodytiQr(true); });
     langas.querySelector('.p3d-audinys').addEventListener('change', (e) => { langoAudinys = e.target.value; });
     langas.querySelector('.p3d-aplinka').addEventListener('change', (e) => { tikroviskoAplinka(e.target.value); atnaujintiKambarioVaizda(); });
     langas.querySelector('.p3d-kameros').addEventListener('click', (e) => {
@@ -157,6 +161,22 @@ function kurtiLanga() {
         if (rezultatasAtviras()) sleptiRezultata(); else uzdaryti3D(); // Esc pirmiausia grąžina iš tikroviško vaizdo į 3D
     });
     window.addEventListener('resize', dydis);
+}
+
+// V2.16: QR kodas kampe — tą patį baldą atidaryti telefone (3d.html, be kainos). Tik didesniame ekrane: telefone jis pats ir atidarytas.
+// Adresą sudaro funkcijos.js perziurosQr(); jei baldo taip parodyti negalima — kodo nėra.
+let qrNr = 0;
+async function rodytiQr(rodyti) {
+    const nr = ++qrNr, a = langas.querySelector('.p3d-qr');
+    const p = rodyti && typeof window.perziurosQr === 'function' ? await window.perziurosQr(Array.from(document.querySelectorAll('.canvas-module'))) : null;
+    if (nr !== qrNr) return; // tuo metu baldas ar kojelės pasikeitė
+    a.classList.toggle('yra', !!p);
+    a.innerHTML = p ? p.qr + '<span>Atidaryti telefone</span>' : '';
+    if (!p) return a.removeAttribute('href');
+    a.href = p.adresas;
+    // Langelis — sveikas ekrano taškų skaičius (bent 2), kad telefonas nuskaitytų ir didelės sofos kodą
+    const svg = a.querySelector('svg'), n = svg.viewBox.baseVal.width, px = n * Math.max(2, Math.floor(130 / n));
+    svg.style.width = svg.style.height = px + 'px';
 }
 
 function busena(tekstas) {
@@ -475,6 +495,7 @@ async function atidaryti3D() {
     pastabos([]);
     sleptiRezultata();
     rodytiTikroviskaMygtuka(false);
+    rodytiQr(false);
     atidarytoRaktas = '';
     const visi = lauko_moduliai();
     const kojos = langas.querySelector('.p3d-kojos');
@@ -499,6 +520,7 @@ async function atidaryti3D() {
         ikadruoti();
         atidarytoRaktas = isdestymoRaktas(visi);
         busena('');
+        rodytiQr(true);
         const p = [];
         // Trūksta modulio → baldas atrodytų kitokios formos: tokio vaizdo neleidžiame išsaugoti (pasiūlymui netinka).
         if (be3d.length) p.push({ tekstas: 'Šiame 3D vaizde nerodoma: ' + [...new Set(be3d.map((m) => m.vardas))].join(', ') + '. Todėl vaizdo išsaugoti negalima — jis rodytų kitokį baldą.', svarbi: true });
