@@ -1,6 +1,7 @@
 // V2.08: 3d.html — baldo peržiūra klientui pagal nuorodą iš HOUMY laiško (2026-12-17; dizainas ir tekstai — Codex). Nuorodą sudaro CRM (lib/perziura-3d.js):
 //   s — išdėstymas, tas pats formatas kaip konfigūratoriaus ?s= (kolekcija:id,x,y,kampas,išskleistas,jungtys!…~…; pagalvėlės ir kojelės — tik ID);
-//   m — baldo matmenys cm iš dokumento, „342x302";
+//   m — baldo matmenys cm iš dokumento, „342x302"; V2.16: keli atskiri baldai (konfigūratoriaus pasiūlymo QR kodas) — „342x410x2": jų bendras
+//       plotas ir baldų skaičius. Plotas tik patikrai — klientui nerodomas, nes tarpai tarp baldų atsitiktiniai;
 //   k — kontrolinė suma (kontrole): nukirpta ar pakeista nuoroda negalioja — klientas niekada nepamato ne savo ar nepilno baldo (Codex peržiūra).
 // Pavadinimas sudaromas iš kolekcijos, ne iš nuorodos: laisvo teksto nuorodoje nėra. Nieko niekur nesiunčia ir neįsimena.
 // funkcijos.js (konfigūratorius) čia nekraunamas; modulių duomenys — duomenys.js, 3D — 3d-perziura.js (tas pats vaizdas kaip konfigūratoriuje).
@@ -32,9 +33,9 @@ function konturas(m) {
     return k.map(([x, y]) => pasukti(m, x, y));
 }
 
-// Nuoroda → { moduliai, pagalves, kojeles, matmenys, pavadinimas }; netinkama, nepilna ar su nežinomu moduliu — null (nepilno baldo nerodome).
+// Nuoroda → { moduliai, pagalves, kojeles, matmenys, baldu, matmenuTekstas, pavadinimas }; netinkama, nepilna ar su nežinomu moduliu — null (nepilno baldo nerodome).
 function skaitytiNuoroda(paieska) {
-    const p = new URLSearchParams(paieska), s = p.get('s') || '', m = /^([1-9]\d{1,3})x([1-9]\d{1,3})$/.exec(p.get('m') || '');
+    const p = new URLSearchParams(paieska), s = p.get('s') || '', m = /^([1-9]\d{1,3})x([1-9]\d{1,3})(?:x([2-9]))?$/.exec(p.get('m') || '');
     if (!s || !m || s.length > 4000 || p.get('k') !== kontrole(s, m[0])) return null;
     let kolekcijos;
     try { kolekcijos = atob(s).split('~').map((k) => k.split(':')); } catch (e) { return null; }
@@ -62,12 +63,15 @@ function skaitytiNuoroda(paieska) {
     if (!moduliai.length || moduliai.length > 60) return null;
     const matmenys = { plotis: Number(m[1]), gylis: Number(m[2]) }, r = ribos(moduliai.flatMap(konturas));
     if (Math.abs(r.w - matmenys.plotis) > PAKLAIDA_CM || Math.abs(r.h - matmenys.gylis) > PAKLAIDA_CM) return null;
+    const baldu = Number(m[3] || 1);
+    if (baldu > moduliai.length) return null;
     const pufas = moduliai.length === 1 && PUFAS.test(moduliai[0].vardas.toUpperCase());
     const vardai = [...new Set(moduliai.map((x) => x.c.toUpperCase()))].join(' + ');
-    return { moduliai, pagalves, kojeles, matmenys, baldas: r, pavadinimas: `${pufas ? 'Pufas' : 'Modulinė sofa'} ${vardai}` };
+    return { moduliai, pagalves, kojeles, matmenys, baldu, baldas: r, matmenuTekstas: baldu > 1 ? `${baldu} baldai` : `${matmenys.plotis} × ${matmenys.gylis} cm`,
+        pavadinimas: `${baldu > 1 ? 'Baldų komplektas' : pufas ? 'Pufas' : 'Modulinė sofa'} ${vardai}` };
 }
 
-// 2D: modulių išdėstymas iš viršaus su bendrais matmenimis (kaip sutarties priede)
+// 2D: modulių išdėstymas iš viršaus su bendrais matmenimis (kaip sutarties priede); kelių baldų — be matmenų
 function breziniai2D(d, W, H) {
     const visas = ribos(d.moduliai.flatMap((m) => staciakampis(m.plane.w, m.plane.h).map(([x, y]) => pasukti(m.plane, x, y))));
     const krastas = 46, k = Math.max(0.1, Math.min((W - 2 * krastas - 16) / visas.w, (H - 2 * krastas) / visas.h, 3));
@@ -78,12 +82,12 @@ function breziniai2D(d, W, H) {
     // Modulio pavadinimas — baltame langelyje, kad piešinio linijos jo nekirstų (kaip konfigūratoriuje)
     const zyma = (x, y, t) => { const w = t.length * sriftas * 0.58 + 10, h = sriftas + 8; return `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="3" fill="#fff" stroke="#d5dae0"/>` + tekstas(x, y, t, sriftas, '#282c32'); };
     const r = d.baldas, linija = 'stroke="#8a8d94" stroke-width="1"', apacia = Y(visas.y2) + 20, kaire = X(visas.x1) - 20;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${d.pavadinimas}, ${d.matmenys.plotis} × ${d.matmenys.gylis} cm, vaizdas iš viršaus">`
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${d.pavadinimas}, ${d.matmenuTekstas}, vaizdas iš viršaus">`
         + d.moduliai.map(({ b, isskleistas, plane: p }) => `<g transform="translate(${X(p.cx)} ${Y(p.cy)}) rotate(${p.kampas}) scale(${k.toFixed(4)}) translate(${-p.w / 2} ${-p.h / 2})" class="modulis" stroke="#222" stroke-width="1.5" fill="#fff">${(isskleistas && b.svgExpanded) || b.svg}</g>`).join('')
         + d.moduliai.map((m) => zyma(X(m.plane.cx), Y(m.plane.cy), m.vardas)).join('')
-        + `<path d="M${X(r.x1)} ${apacia}H${X(r.x2)}M${X(r.x1)} ${apacia - 5}v10M${X(r.x2)} ${apacia - 5}v10M${kaire} ${Y(r.y1)}V${Y(r.y2)}M${kaire - 5} ${Y(r.y1)}h10M${kaire - 5} ${Y(r.y2)}h10" fill="none" ${linija}/>`
+        + (d.baldu > 1 ? '' : `<path d="M${X(r.x1)} ${apacia}H${X(r.x2)}M${X(r.x1)} ${apacia - 5}v10M${X(r.x2)} ${apacia - 5}v10M${kaire} ${Y(r.y1)}V${Y(r.y2)}M${kaire - 5} ${Y(r.y1)}h10M${kaire - 5} ${Y(r.y2)}h10" fill="none" ${linija}/>`
         + tekstas((X(r.x1) + X(r.x2)) / 2, apacia + 15, `${d.matmenys.plotis} cm`, 13)
-        + tekstas(kaire - 14, (Y(r.y1) + Y(r.y2)) / 2, `${d.matmenys.gylis} cm`, 13, '#48515e', `transform="rotate(-90 ${kaire - 14} ${(Y(r.y1) + Y(r.y2)) / 2})"`)
+        + tekstas(kaire - 14, (Y(r.y1) + Y(r.y2)) / 2, `${d.matmenys.gylis} cm`, 13, '#48515e', `transform="rotate(-90 ${kaire - 14} ${(Y(r.y1) + Y(r.y2)) / 2})"`))
         + '</svg>';
 }
 
@@ -119,7 +123,7 @@ function breziniai2D(d, W, H) {
     const galva = $('pavadinimas');
     galva.hidden = false;
     galva.querySelector('h1').textContent = duomenys.pavadinimas;
-    galva.querySelector('.matmenys').textContent = `${duomenys.matmenys.plotis} × ${duomenys.matmenys.gylis} cm`;
+    galva.querySelector('.matmenys').textContent = duomenys.matmenuTekstas;
     window.dizyKojos = () => duomenys.kojeles || 'sviesios'; // 3d-perziura.js
     const isskleista = duomenys.moduliai.some((m) => m.isskleistas);
     const papildomos = duomenys.pagalves.length && !duomenys.pagalves.some((p) => PAGALVES_ATSKIRAI.includes(p.c)); // su moduliais esančios pagalvėlės vaizde yra
@@ -139,7 +143,7 @@ function breziniai2D(d, W, H) {
         vieta2D.hidden = yra3D;
         vieta3D.hidden = !(yra3D && paruosta);
         $('valdymas').hidden = !(yra3D && paruosta);
-        $('pastabos').textContent = yra3D ? (paruosta ? pastabos : '') : isskleista ? 'Nurodyti suskleisto baldo matmenys.' : '';
+        $('pastabos').textContent = yra3D ? (paruosta ? pastabos : '') : isskleista && duomenys.baldu === 1 ? 'Nurodyti suskleisto baldo matmenys.' : '';
         if (paruosta) programa.rodytiPasiulymo3D(yra3D);
         piesti2D();
         if (!yra3D || paruosta) return rodytiBusena('');
