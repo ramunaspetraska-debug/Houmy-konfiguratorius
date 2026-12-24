@@ -449,6 +449,7 @@ function pritaikytiAtstuma(kam, taikinys, kryptis) {
     const box = new THREE.Box3().setFromObject(sofa);
     const kampai = [];
     for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) kampai.push(new THREE.Vector3(x, y, z));
+    kam.clearViewOffset(); // poslinkis — tik vaizdui iš 📷
     const telpa = (d) => {
         kam.position.copy(taikinys).addScaledVector(kryptis, d);
         kam.lookAt(taikinys);
@@ -731,7 +732,7 @@ function blenderScena(taikinys, kryptis, audinys = null, kambarys3D = null, kame
     const { spalva, neutrali } = audinioSpalva();
     return {
         moduliai,
-        kamera: { pozicija: kam.position.toArray(), taikinys: taikinys.toArray(), fov: kam.fov, plotis: VAIZDO_PLOTIS, aukstis: VAIZDO_AUKSTIS },
+        kamera: { pozicija: kam.position.toArray(), taikinys: taikinys.toArray(), fov: kam.fov, plotis: VAIZDO_PLOTIS, aukstis: VAIZDO_AUKSTIS, ...(kameraPlane?.shift ? { shift: kameraPlane.shift } : {}) },
         saule: saule.position.toArray(), uzpildas: uzpildas ? uzpildas.position.toArray() : null,
         sviesa: { aplinka: sviesa.aplinka, saule: sviesa.saule, uzpildas: sviesa.uzpildas },
         spalva: [spalva.r, spalva.g, spalva.b], neutrali, audinys, kambarys: kambarys3D,
@@ -808,8 +809,14 @@ const kambarioTekstas = (kb) => (!kb ? 'baltas fonas' : kb.matmenys ? 'kambarys 
 // HOUMY paveikslas: jie pririšti prie sienų ir nuo kameros nebepriklauso. Iš plano viską vieną kartą apskaičiuoja kambarioPlanas();
 // tuos pačius skaičius gauna greita peržiūra (kurtiKambari3D) ir Blender'is (irankiai/blender_kambarys.py is_plano), todėl vaizdai sutampa.
 // Duomenys (interjeras, cm nuo kambario kampo) — funkcijos.js. Kamerų nėra — viskas lieka kaip iki tol (automatinis kambarys).
-const LUBOS = 2.75, KAMEROS_AUKSTIS = 1.6, KAMPAS_MIN = 40, KAMPAS_MAX = 58, KAMERA_NUO_SIENOS = 30, KAMERU_DAUGIAUSIA = 3;
+const LUBOS = 2.75, KAMPAS_MIN = 40, KAMPAS_MAX = 58, KAMERA_NUO_SIENOS = 30, KAMERU_DAUGIAUSIA = 3;
 const SANTYKIS = VAIZDO_PLOTIS / VAIZDO_AUKSTIS;
+// Kamera stovi 1,3 m aukštyje ir žiūri horizontaliai, todėl sienos, durys ir langai vaizde tiesūs (Ramūnas, 2026-12-24); baldas į kadrą
+// įkeliamas poslinkiu (shift — kadro aukščio dalimis, kaip Blender'yje; neigiamas — žemyn), kaip interjero fotografo objektyvu.
+// Poslinkį supranta tik 4 lygio įrankis (irankiai/atnaujinimas.mjs LYGIS). Senesniame, taip pat kai šitaip baldas netelpa arba poslinkis
+// per didelis (artimiausias modulis atrodytų ištemptas) — kaip iki V2.16: 1,6 m aukštyje, pakreipta žemyn. Ribos kiek didesnės nei
+// patvirtintuose vaizduose (0,51 ir 0,83): POSLINKIS_MAX — kadro aukščio dalimis, KRASTAS_MAX — kiek žemiau horizonto kadro apačia (tangentas, ~42°).
+const KAMEROS_AUKSTIS = 1.3, PAKREIPTOS_AUKSTIS = 1.6, POSLINKIS_MAX = 0.55, KRASTAS_MAX = 0.9, TIESIOS_LYGIS = 4;
 const ISORE = { v: [0, -1], d: [1, 0], a: [0, 1], k: [-1, 0] }; // sienos: viršuje, dešinėje, apačioje, kairėje (plane y — žemyn)
 const ANGOS = { l: { vardas: 'Langas', w: 240 }, d: { vardas: 'Durys', w: 90 }, p: { vardas: 'HOUMY paveikslas', w: 130 } };
 // Apdaila: pavadinimas ir spalvos (tiesinė skalė); '' — kaip buvo iki šiol. Spalvas Blender'is gauna kartu su scena.
@@ -825,6 +832,7 @@ const SIENOS = {
     tamsi: { vardas: 'Tamsiai pilkos', spalva: [0.093, 0.0915, 0.0905] },
 };
 let interjerasIjungtas = false; // ijungtiInterjera(): vietinio serverio ir Blender skriptų versija moka kamerą
+let tiesiKamera = false;        // … ir kadro poslinkį
 let kameraNr = 0;               // kurios kameros vaizdas rodomas 3D lange
 function interjeroDuomenys() {
     try { if (interjeras) return interjeras; } catch (e) { /* be funkcijos.js */ }
@@ -889,13 +897,16 @@ const antBaldo = (c, b) => b.moduliai.some((m) => {
 });
 
 // Kameros kryptis ir matymo kampas iš taško P: visas baldas kadre (su paraštėmis), o jei telpa be didelio iškraipymo — ir paveikslas.
-// Grąžina { kryptis, fov (vertikalus, laipsniais), telpa }.
-function kamerosKadras(P, baldoTaskai, paveiksloTaskai = []) {
+// Vietos plane pakanka — aukštis čia. Tiesiai kamerai svarbus tik baldas (kaip patvirtintuose vaizduose). Grąžina { pozicija, kryptis, fov (vertikalus, laipsniais), shift, telpa }.
+function kamerosKadras(vieta, baldoTaskai, paveiksloTaskai = [], tiesi = tiesiKamera) {
+    const P = vieta.clone().setY(tiesi ? KAMEROS_AUKSTIS : PAKREIPTOS_AUKSTIS);
     const t = (laipsniai) => Math.tan(THREE.MathUtils.degToRad(laipsniai) / 2), aukstyn = new THREE.Vector3(0, 1, 0);
     const taikyti = (taskai) => {
-        const kryptis = taskai.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(taskai.length).sub(P).normalize();
+        const kryptis = taskai.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(taskai.length).sub(P);
+        if (tiesi) kryptis.y = 0;
+        kryptis.normalize();
         const des = new THREE.Vector3(), vir = new THREE.Vector3();
-        let pw = 0, ph = 0, uzNugaros = false;
+        let pw = 0, ph = 0, vidurys = 0, uzNugaros = false;
         for (let i = 0; i < 40; i++) {
             des.crossVectors(kryptis, aukstyn).normalize(); vir.crossVectors(des, kryptis);
             let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -906,16 +917,22 @@ function kamerosKadras(P, baldoTaskai, paveiksloTaskai = []) {
                 const g = Math.max(0.15, gylis), x = r.dot(des) / g, y = r.dot(vir) / g;
                 x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
             }
-            pw = (x1 - x0) / 2; ph = (y1 - y0) / 2;
-            kryptis.addScaledVector(des, riboti((x0 + x1) / 2, -0.5, 0.5)).addScaledVector(vir, riboti((y0 + y1) / 2, -0.5, 0.5)).normalize();
+            pw = (x1 - x0) / 2; ph = (y1 - y0) / 2; vidurys = (y0 + y1) / 2;
+            kryptis.addScaledVector(des, riboti((x0 + x1) / 2, -0.5, 0.5)).addScaledVector(vir, tiesi ? 0 : riboti(vidurys, -0.5, 0.5)).normalize();
         }
-        return { kryptis, vir, ph, uzNugaros, reikia: Math.max(pw / (SANTYKIS * 0.9), ph / 0.88) };
+        return { kryptis, vir, ph, vidurys, uzNugaros, reikia: Math.max(pw / (SANTYKIS * 0.9), ph / 0.88) };
     };
+    const laisvaVirsuje = (tan, ph) => Math.max(0, Math.min(0.12, tan * 0.88 - ph)); // daugiau sienos, mažiau grindų
+    if (tiesi) {
+        const v = taikyti(baldoTaskai), tan = Math.max(t(KAMPAS_MIN), v.reikia), shift = (v.vidurys + laisvaVirsuje(tan, v.ph)) / (2 * tan);
+        if (v.uzNugaros || v.reikia > t(KAMPAS_MAX) || Math.abs(shift) > POSLINKIS_MAX || tan * (1 - 2 * shift) > KRASTAS_MAX) return kamerosKadras(vieta, baldoTaskai, paveiksloTaskai, false);
+        return { pozicija: P, kryptis: v.kryptis, fov: THREE.MathUtils.radToDeg(2 * Math.atan(tan)), shift, telpa: true };
+    }
     const suPaveikslu = paveiksloTaskai.length ? taikyti([...baldoTaskai, ...paveiksloTaskai]) : null;
     const v = suPaveikslu && !suPaveikslu.uzNugaros && suPaveikslu.reikia <= t(52) ? suPaveikslu : taikyti(baldoTaskai);
     const tan = Math.min(t(KAMPAS_MAX), Math.max(t(KAMPAS_MIN), v.reikia));
-    if (v !== suPaveikslu) v.kryptis.addScaledVector(v.vir, Math.max(0, Math.min(0.12, tan * 0.88 - v.ph))).normalize(); // daugiau sienos, mažiau grindų
-    return { kryptis: v.kryptis, fov: THREE.MathUtils.radToDeg(2 * Math.atan(tan)), telpa: !v.uzNugaros && v.reikia <= t(KAMPAS_MAX) + 1e-6 };
+    if (v !== suPaveikslu) v.kryptis.addScaledVector(v.vir, laisvaVirsuje(tan, v.ph)).normalize();
+    return { pozicija: P, kryptis: v.kryptis, fov: THREE.MathUtils.radToDeg(2 * Math.atan(tan)), shift: 0, telpa: !v.uzNugaros && v.reikia <= t(KAMPAS_MAX) + 1e-6 };
 }
 // HOUMY paveikslo kampai plane (metrais): matymo trikampis 2D plane — toks pat kaip vaizde. Aukštis apytikris (tiksliai — kambarioPlanas()).
 function paveikslasPlane(angos, k, b) {
@@ -928,7 +945,7 @@ function paveikslasPlane(angos, k, b) {
         return new THREE.Vector3(x / 100, z + j * ph / 2, y / 100);
     }));
 }
-const kamerosTaskas = (c) => new THREE.Vector3(c.x / 100, KAMEROS_AUKSTIS, c.y / 100);
+const kamerosTaskas = (c) => new THREE.Vector3(c.x / 100, 0, c.y / 100);
 const tarpaiIkiSienu = (k, b) => ({ k: b.x0, d: k.w - b.x1, v: b.y0, a: k.h - b.y1 });
 
 // Pradinis interjeras su pirma kamera: paveikslas už baldo nugaros, langas — šoninėje sienoje, nuo kurios baldas toliau
@@ -944,7 +961,7 @@ function numatytosAngos(k, b) {
         { t: 'l', s: sonas, c: L / 2, w: Math.min(ANGOS.l.w, Math.round(L * 0.6)) },
     ].map((q) => angosVieta(q, k));
 }
-// Nauja kamera — iš priekio, ten, iš kur baldas telpa mažiausiu kampu; toliau nuo jau esančių
+// Nauja kamera — iš priekio, ten, iš kur baldas telpa mažiausiu kampu (pirmiau — tiesi kamera, ne pakreipta); toliau nuo jau esančių
 function numatytaKamera(k, b, esamos) {
     const bx = (b.x0 + b.x1) / 2, by = (b.y0 + b.y1) / 2, vietos = [];
     for (const x of [0, k.w / 2, k.w]) for (const y of [0, k.h / 2, k.h]) {
@@ -953,7 +970,7 @@ function numatytaKamera(k, b, esamos) {
         const d = Math.hypot(c.x - bx, c.y - by) || 1, priekis = ((c.x - bx) * b.fx + (c.y - by) * b.fy) / d;
         const kadras = kamerosKadras(kamerosTaskas(c), b.taskai);
         const arti = esamos.some((e) => Math.hypot(e.x - c.x, e.y - c.y) < 130);
-        vietos.push({ c, blogumas: kadras.fov + (kadras.telpa ? 0 : 60) + (priekis < 0.25 ? 100 : 0) + (arti ? 400 : 0) - d / 100 });
+        vietos.push({ c, blogumas: kadras.fov + (kadras.telpa ? 0 : 60) + (tiesiKamera && !kadras.shift ? 20 : 0) + (priekis < 0.25 ? 100 : 0) + (arti ? 400 : 0) - d / 100 });
     }
     return vietos.length ? vietos.sort((p, q) => p.blogumas - q.blogumas)[0].c : kamerosVieta({ x: k.w / 2, y: k.h }, k);
 }
@@ -1144,10 +1161,11 @@ function interjeroVeiksmas(e) {
     }
 }
 
-// Įrankyje (funkcijos.js, kai serveris praneša, kad moka kamerą): ženklai plane ir apdaila lange „Mano kambarys“
-function ijungtiInterjera() {
+// Įrankyje (funkcijos.js, kai serveris praneša, kad moka kamerą): ženklai plane ir apdaila lange „Mano kambarys“. lygis — serverio (senesni nepraneša)
+function ijungtiInterjera(lygis) {
     if (interjerasIjungtas) return;
     interjerasIjungtas = true;
+    tiesiKamera = lygis >= TIESIOS_LYGIS;
     const st = document.createElement('style');
     st.textContent = `
 #interjeras-2d { position:absolute; z-index:90000; pointer-events:none; font-size:12px; user-select:none; }
@@ -1300,8 +1318,8 @@ function kambarioPlanas() {
     }));
     const plane = baldasPlane(k);
     const kameros = d.kameros.map((c0) => {
-        const c = kamerosVieta(c0, k), P = new THREE.Vector3(kx + c.x / 100, KAMEROS_AUKSTIS, kz + c.y / 100), v = kamerosKadras(P, baldoTaskai, pavTaskai);
-        return { pozicija: P, taikinys: P.clone().addScaledVector(v.kryptis, 3), fov: v.fov, beda: kamerosBeda(c, plane, v), antBaldo: antBaldo(c, plane) };
+        const c = kamerosVieta(c0, k), v = kamerosKadras(new THREE.Vector3(kx + c.x / 100, 0, kz + c.y / 100), baldoTaskai, pavTaskai);
+        return { pozicija: v.pozicija, taikinys: v.pozicija.clone().addScaledVector(v.kryptis, 3), fov: v.fov, shift: v.shift, beda: kamerosBeda(c, plane, v), antBaldo: antBaldo(c, plane) };
     });
     const praplesta = Math.max(kx - x0, kz - z0, x1 - kx - k.w / 100, z1 - kz - k.h / 100) * 100; // cm — tik pastabai, Blender'iui nesiunčiama
     return { ribos: [x0, z0, x1, z1], angos, uzuolaidos, paveikslas, kilimas, kameros, praplesta };
@@ -1426,8 +1444,11 @@ function atnaujintiKambarioVaizda() {
         scena.add(kambarioVaizdas.grupe);
         const c = planas.kameros[kameraNr];
         kamera.fov = c.fov; kamera.position.copy(c.pozicija); kamera.lookAt(c.taikinys);
+        if (c.shift) kamera.setViewOffset(VAIZDO_PLOTIS, VAIZDO_AUKSTIS, 0, -c.shift * VAIZDO_AUKSTIS, VAIZDO_PLOTIS, VAIZDO_AUKSTIS);
+        else kamera.clearViewOffset();
     } else if (laisvaKamera) {
         kamera.fov = laisvaKamera.fov; kamera.position.copy(laisvaKamera.pozicija); kamera.lookAt(valdymas.target);
+        kamera.clearViewOffset(); // kitaip poslinkis persikeltų į laisvai sukamą baldą
         laisvaKamera = null;
     }
     grindys.visible = !rodyti;
@@ -1563,11 +1584,15 @@ const spalvosRaktas = () => audinioSpalva().spalva.toArray().map((x) => x.toFixe
 // atšaukus (signalas) — meta klaidą su atsaukta: true; nutraukus ryšį serveris sustabdo ir Blender'į.
 // Jau suskaičiuotas lygiai toks pat vaizdas antrą kartą neskaičiuojamas (pvz. PDF iš naujo, pataisius kliento vardą).
 const suskaiciuoti = new Map(); // scena (tekstu) → { duomenys, sekundes }
+// Ar įrankis vis dar supranta kadro poslinkį; neatsako — paaiškins pati užklausa
+const mokaPoslinki = (signal) => fetch('/blender/busena', { cache: 'no-store', signal }).then((r) => r.json()).then((b) => b.lygis >= TIESIOS_LYGIS, () => true);
 async function uzsakytiBlender(scena, signalas) {
     const uzklausa = JSON.stringify(scena);
     // Moduliai scenoje surašyti ta tvarka, kuria atsisiuntė jų failai — vaizdui ji nesvarbi, todėl rakte surikiuojami
     const raktas = JSON.stringify({ ...scena, moduliai: scena.moduliai.map((m) => JSON.stringify(m)).sort() });
     if (suskaiciuoti.has(raktas)) return suskaiciuoti.get(raktas);
+    // Įrankis grąžintas į senesnį (HOUMY.exe --grizti), o skirtukas liko atviras: poslinkio jis nesuprastų ir baldas būtų už kadro
+    if (scena.kamera.shift && !(await mokaPoslinki(signalas))) throw new Error('įrankis grąžintas į ankstesnę versiją — perkraukite puslapį');
     let atsakas, duomenys;
     try {
         atsakas = await fetch('/blender/vaizdas', {

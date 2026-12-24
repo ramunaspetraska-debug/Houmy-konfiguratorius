@@ -3046,7 +3046,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.16'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.17'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -3217,8 +3217,8 @@ tikrintiIrankioVersija();
 // Pats įrankis nieko nesiunčia ir nepaleidžia. Svetainėje, klientų puslapyje, kūrėjo serveryje ir atidarytame pasiūlyme — niekada.
 // Nuoroda pastovi: privatus įmonės „Google Drive“ failas, kurio turinys perrašomas (irankiai/diegiklis/README.md); be suteiktos prieigos jo neatidaro.
 const NAUJINIMO_NUORODA = 'https://drive.google.com/file/d/1v_lFmwK_-Db7j5Td6WPYDF8JpcCO8R-o/view';
-const IRANKIO_NAUJINIMAS = { lygis: 3, kas: 'tikroviškame vaizde — natūralesnė šviesa ir aiškesnės siūlės; kambaryje — kamera, langai ir durys', dydis: '28 MB' };
-// Ką moka veikiantis įrankis (/blender/busena): 1 — iki V1.92, 2 — kamera, 3 — nauja šviesa ir siūlės (V1.95). null — neaišku (neatsako, ne HOUMY, kūrėjo serveris): tada nieko nesiūloma.
+const IRANKIO_NAUJINIMAS = { lygis: 4, kas: 'tikroviškame vaizde — tiesios sienos, natūralesnis kilimas ir šviesa, aiškesnės siūlės; kambaryje — kamera, langai ir durys', dydis: '30 MB' };
+// Ką moka veikiantis įrankis (/blender/busena): 1 — iki V1.92, 2 — kamera, 3 — nauja šviesa ir siūlės (V1.95), 4 — tiesi kamera ir austas kilimas (V2.17). null — neaišku (neatsako, ne HOUMY, kūrėjo serveris): tada nieko nesiūloma.
 function irankioLygis(b) {
     if (!b || b.houmy !== true || typeof b.versija !== 'string' || !b.versija) return null;
     return Number.isInteger(b.lygis) ? b.lygis : b.kamera === true ? 2 : 1;
@@ -3565,7 +3565,7 @@ async function ijungtiKameraPlane() {
     if (window.HOUMY_KLIENTO_REZIMAS || IRANKIO_PRADINIS_ADRESAS.has('proposal') || !['localhost', '127.0.0.1'].includes(location.hostname)) return;
     try {
         const r = await fetch('/blender/busena', { cache: 'no-store' }), b = r.ok ? await r.json() : null;
-        if (b && b.galima === true && b.kamera === true) (await ikelti3D()).ijungtiInterjera();
+        if (b && b.galima === true && b.kamera === true) (await ikelti3D()).ijungtiInterjera(b.lygis);
     } catch (e) { console.error('Kamera plane:', e); }
 }
 setTimeout(ijungtiKameraPlane, 0);
@@ -3764,7 +3764,7 @@ async function sukurtiPdfNuoroda(duomenys) {
         try {
             n.sukurta = await Promise.race([
                 (async () => {
-                    n.qr = (await import('./vendor/qr/qr.js?v=2.16')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
+                    n.qr = (await import('./vendor/qr/qr.js?v=2.17')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
                     if (!laukiama) return 0; // laukimas baigėsi — vėluojantis bandymas nieko nebeįrašo
                     return window.houmyCloud.irasytiPasiulymaSuId(n.id, duomenys);
                 })(),
@@ -3827,7 +3827,7 @@ async function perziurosQr(modules) {
     try {
         const adresas = perziuros3DAdresas(modules);
         if (!adresas) return null;
-        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js?v=2.16'),
+        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js?v=2.17'),
             new Promise((_, atmesti) => { laikmatis = setTimeout(() => atmesti(new Error('QR failas neįkeltas')), PERZIUROS_LAUKIMAS_MS); })]);
         return { adresas, qr: qrSvg(adresas) };
     } catch (e) {

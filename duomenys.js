@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.16 (QR kodas pasiūlymuose ir 3D lange)";
+const APP_VERSION = "V2.17 (tikroviškame vaizde tiesios sienos ir natūralesnis kilimas)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
