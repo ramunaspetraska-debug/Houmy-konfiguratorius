@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.17 (tikroviškame vaizde tiesios sienos ir natūralesnis kilimas)";
+const APP_VERSION = "V2.18 (tikroviškame vaizde šviesus kambarys nebe per šviesus)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
