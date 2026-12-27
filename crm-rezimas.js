@@ -390,8 +390,18 @@
             const kiek = Math.min(PAGALVIU_RIBA, Math.max(0, parseInt(x && x.kiekis) || 0));
             for (let i = 0; i < kiek; i++) papildomos.push({ id: String(x.id), c: String(x.c) });
         });
+        rodytiKolekcija(m);
         restoreState((m || []).map(x => ({ ...x, exp: x.exp === true || x.exp === 'true' ? 'true' : 'false' })).concat(papildomos), true);
         saveState();
+    }
+
+    // V2.19: kairėje — atveriamo baldo kolekcija, ne paskutinio šiame kompiuteryje dėlioto (atvėrus MUTO brėžinį po DESO, buvo siūlomi DESO moduliai).
+    // Kelių kolekcijų baldui — pirmojo modulio, kaip atkuriant sesiją ir archyvą (funkcijos.js).
+    function rodytiKolekcija(m) {
+        const c = String((m || []).find(x => x && x.c)?.c || '');
+        if (modelSelect.value === c || !Array.from(modelSelect.options).some(o => o.value === c)) return;
+        modelSelect.value = c;
+        loadModel(c);
     }
 
     function pasiulymoGalutine(pas) {

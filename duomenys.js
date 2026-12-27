@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.18 (tikroviškame vaizde šviesus kambarys nebe per šviesus)";
+const APP_VERSION = "V2.19 (CRM lange atvertas brėžinys rodo savo kolekcijos modulius)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",
