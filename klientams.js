@@ -165,6 +165,14 @@
         new MutationObserver(rodyti).observe(lapas, { childList: true });
         rodyti();
     }
+    // Atidaryta prekės sofa, bet klientas čia jau buvo susidėliojęs savo — jis nedingsta (prekes.js)
+    if (vieta && vieta.ankstesnis) {
+        const testi = document.createElement('button');
+        testi.id = 'testi-btn';
+        testi.textContent = 'Tęsti ankstesnį derinį';
+        testi.onclick = testiAnkstesniDarba;
+        document.getElementById('workspace').appendChild(testi);
+    }
 
     // --- 5. „Per visą ekraną" mygtukas (rodomas TIK įterptame lange) ---
     // Naršyklės įterptam langui (iframe) skiria ATSKIRĄ atmintį nei atskiram

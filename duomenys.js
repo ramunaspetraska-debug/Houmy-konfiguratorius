@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.20 (CRM kataloge atvertas brėžinys – grįžimo mygtukas ir tekstai sako „katalogą“)";
+const APP_VERSION = "V2.21 (Susikurk savo sofą: visada prekės puslapio sofa, ankstesni kliento deriniai – mygtuku)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

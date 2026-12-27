@@ -8,8 +8,10 @@
 //   v        — pasirinktas variantas (kampo pusė, miegama dalis, staliukas, plotis);
 //   pavyzdys — kolekcijos pavyzdinė sofa (parduotuvės kategorija „Moduliniai baldai“).
 //
-// Kiekviena prekė prisimena SAVO kliento darbą: grįžęs prie tos pačios prekės jis randa savo
-// pakeitimus, o kitos prekės ar kolekcijos jo neperrašo. Viskas lieka tik kliento naršyklėje.
+// Iš parduotuvės VISADA atidaroma prekės puslapio sofa (Ramūnas, 2026-12-27: iki tol grįžęs klientas be paaiškinimo matydavo
+// savo ankstesnį derinį ir kitą kainą). Kliento deriniai (iki 3) prie kiekvienos prekės įsimenami atskirai ir siūlomi mygtuku
+// „Tęsti ankstesnį derinį“ (klientams.js); perkrovus puslapį ar grįžus naršyklės „Atgal“ lieka tai, kas buvo ekrane.
+// Viskas lieka tik kliento naršyklėje.
 //
 // Failas paleidžiamas PRIEŠ funkcijos.js: sofa perduodama tuo pačiu keliu kaip ir „Kopijuoti
 // nuorodą“ (?s=…), todėl redagavimo variklis nekeičiamas.
@@ -258,32 +260,75 @@ function prekesGrupe(preke) {
 }
 
 // --- Kliento darbas prie kiekvienos prekės atskirai ---
-const KLIENTO_DARBAI = 'houmyKlientoDarbai', KLIENTO_DARBU_RIBA = 20;
-const SOFOS_KODO_FORMA = /^[a-z]+:[\w,.!-]+$/;
-let klientoVieta = null; // { raktas, pradine, preke, pavyzdys, grupe, nuoroda, atkurta, irasyta } — kas atidaryta šiame puslapyje
-const KLIENTO_GRUPES = ['2', '3', '4', '5']; // ne bazinė audinio grupė (I gr. neįrašoma)
-
-// Iš nuorodos atidaryta sofa šiame naršyklės skirtuke (sessionStorage): perkrovus puslapį rodoma ji, o ne ankstesnis tos pačios vietos
-// kliento darbas — jis lieka naršyklės atmintyje nepakeistas, kol klientas nuorodos sofos nepakeičia (Codex peržiūra, V2.13).
+// localStorage  houmyKlientoDarbai:    { raktas: { s, spalva, g?, t, kiti?: [{ s, spalva, g?, t }, …] } } — kliento deriniai, naujausias pirmas;
+//                                      t — įrašymo laikas ir kartu derinio atpažinimo ženklas (kiekvienas įrašymas gauna naują)
+// sessionStorage houmyKlientoSkirtukas: { vieta: { s, spalva, g?, t? } } — kas šiame skirtuke rodoma ekrane (t — jei tai kliento derinys):
+//                                      perkrovus puslapį rodoma ta pati sofa, net jei ji iš nuorodos ar prekės pradinė (V2.13, V2.21);
+//                                      { tuscia: 1 } — klientas išvalė lapą ten, kur pradinės sofos nėra
+const KLIENTO_DARBAI = 'houmyKlientoDarbai', KLIENTO_DARBU_RIBA = 20, DERINIU_RIBA = 3;
 const KLIENTO_SKIRTUKAS = 'houmyKlientoSkirtukas';
-function skirtukoSofa(raktas) {
+const DARBAS_NESENAS = 30 * 60 * 1000; // telefonas išjungė naršyklę fone (skirtuko atmintis dingo) — ką tik dėliotas derinys grąžinamas iškart
+const SOFOS_KODO_FORMA = /^[a-z]+:[\w,.!-]+$/;
+let klientoVieta = null; // { raktas, vieta, atskirai, kolekcija, pradine, preke, pavyzdys, grupe, nuoroda, atkurta, derinys, ankstesnis, irasyta } — kas atidaryta šiame puslapyje
+const KLIENTO_GRUPES = ['2', '3', '4', '5']; // ne bazinė audinio grupė (I gr. neįrašoma)
+const sofosIrasas = ({ s, spalva, g }) => (g ? { s, spalva: spalva || '', g } : { s, spalva: spalva || '' });
+const tokiaPatSofa = (a, b) => a.s === b.s && (a.spalva || '') === (b.spalva || '') && (a.g || '') === (b.g || '');
+const yraPradineSofa = (x) => x.s === klientoVieta.pradine && (!x.spalva || x.spalva === 'ffffff'); // balta — tas pats vaizdas; tai ne kliento darbas
+const tinkaSkirtukui = (x) => !!x && (!!x.tuscia || SOFOS_KODO_FORMA.test(x.s));
+
+function atmintiesObjektas(saugykla, raktas) {
     try {
-        const d = JSON.parse(sessionStorage.getItem(KLIENTO_SKIRTUKAS) || 'null');
-        return d && d.raktas === raktas && SOFOS_KODO_FORMA.test(d.s) ? d : null;
-    } catch (e) { return null; }
+        const d = JSON.parse(saugykla().getItem(raktas) || '{}');
+        return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
+    } catch (e) { return {}; } // atmintis neleidžiama ar sugadinta
 }
-function irasytiSkirtukoSofa(raktas, s, spalva, g) {
+function skirtukoSofos() {
+    const d = atmintiesObjektas(() => sessionStorage, KLIENTO_SKIRTUKAS);
+    return typeof d.raktas === 'string' ? { [d.raktas]: d } : d; // iki V2.20 — vienas įrašas visam skirtukui
+}
+function skirtukoSofa(vieta) {
+    const d = skirtukoSofos()[vieta];
+    return tinkaSkirtukui(d) ? d : null;
+}
+function irasytiSkirtukoSofa(vieta, irasas) {
     try {
-        if (s && SOFOS_KODO_FORMA.test(s)) sessionStorage.setItem(KLIENTO_SKIRTUKAS, JSON.stringify(g ? { raktas, s, spalva, g } : { raktas, s, spalva }));
-        else sessionStorage.removeItem(KLIENTO_SKIRTUKAS);
+        const visos = skirtukoSofos();
+        if (tinkaSkirtukui(irasas)) visos[vieta] = irasas;
+        else delete visos[vieta];
+        sessionStorage.setItem(KLIENTO_SKIRTUKAS, JSON.stringify(visos));
     } catch (e) {} // skirtuko atmintis neleidžiama — kaip iki šiol
 }
+function pradinesIrasas() {
+    const { pradine, grupe } = klientoVieta;
+    return pradine ? sofosIrasas({ s: pradine, g: grupe > 1 ? String(grupe) : '' }) : null;
+}
 
-function klientoDarbai() {
-    try {
-        const d = JSON.parse(localStorage.getItem(KLIENTO_DARBAI) || '{}');
-        return d && typeof d === 'object' && !Array.isArray(d) ? d : {};
-    } catch (e) { return {}; }
+// Kliento deriniai šioje vietoje, naujausias pirmas (tik tos kolekcijos)
+function klientoDeriniai() {
+    const d = atmintiesObjektas(() => localStorage, KLIENTO_DARBAI)[klientoVieta.raktas];
+    return [d, ...(d && Array.isArray(d.kiti) ? d.kiti : [])]
+        .filter((x) => x && SOFOS_KODO_FORMA.test(x.s) && x.s.startsWith(klientoVieta.kolekcija + ':') && !yraPradineSofa(x))
+        .map((x) => ({ ...sofosIrasas(x), t: Number(x.t) || 0 }));
+}
+// Įrašant paliekamas vienas virš ribos: netyčia pajudinus prekės sofą ir atšaukus seniausias derinys nedingsta
+function irasytiDerinius(deriniai) {
+    const darbai = atmintiesObjektas(() => localStorage, KLIENTO_DARBAI), [pirmas, ...kiti] = deriniai.slice(0, DERINIU_RIBA + 1);
+    if (!pirmas) delete darbai[klientoVieta.raktas];
+    else darbai[klientoVieta.raktas] = kiti.length ? { ...pirmas, kiti } : pirmas;
+    Object.keys(darbai).sort((a, b) => (darbai[b].t || 0) - (darbai[a].t || 0)).slice(KLIENTO_DARBU_RIBA).forEach((r) => delete darbai[r]);
+    localStorage.setItem(KLIENTO_DARBAI, JSON.stringify(darbai));
+}
+// Ką siūlo „Tęsti ankstesnį derinį“: prie prekės sofos — naujausią kliento derinį, prie jo — dar ankstesnį (ratu, todėl pasiekiami visi)
+function kitasDerinys(rodoma) {
+    const deriniai = klientoDeriniai(), i = deriniai.findIndex((d) => d.t === klientoVieta.derinys);
+    return [...deriniai.slice(i + 1), ...deriniai.slice(0, i + 1)].find((d) => d.t !== klientoVieta.derinys && !tokiaPatSofa(d, rodoma)) || null;
+}
+const naujasZenklas = (deriniai) => Math.max(Date.now(), ...deriniai.map((d) => d.t + 1));
+// Atidarant: vienodi deriniai — vieną kartą (tą pačią spalvą parinkus kelias dienas, tikras darbas neišstumiamas), ne daugiau kaip riba
+function sutvarkytiDerinius() {
+    const visi = klientoDeriniai(), deriniai = visi.filter((d, i) => visi.findIndex((x) => tokiaPatSofa(x, d)) === i).slice(0, DERINIU_RIBA);
+    try { if (deriniai.length < visi.length) irasytiDerinius(deriniai); } catch (e) {}
+    return deriniai;
 }
 
 // Kliento audinio grupė ('' — bazinė I): ji keliauja kartu su sofa, kad perkrovus puslapį kaina nepasikeistų (DESO L — II gr.)
@@ -301,20 +346,52 @@ function pazymetiKlientoPradzia() {
 
 // Iškviečiama po kiekvieno pakeitimo (funkcijos.js) ir paliekant puslapį. Įrašoma tik tai, ką klientas
 // pakeitė po paskutinio įrašymo (užveriamas senas skirtukas naujesnio darbo neperrašo); prekės sofa, grąžinta
-// į pradinę, neįrašoma — kitą kartą ji vėl imama iš lentelės.
+// į pradinę, neįrašoma — kitą kartą ji vėl imama iš lentelės. Keičiamas tik tas derinys, kuris rodomas:
+// pradėjus nuo prekės sofos ar kitame skirtuke jį tuo tarpu pakeitus — įrašomas naujas, ankstesni lieka.
 function issaugotiKlientoDarba() {
-    if (!klientoVieta || klientoVieta.irasyta === undefined) return;
+    const v = klientoVieta;
+    if (!v || v.irasyta === undefined) return;
     try {
-        const { s, spalva, g } = klientoSofa(), dabar = JSON.stringify({ s, spalva, g });
-        if (dabar === klientoVieta.irasyta) return;
-        if (skirtukoSofa(klientoVieta.raktas)) irasytiSkirtukoSofa(klientoVieta.raktas, s, spalva, g); // nuorodos sofa pakeista — skirtuke ir ji
-        const darbai = klientoDarbai();
-        if (!s || (s === klientoVieta.pradine && !spalva)) delete darbai[klientoVieta.raktas];
-        else darbai[klientoVieta.raktas] = g ? { s, spalva, g, t: Date.now() } : { s, spalva, t: Date.now() };
-        Object.keys(darbai).sort((a, b) => (darbai[b].t || 0) - (darbai[a].t || 0)).slice(KLIENTO_DARBU_RIBA).forEach((r) => delete darbai[r]);
-        localStorage.setItem(KLIENTO_DARBAI, JSON.stringify(darbai));
-        klientoVieta.irasyta = dabar;
+        const sofa = klientoSofa(), dabar = JSON.stringify(sofa);
+        if (dabar === v.irasyta) return;
+        const visi = klientoDeriniai(), buves = visi.find((d) => d.t === v.derinys);
+        // „Išvalyti viską“ — derinys dar siūlomas mygtuku (nebent iš jo buvo likęs vienas modulis: ištrinta po vieną)
+        const lieka = !sofa.s && v.atskirai && buves && buves.s.includes('!'), deriniai = lieka ? visi : visi.filter((d) => d !== buves);
+        if (!sofa.s || yraPradineSofa(sofa)) v.derinys = null;
+        else {
+            v.derinys = naujasZenklas(visi);
+            deriniai.unshift({ ...sofosIrasas(sofa), t: v.derinys });
+        }
+        // Skirtuke — tai, kas ekrane; viskas ištrinta — pradinė sofa („Grąžinti pradinę sofą“) be ištrinto darbo spalvos ir audinio grupės
+        if (!sofa.s) irasytiSkirtukoSofa(v.vieta, pradinesIrasas() || { tuscia: 1 });
+        else if (skirtukoSofa(v.vieta)) irasytiSkirtukoSofa(v.vieta, v.derinys ? { ...sofosIrasas(sofa), t: v.derinys } : sofosIrasas(sofa));
+        irasytiDerinius(deriniai);
+        v.irasyta = dabar;
     } catch (e) {} // atmintis neleidžiama — kaip ir iki šiol, darbas lieka tik atidarytame puslapyje
+}
+
+// Mygtukas „Tęsti ankstesnį derinį“ (klientams.js)
+function testiAnkstesniDarba() {
+    issaugotiKlientoDarba();
+    const sofa = klientoSofa(), d = kitasDerinys(sofa), deriniai = klientoDeriniai();
+    if (!d) { // kitame skirtuke jau ištrintas
+        const mygtukas = document.getElementById('testi-btn');
+        if (mygtukas) mygtukas.remove();
+        return;
+    }
+    // Ekrane esantis derinys kitame skirtuke jau pakeistas — įrašomas iš naujo, kad nedingtų
+    try { if (sofa.s && !yraPradineSofa(sofa) && !deriniai.some((x) => tokiaPatSofa(x, sofa))) irasytiDerinius([{ ...sofosIrasas(sofa), t: naujasZenklas(deriniai) }, ...deriniai]); } catch (e) {}
+    klientoVieta.irasyta = undefined; // puslapis perkraunamas — jame daugiau nieko neįrašom
+    irasytiSkirtukoSofa(klientoVieta.vieta, d);
+    location.reload();
+}
+
+// Ateita paspaudus nuorodą (parduotuvės mygtuką), o ne perkrovus puslapį ar grįžus naršyklės „Atgal“
+function atidarytaIsNaujo() {
+    try {
+        const n = performance.getEntriesByType('navigation')[0];
+        return n ? n.type === 'navigate' : performance.navigation.type === 0; // senesnės naršyklės (iOS 14)
+    } catch (e) { return false; }
 }
 
 (function atidarytiKlientoVieta() {
@@ -326,28 +403,45 @@ function issaugotiKlientoDarba() {
     if (!Object.prototype.hasOwnProperty.call(rawModels, kolekcija)) return; // be kolekcijos — laisvas pasirinkimas, kaip iki šiol
     const pavyzdys = !preke && q.has('pavyzdys');
     if (pavyzdys) pradine = kolekcijosPavyzdys(kolekcija);
-    klientoVieta = { raktas: preke ? `p${preke}|${v}` : `k|${kolekcija}`, pradine, preke, pavyzdys, grupe: preke && pradine ? prekesGrupe(preke) : 1,
-        nuoroda: q.has('s'), atkurta: false };
+    const raktas = preke ? `p${preke}|${v}` : `k|${kolekcija}`, savasLangas = window.self === window.top;
+    // Iš parduotuvės (atskirai) — visada prekės ar pavyzdinė sofa, o kliento derinys siūlomas mygtuku; įterptame lange — iškart kliento derinys, kaip iki šiol.
+    // vieta — skirtuko atmintyje: pavyzdinė sofa ir įterptas langas atskirai nuo tos pačios kolekcijos ar prekės puslapio
+    const vieta = raktas + (pavyzdys ? '|pavyzdys' : '') + (savasLangas ? '' : '|langas');
+    klientoVieta = { raktas, vieta, atskirai: !!pradine && savasLangas, kolekcija, pradine, preke, pavyzdys, grupe: preke && pradine ? prekesGrupe(preke) : 1,
+        nuoroda: q.has('s'), atkurta: false, derinys: null, ankstesnis: null };
     window.addEventListener('pagehide', issaugotiKlientoDarba);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') issaugotiKlientoDarba(); });
-    if (q.has('s')) { // atsiųsta nuoroda visada svarbesnė; šiame skirtuke ji lieka ir perkrovus puslapį
+    const deriniai = sutvarkytiDerinius(), naujausias = deriniai[0] || null, atskirai = klientoVieta.atskirai;
+    const buvo = skirtukoSofa(vieta), skirtuko = buvo && (buvo.tuscia || buvo.s.startsWith(kolekcija + ':')) ? buvo : null;
+    if (q.has('s')) {
         let s = '';
         try { s = atob(q.get('s')); } catch (e) {}
-        const spalva = /^[0-9a-f]{6}$/i.test(q.get('spalva') || '') ? q.get('spalva').toLowerCase() : '';
-        irasytiSkirtukoSofa(klientoVieta.raktas, s, spalva, KLIENTO_GRUPES.includes(q.get('g')) ? q.get('g') : '');
-        return;
+        if (atskirai && skirtuko && skirtuko.s === s && !atidarytaIsNaujo()) { // perkrauta dar neužsikrovus: ?s= įrašėm patys (žemiau)
+            ['s', 'spalva', 'g'].forEach((k) => q.delete(k));
+            klientoVieta.nuoroda = false;
+        } else { // atsiųsta nuoroda visada svarbesnė; šiame skirtuke ji lieka ir perkrovus puslapį
+            const spalva = /^[0-9a-f]{6}$/i.test(q.get('spalva') || '') ? q.get('spalva').toLowerCase() : '';
+            irasytiSkirtukoSofa(vieta, sofosIrasas({ s, spalva, g: KLIENTO_GRUPES.includes(q.get('g')) ? q.get('g') : '' }));
+            return;
+        }
     }
 
-    const darbas = skirtukoSofa(klientoVieta.raktas) || klientoDarbai()[klientoVieta.raktas];
-    const savas = darbas && SOFOS_KODO_FORMA.test(darbas.s) && darbas.s.startsWith(kolekcija + ':');
+    // Perkrovus ar grįžus — tai, kas buvo ekrane
+    const isNaujo = atskirai && (atidarytaIsNaujo() || (!skirtuko && !(naujausias && Date.now() - naujausias.t < DARBAS_NESENAS)));
+    const rodoma = isNaujo ? null : skirtuko || naujausias, tuscia = !!rodoma && !!rodoma.tuscia, darbas = tuscia ? null : rodoma;
+    if (darbas && darbas.t) klientoVieta.derinys = (deriniai.find((d) => tokiaPatSofa(d, darbas)) || { t: null }).t;
+    if (atskirai) {
+        klientoVieta.ankstesnis = kitasDerinys(darbas || pradinesIrasas());
+        irasytiSkirtukoSofa(vieta, darbas || pradinesIrasas());
+    }
     q.set('kolekcija', kolekcija);
-    if (savas || pradine) {
-        q.set('s', btoa(savas ? darbas.s : pradine));
-        if (savas && /^[0-9a-f]{6}$/.test(darbas.spalva)) q.set('spalva', darbas.spalva);
-        if (savas && KLIENTO_GRUPES.includes(String(darbas.g))) q.set('g', String(darbas.g)); // funkcijos.js pritaiko kaip nuorodos grupę
-        klientoVieta.atkurta = !!savas;
-    } else if (preke) {
-        try { localStorage.setItem(atmintiesRaktas('sofaState'), '[]'); } catch (e) {} // prekė be sudėties — nerodom kitos prekės sofos
+    if (darbas || pradine) {
+        q.set('s', btoa(darbas ? darbas.s : pradine));
+        if (darbas && /^[0-9a-f]{6}$/.test(darbas.spalva)) q.set('spalva', darbas.spalva);
+        if (darbas && KLIENTO_GRUPES.includes(String(darbas.g))) q.set('g', String(darbas.g)); // funkcijos.js pritaiko kaip nuorodos grupę
+        klientoVieta.atkurta = !!darbas;
+    } else if (preke || tuscia) {
+        try { localStorage.setItem(atmintiesRaktas('sofaState'), '[]'); } catch (e) {} // prekė be sudėties ar išvalytas lapas — nerodom kitos sofos
     }
     history.replaceState(null, '', location.pathname + '?' + q + location.hash);
 })();
