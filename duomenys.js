@@ -1,4 +1,4 @@
-const APP_VERSION = "V2.19 (CRM lange atvertas brėžinys rodo savo kolekcijos modulius)";
+const APP_VERSION = "V2.20 (CRM kataloge atvertas brėžinys – grįžimo mygtukas ir tekstai sako „katalogą“)";
 
 const defaultSettings = {
     prodTerm: "6-8 savaitės",

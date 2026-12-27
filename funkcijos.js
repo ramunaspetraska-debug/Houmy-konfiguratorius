@@ -3046,7 +3046,7 @@ function deleteFromArchive(name) { if(confirm(`Ar tikrai norite ištrinti projek
 
 // 3D peržiūra (nuo V1.85): kraunama tik prireikus. Vienas adresas visur — kitaip
 // naršyklė įkeltų antrą modulio kopiją ir pasiūlymas nežinotų 3D lange pasirinkto kampo.
-function ikelti3D() { return import('./3d-perziura.js?v=2.19'); }
+function ikelti3D() { return import('./3d-perziura.js?v=2.20'); }
 
 // Varnelė „Pridėti 3D" (2 PDF lapas) pasiūlymo lange: pažymėjus patikrinama, ar visi moduliai turi 3D.
 async function pasiulymo3DVarnele(el) {
@@ -3764,7 +3764,7 @@ async function sukurtiPdfNuoroda(duomenys) {
         try {
             n.sukurta = await Promise.race([
                 (async () => {
-                    n.qr = (await import('./vendor/qr/qr.js?v=2.19')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
+                    n.qr = (await import('./vendor/qr/qr.js?v=2.20')).qrSvg(adresas); // pirma — kas gali nepavykti neįrašius
                     if (!laukiama) return 0; // laukimas baigėsi — vėluojantis bandymas nieko nebeįrašo
                     return window.houmyCloud.irasytiPasiulymaSuId(n.id, duomenys);
                 })(),
@@ -3827,7 +3827,7 @@ async function perziurosQr(modules) {
     try {
         const adresas = perziuros3DAdresas(modules);
         if (!adresas) return null;
-        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js?v=2.19'),
+        const { qrSvg } = await Promise.race([import('./vendor/qr/qr.js?v=2.20'),
             new Promise((_, atmesti) => { laikmatis = setTimeout(() => atmesti(new Error('QR failas neįkeltas')), PERZIUROS_LAUKIMAS_MS); })]);
         return { adresas, qr: qrSvg(adresas) };
     } catch (e) {

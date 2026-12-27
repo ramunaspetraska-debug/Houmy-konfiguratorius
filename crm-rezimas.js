@@ -43,7 +43,8 @@
     let pradinisParasas = null; // išdėstymas atidarius / įkėlus — „Grįžti" klausia tik kai yra neperkeltų pakeitimų
     const keisti = p.get('veiksmas') === 'keisti';
     // V1.71 (2026-11-30): atidarius iš CRM pasiūlymo (?tikslas=pasiulymas) — „Perkelti į pasiūlymą" ir „← Grįžti į pasiūlymą".
-    const KUR = p.get('tikslas') === 'pasiulymas' ? 'pasiūlymą' : 'užsakymą';
+    // V2.20: iš katalogo (?tikslas=katalogas) – „← Grįžti į katalogą“; nežinoma reikšmė (senesnė CRM) – „užsakymą“.
+    const KUR = { pasiulymas: 'pasiūlymą', katalogas: 'katalogą' }[p.get('tikslas')] || 'užsakymą';
     const PERKELTI = keisti ? 'Taikyti pakeitimus' : `Perkelti į ${KUR}`;
     // V1.79: ar ši CRM priima atskiras pagalvėles (&galimybes=pagalves rėmelio adrese).
     const CRM_GALIMYBES = (p.get('galimybes') || '').split(',').map(x => x.trim());
@@ -102,7 +103,7 @@
     const pagalviuDuomenys = () => pagalviuSarasas().map(x => ({ id: x.id, c: x.c, n: x.irasas.name, trumpas: x.irasas.trumpas, gamykla: x.irasas.gamykla, kiekis: x.kiekis }));
     const yraPagalve = x => !!(x && x.irasas); // kainos funkcijoms: pagalvėlė { c, id, kiekis, irasas } ar modulio elementas
     // V1.77: tas pats tekstas kaip CRM (lib/konfiguracija.js vienoBaldoTekstas).
-    const vienoBaldoTekstas = () => `CRM ${KUR === 'pasiūlymą' ? 'pasiūlyme' : 'užsakyme'} kiekvienas baldas — atskira prekė. `
+    const vienoBaldoTekstas = () => KUR === 'katalogą' ? 'Katalogo brėžinyje – vienas baldas. Palikite lauke vieną baldą ir perkelkite jį.' : `CRM ${KUR === 'pasiūlymą' ? 'pasiūlyme' : 'užsakyme'} kiekvienas baldas — atskira prekė. `
         + 'Palikite lauke vieną baldą ir perkelkite jį — originalus pasiūlymas nepasikeis. Kitą baldą pridėkite CRM mygtuku „+ Pridėti prekę" → „Įkelti iš 2D pasiūlymo".';
     const balduZodis = n => (n % 10 === 0 || (n % 100 > 10 && n % 100 < 20)) ? 'baldų' : (n % 10 === 1 ? 'baldas' : 'baldai');
 
@@ -292,7 +293,7 @@
         // V1.79: CRM, kuri pagalvėlių nepriima, jos neperkeliamos — kad užsakyme nedingtų (ir kaina neliktų su jomis, o sąrašas be jų).
         if (pagalviuSarasas().length && !CRM_PAGALVES) {
             if (automatinis) nepavyko('ši CRM versija dar nepriima pagalvėlių');
-            else klaida.textContent = 'Ši CRM versija dar nepriima pagalvėlių. Sumažinkite jų kiekį iki 0 ir įrašykite pagalvėles CRM ranka.';
+            else klaida.textContent = KUR === 'katalogą' ? 'Katalogo brėžinyje pagalvėlių nėra. Sumažinkite jų kiekį iki 0.' : 'Ši CRM versija dar nepriima pagalvėlių. Sumažinkite jų kiekį iki 0 ir įrašykite pagalvėles CRM ranka.';
             return;
         }
         // Automatiškai — ta pati patikra kaip validateWorkspace(), tik be klausimų: persidengiantys moduliai — klaida.

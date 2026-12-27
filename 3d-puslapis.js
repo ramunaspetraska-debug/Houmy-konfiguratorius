@@ -158,7 +158,7 @@ function breziniai2D(d, W, H) {
         try {
             if (!palaiko3D()) klaida = 'nepalaiko';
             else {
-                programa = programa || await import('./3d-perziura.js?v=2.19');
+                programa = programa || await import('./3d-perziura.js?v=2.20');
                 await programa.paruostiPasiulymo3D(vieta3D, '', duomenys.moduliai);
                 paruosta = true;
             }
